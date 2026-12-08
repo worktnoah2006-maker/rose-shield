@@ -219,6 +219,22 @@
     return { count: count, unknown: unknown };
   }
 
+  // Some replies show text in editable boxes, such as Claude's email drafts.
+  // Put details back there too. Only inside AI replies, never in the message box
+  // or in an "edit your message" box, which would send the real details.
+  function restoreFields(root) {
+    let count = 0;
+    root.querySelectorAll('textarea, input[type="text"], input:not([type])').forEach(function (f) {
+      if (isOurs(f) || !/[A-Z]_\d/.test(f.value) || f.closest(SITE.composer) || f.closest(SITE.user)) return;
+      const r = vault.restore(f.value);
+      if (!r.count) return;
+      const proto = f.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(f, r.text);
+      count += r.count;
+    });
+    return count;
+  }
+
   const BLOCK = 'p,li,div,h1,h2,h3,h4,h5,h6,pre,blockquote,td,th,tr,ul,ol,table,section,article';
   // The reply's text, with a line break between blocks, and where each piece of text sits on the page.
   function textMap(root) {
@@ -265,7 +281,7 @@
   function processReply(el, s) {
     const root = (SITE.body && el.querySelector(SITE.body)) || el;
     const restored = restoreIn(root);
-    s.restored += restored.count;
+    s.restored += restored.count + restoreFields(el);
     restored.unknown.forEach(function (u) { if (s.unknown.indexOf(u) === -1) s.unknown.push(u); });
     const map = textMap(root);
     const result = E.check(map.text, { vault: vault, userMessage: previousUserText(el), flagOn: on });
@@ -400,7 +416,8 @@
   function showBar(o) {
     if (!barHost || !barHost.isConnected) {
       barHost = document.createElement('rose-shield-bar');
-      barHost.style.cssText = 'position:fixed;right:24px;bottom:120px;width:360px;max-width:calc(100vw - 48px);z-index:2147483647;';
+      // Top right, below the site's header, so it never covers the message box being checked.
+      barHost.style.cssText = 'position:fixed;right:24px;top:72px;width:360px;max-width:calc(100vw - 48px);z-index:2147483647;';
       (document.body || document.documentElement).appendChild(barHost);
     }
     const root = shadowFor(barHost);

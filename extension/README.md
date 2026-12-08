@@ -7,7 +7,7 @@ R.O.S.E. Shield sits inside the AI chat website you already use and protects you
 
 R.O.S.E. Shield itself sends nothing anywhere. It has no server and no tracking, and the only permission it asks for is to save your settings on your computer. The AI website receives only what you send, with your details replaced.
 
-**Works on:** ChatGPT (chatgpt.com), Claude (claude.ai) and Microsoft Copilot (copilot.microsoft.com), in Google Chrome or Microsoft Edge on a computer.
+**Works on:** ChatGPT (chatgpt.com), Claude (claude.ai) and Microsoft Copilot (copilot.com), in Google Chrome or Microsoft Edge on a computer.
 
 ---
 
@@ -35,7 +35,7 @@ To update to a newer version, replace the folder with the new download and click
 - **Flags come from pattern checks.** They will miss things, and some will be about things that are fine.
 - **Your details are put back only on your screen.** The AI site's own copy button and its chat history keep the placeholders.
 - **AI sites change their pages often.** When that happens, R.O.S.E. Shield may stop working on that site until it's updated. The settings for each site are in `sites.js`.
-- **It has only been tried on a local test page.** The checks for the real ChatGPT, Claude and Copilot pages still need trying on those sites.
+- **Tried on the real sites on 7 December 2026:** hiding works on ChatGPT and Claude. Putting details back and the flag panel work on Claude. ChatGPT had changed its page, and version 0.1.1 fixes that. **Copilot hasn't been tried yet:** it moved to copilot.com and needs a Microsoft sign-in.
 
 ---
 

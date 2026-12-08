@@ -12,8 +12,13 @@
  *   body        (optional) the part of a reply that holds the text, inside "assistant"
  *   streaming   (optional) matches a reply that is still being written
  *
- * The selectors were written from what these sites used as of late 2026 and have
- * NOT yet been checked on the live sites. Copilot's are the least certain.
+ * Checked on the live sites on 2026-12-07:
+ *   ChatGPT  hiding, restoring and flags checked (signed out). Its page now marks
+ *            messages with data-message-role; the older data-message-author-role is
+ *            kept in case signed-in pages still use it.
+ *   Claude   hiding, restoring and flags checked (signed in).
+ *   Copilot  NOT checked: copilot.microsoft.com now redirects to copilot.com, which
+ *            needs a Microsoft sign-in. Its selectors are still guesses.
  */
 window.ROSE_SITES = (function () {
   const LIST = [
@@ -21,9 +26,11 @@ window.ROSE_SITES = (function () {
       id: 'chatgpt', name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'],
       composer: '#prompt-textarea, form [contenteditable="true"], form textarea',
       sendButton: 'button[data-testid="send-button"], button[aria-label="Send prompt"], button[aria-label="Send message"]',
-      assistant: '[data-message-author-role="assistant"]',
-      user: '[data-message-author-role="user"]',
+      assistant: '[data-message-role="assistant"], [data-message-author-role="assistant"]',
+      user: '[data-message-role="user"], [data-message-author-role="user"]',
       body: '.markdown',
+      // A reply without data-message-complete is still being written.
+      streaming: '[data-message-role="assistant"]:not([data-message-complete])',
     },
     {
       id: 'claude', name: 'Claude', hosts: ['claude.ai'],
@@ -34,7 +41,7 @@ window.ROSE_SITES = (function () {
       streaming: '[data-is-streaming="true"]',
     },
     {
-      id: 'copilot', name: 'Microsoft Copilot', hosts: ['copilot.microsoft.com'],
+      id: 'copilot', name: 'Microsoft Copilot', hosts: ['copilot.microsoft.com', 'copilot.com'],
       composer: 'textarea#userInput, textarea[placeholder], [contenteditable="true"]',
       sendButton: 'button[data-testid="submit-button"], button[aria-label="Submit message"], button[aria-label="Send"]',
       assistant: '[data-content="ai-message"]',
