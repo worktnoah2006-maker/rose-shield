@@ -35,7 +35,7 @@ To update to a newer version, replace the folder with the new download and click
 - **Flags come from pattern checks.** They will miss things, and some will be about things that are fine.
 - **Your details are put back only on your screen.** The AI site's own copy button and its chat history keep the placeholders.
 - **AI sites change their pages often.** When that happens, R.O.S.E. Shield may stop working on that site until it's updated. The settings for each site are in `sites.js`.
-- **Tried on the real sites on 7 December 2026:** hiding works on ChatGPT and Claude. Putting details back and the flag panel work on Claude. ChatGPT had changed its page, and version 0.1.1 fixes that. **Copilot hasn't been tried yet:** it moved to copilot.com and needs a Microsoft sign-in.
+- **Tried on the real sites on 7 December 2026:** on ChatGPT (signed out) and Claude, hiding, asking first about payment amounts, putting details back and the flag panel all work. Signed-out ChatGPT shows ads inside answers; from version 0.1.2 they are ignored. **Copilot hasn't been tried yet:** it moved to copilot.com and needs a Microsoft sign-in.
 
 ---
 

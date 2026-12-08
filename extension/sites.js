@@ -11,9 +11,11 @@
  *   user        one of your own messages
  *   body        (optional) the part of a reply that holds the text, inside "assistant"
  *   streaming   (optional) matches a reply that is still being written
+ *   skip        (optional) parts inside a reply that aren't the AI's answer, such as ads
  *
  * Checked on the live sites on 2026-12-07:
- *   ChatGPT  hiding, restoring and flags checked (signed out). Its page now marks
+ *   ChatGPT  hiding, asking first, restoring and flags checked (signed out, 0.1.1).
+ *            Signed-out ChatGPT puts ads inside replies; "skip" keeps them out of flags. Its page now marks
  *            messages with data-message-role; the older data-message-author-role is
  *            kept in case signed-in pages still use it.
  *   Claude   hiding, restoring and flags checked (signed in).
@@ -31,6 +33,8 @@ window.ROSE_SITES = (function () {
       body: '.markdown',
       // A reply without data-message-complete is still being written.
       streaming: '[data-message-role="assistant"]:not([data-message-complete])',
+      // Signed-out ChatGPT shows ads inside the reply. Never check or flag them.
+      skip: '[data-conversation-ads-supplement], [aria-label*="Sponsored"], [data-message-actions]',
     },
     {
       id: 'claude', name: 'Claude', hosts: ['claude.ai'],

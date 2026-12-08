@@ -235,6 +235,13 @@
     return count;
   }
 
+  // Page code and anything the site list marks as not part of the answer (such as ads).
+  const SKIP = 'script, style, noscript, template' + (SITE.skip ? ', ' + SITE.skip : '');
+  function skipped(n) {
+    const el = n.nodeType === 1 ? n : n.parentElement;
+    return !!(el && el.closest(SKIP));
+  }
+
   const BLOCK = 'p,li,div,h1,h2,h3,h4,h5,h6,pre,blockquote,td,th,tr,ul,ol,table,section,article';
   // The reply's text, with a line break between blocks, and where each piece of text sits on the page.
   function textMap(root) {
@@ -243,7 +250,7 @@
     let lastBlock = null;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (isOurs(n)) continue;
+      if (isOurs(n) || skipped(n)) continue;
       const block = n.parentElement && n.parentElement.closest(BLOCK);
       if (text && block !== lastBlock) text += '\n';
       lastBlock = block;
