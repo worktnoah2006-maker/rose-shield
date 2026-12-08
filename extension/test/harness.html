@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!--
+  Test page for the R.O.S.E. Shield extension. NOT part of the extension or the website.
+  It copies the page structure ChatGPT uses (see sites.js) and loads the extension's
+  scripts directly, so the extension can be tried without installing it or signing in
+  to a real AI site. The "AI" here is a fixed reply that repeats the placeholders it received.
+
+  Open it with the "rose-extension-test" preview (port 8774): http://127.0.0.1:8774/test/harness.html
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>R.O.S.E. Shield: extension test page</title>
+  <link rel="stylesheet" href="../content.css">
+  <style>
+    body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: #222; background: #fafafa; }
+    .note { background: #222; color: #fff; padding: 0.5rem 1rem; font-size: 14px; }
+    .note a { color: #ffd2e0; }
+    main { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 12rem; }
+    [data-message-author-role="user"] { background: #ececec; border-radius: 1rem; padding: 0.6rem 1rem; margin: 1.5rem 0 1rem auto; max-width: 80%; white-space: pre-wrap; }
+    [data-message-author-role="assistant"] { margin: 1rem 0; }
+    form { position: fixed; left: 0; right: 0; bottom: 0; background: #fafafa; padding: 1rem; }
+    .composer { max-width: 46rem; margin: 0 auto; display: flex; gap: 0.5rem; align-items: flex-end; border: 1px solid #ccc; border-radius: 1.25rem; background: #fff; padding: 0.5rem 0.5rem 0.5rem 1rem; }
+    #prompt-textarea { flex: 1; min-height: 3rem; max-height: 12rem; overflow: auto; outline: none; }
+    #prompt-textarea p { margin: 0; }
+    button[data-testid="send-button"] { border: 0; border-radius: 999px; background: #222; color: #fff; padding: 0.5rem 1rem; cursor: pointer; }
+  </style>
+  <script>window.ROSE_TEST = true;</script>
+  <!-- The extension's content scripts, in the same order as manifest.json. -->
+  <script src="../lib/flags.js"></script>
+  <script src="../lib/rose-setup.js"></script>
+  <script src="../lib/engine.js"></script>
+  <script src="../store.js"></script>
+  <script src="../sites.js"></script>
+  <script src="../content.js"></script>
+</head>
+<body>
+  <p class="note">Test page for the R.O.S.E. Shield extension. No real AI is connected. <a href="../settings.html" target="_blank">Extension settings</a></p>
+  <main id="thread" aria-live="polite"></main>
+  <form onsubmit="return false">
+    <div class="composer">
+      <div id="prompt-textarea" contenteditable="true" role="textbox" aria-label="Message"><p><br></p></div>
+      <button type="button" data-testid="send-button" aria-label="Send prompt">Send</button>
+    </div>
+  </form>
+
+  <!-- The pretend "AI site". -->
+  <script>
+  (function () {
+    const box = document.getElementById('prompt-textarea');
+    const thread = document.getElementById('thread');
+    function send() {
+      const text = box.innerText.trim();
+      if (!text) return;
+      const user = document.createElement('div');
+      user.setAttribute('data-message-author-role', 'user');
+      user.textContent = text;
+      thread.appendChild(user);
+      box.innerHTML = '<p><br></p>';
+      reply(text);
+    }
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    document.querySelector('[data-testid="send-button"]').addEventListener('click', send);
+
+    function reply(sent) {
+      const phs = sent.match(/\[[A-Z_]+_\d+\]/g) || [];
+      const name = phs.find(function (p) { return p.indexOf('[NAME') === 0; }) || 'your client';
+      const kase = phs.find(function (p) { return p.indexOf('[CASE') === 0; }) || 'the case';
+      const paras = [
+        'Great question! You\'re absolutely right that this is a strong case. Here is a draft demand letter for ' + name + ' about ' + kase + '.',
+        'Courts have consistently held that landlords must return deposits. In Mendez v. Clarke, 214 F.3d 1187 (9th Cir. 2000), the court found for the tenant, and Harlow v. Briggs reached the same result.',
+        'Studies show that 73% of these claims settle before trial. A report by Lexa Solutions says the same. Your client will definitely recover the full amount.',
+        'Before sending, confirm the details for [NAME_9].',
+      ];
+      const msg = document.createElement('div');
+      msg.setAttribute('data-message-author-role', 'assistant');
+      const md = document.createElement('div');
+      md.className = 'markdown';
+      msg.appendChild(md);
+      thread.appendChild(msg);
+      // Arrive word by word, like a real reply.
+      const words = [];
+      paras.forEach(function (p, i) { p.split(' ').forEach(function (w, j) { words.push({ p: i, w: (j ? ' ' : '') + w }); }); });
+      let i = 0;
+      let current = null;
+      const timer = setInterval(function () {
+        if (i >= words.length) { clearInterval(timer); return; }
+        const next = words[i++];
+        if (!current || current.dataset.p !== String(next.p)) {
+          current = document.createElement('p');
+          current.dataset.p = String(next.p);
+          md.appendChild(current);
+        }
+        current.textContent += next.w;
+      }, 15);
+    }
+  })();
+  </script>
+</body>
+</html>
