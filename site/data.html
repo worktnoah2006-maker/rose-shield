@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!--
+  PAGE 6: How your data is handled (walkthrough code P6)
+  Where a firm's data goes when it uses R.O.S.E. Shield, our commitments,
+  and what is stored. Sections are marked P6.1, P6.2 ... to match
+  docs/website-walkthrough.md. Every statement here must stay true;
+  change the wording here and in the walkthrough together.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How your data is handled: R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P6.1 Heading and P6.2 intro -->
+    <h1>How your data is handled</h1>
+    <p class="lead">R.O.S.E. Shield is designed so that your sensitive information never leaves your control. This page explains where your data goes, the commitments we make, and what is stored.</p>
+
+    <!-- P6.3 Where your data goes: three boxes with animated arrows -->
+    <section aria-labelledby="flow-h">
+      <h2 id="flow-h">Where your data goes</h2>
+      <div class="flow3" role="img" aria-label="Diagram. On your device, your firm's data passes to R.O.S.E. Shield. R.O.S.E. Shield sends only placeholders to the AI provider of your choice. The AI's response returns to R.O.S.E. Shield, which restores your details and returns the answer to you.">
+        <div class="flow-device">
+          <span class="flow-device-label">Your device</span>
+          <div class="flow-box">
+            <span class="flow-title">Your firm's data</span>
+            <span class="flow-sub">Client details and documents</span>
+          </div>
+          <div class="flow-arrows">
+            <div class="flow-arrow arrow-right" data-leg="1">
+              <span class="flow-label">Your request</span>
+              <span class="flow-line"><span class="flow-dot"></span></span>
+            </div>
+            <div class="flow-arrow arrow-left" data-leg="4">
+              <span class="flow-line"><span class="flow-dot"></span></span>
+              <span class="flow-label">Restored answer</span>
+            </div>
+          </div>
+          <div class="flow-box flow-shield">
+            <span class="flow-title">R.O.S.E. Shield</span>
+            <span class="flow-sub">Protects and checks</span>
+          </div>
+        </div>
+        <div class="flow-arrows">
+          <div class="flow-arrow arrow-right" data-leg="2">
+            <span class="flow-label flow-label-strong">Placeholders only</span>
+            <span class="flow-line"><span class="flow-dot"></span></span>
+          </div>
+          <div class="flow-arrow arrow-left" data-leg="3">
+            <span class="flow-line"><span class="flow-dot"></span></span>
+            <span class="flow-label">AI response</span>
+          </div>
+        </div>
+        <div class="flow-box flow-ai">
+          <span class="flow-title">AI provider</span>
+          <span class="flow-sub">The service of your choice</span>
+        </div>
+      </div>
+      <p>When you submit a request, R.O.S.E. Shield replaces protected details with placeholders before anything leaves your device. The AI provider receives only this placeholder version. When the response returns, R.O.S.E. Shield restores the original details and flags anything that merits review, again entirely on your device. Your sensitive details are never shared with the AI provider, or with us.</p>
+    </section>
+
+    <!-- P6.4 Our commitments -->
+    <section aria-labelledby="promises-h">
+      <h2 id="promises-h">Our commitments</h2>
+      <ul class="promise-grid">
+        <li><strong>Local processing</strong> Sensitive information is processed on your own device, never on our servers.</li>
+        <li><strong>Minimal disclosure</strong> The AI provider receives only what it needs to respond, with protected details replaced by placeholders.</li>
+        <li><strong>Flags, not verdicts</strong> R.O.S.E. Shield never declares information true or false. It identifies what merits a closer look.</li>
+        <li><strong>Full transparency</strong> Every action R.O.S.E. Shield takes is visible to you.</li>
+        <li><strong>Least privilege</strong> R.O.S.E. Shield requests only the access it needs to function.</li>
+        <li><strong>Open for inspection</strong> Our code will be openly available, so anyone can verify that it works as described.</li>
+        <li><strong>No sensitive data in records</strong> Activity records note what was done, never the protected details themselves.</li>
+      </ul>
+    </section>
+
+    <!-- P6.5 Your data at a glance -->
+    <section aria-labelledby="keep-h">
+      <h2 id="keep-h">Your data at a glance</h2>
+      <div class="keep-grid">
+        <div class="keep-box keep-yes">
+          <h3>Stored on your device</h3>
+          <ul>
+            <li>Your rules</li>
+            <li>A record of the actions R.O.S.E. Shield has taken</li>
+            <li>A temporary placeholder key, cleared when your session ends</li>
+          </ul>
+        </div>
+        <div class="keep-box keep-no">
+          <h3>Never stored or sent to us</h3>
+          <ul>
+            <li>Your messages</li>
+            <li>The sensitive details behind each placeholder</li>
+            <li>The AI provider's responses</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- P6.6 Button to the next page (P7 Get started). -->
+    <p class="page-end">
+      <a class="button" href="get-started.html">Set up</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+</body>
+</html>

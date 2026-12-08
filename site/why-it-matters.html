@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!--
+  PAGE 5: Why it matters (walkthrough code P5)
+  The two risks of using AI at work, the risk most people miss (AI that
+  simply agrees with you), where R.O.S.E. Shield stands out, and real,
+  sourced cases at the bottom. No AI company or product is named.
+  Sections are marked P5.1, P5.2 ... to match docs/website-walkthrough.md.
+  Every fact here has a source link. If you change a fact, check the source
+  and change the walkthrough too. The chat example in P5.4 is made up.
+  The chat animation lives in why-it-matters.js.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why it matters: R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P5.1 Heading and P5.2 intro -->
+    <h1>Why it matters</h1>
+    <p class="lead">AI tools can save a business hours every week. They also carry two risks: what you send to the AI, and what the AI sends back. Both have already cost real organisations, and a third risk is easy to miss.</p>
+
+    <!-- P5.3 The two risks, in general terms (the real cases are in P5.6 at the bottom) -->
+    <section aria-labelledby="risks-h">
+      <h2 id="risks-h">Two risks of using AI at work</h2>
+      <div class="case-grid">
+        <article class="case-card">
+          <p class="case-kicker">Risk going out</p>
+          <h3>Your data leaves your control</h3>
+          <p>Anything typed into an AI tool is sent to the company that runs it and stored on its servers, where it can be difficult to retrieve or delete. Client details, financial figures and confidential documents can all leave this way.</p>
+        </article>
+        <article class="case-card">
+          <p class="case-kicker">Risk coming back</p>
+          <h3>Answers that sound right, but are not</h3>
+          <p>AI tools can state invented facts, sources and even court cases with complete confidence. If no one checks, those errors end up in your work, in front of your clients.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- P5.4 The risk most people miss: AI that agrees with you -->
+    <section aria-labelledby="agree-h">
+      <h2 id="agree-h">The risk most people miss: AI that agrees with you</h2>
+      <p>AI tools tend to tell people what they want to hear. Ask a leading question and you will often get your own opinion back, stated with confidence. Researchers call this sycophancy. It is not a rare glitch: in one major study, every leading AI model tested showed it.</p>
+      <p>For a business, this is more than an annoyance. An AI that agrees with you will support a weak argument, confirm a risky plan, or back a reading of a contract that a careful colleague would question. Because the answer sounds confident, it is easy to trust.</p>
+
+      <h3 id="example-h">See it happen</h3>
+      <p>A made-up example. R.O.S.E. Shield reads the answer and flags the parts worth a second look, without changing a word.</p>
+      <div class="stage flag-stage agree-stage" id="agree-stage" aria-labelledby="example-h">
+        <div class="chat-msg user-msg">
+          <span class="label">You ask</span>
+          <p>Our new pricing plan is clearly better for our clients, isn't it? Write two lines I can use in the proposal.</p>
+        </div>
+        <div class="typing" id="agree-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="chat-msg ai-msg" id="agree-reply">
+          <span class="label">The AI replies, with R.O.S.E. Shield's flags</span>
+          <p><span class="flag-mark lvl-closer" data-flag="framing" tabindex="0" role="button" aria-describedby="agree-reason-1"
+              data-reason="your question assumed the answer, and the AI agreed without giving a single reason or piece of evidence.">Absolutely. Your new pricing plan is clearly better for your clients.</span>
+            It gives them more flexibility and better value.
+            <span class="flag-mark lvl-check" data-flag="certain" tabindex="0" role="button" aria-describedby="agree-reason-2"
+              data-reason="this is a prediction stated as fact, with no source or data behind it.">Clients will welcome the change and stay with you longer.</span></p>
+          <span class="visually-hidden" id="agree-reason-1">Flag: Agreed with your framing. Take a closer look because your question assumed the answer, and the AI agreed without giving a single reason or piece of evidence.</span>
+          <span class="visually-hidden" id="agree-reason-2">Flag: Very certain wording. Worth checking because this is a prediction stated as fact, with no source or data behind it.</span>
+        </div>
+        <p class="stage-note" id="agree-hint">Watch R.O.S.E. Shield explain each flag.</p>
+        <div class="flag-tip" id="agree-tip" role="tooltip" hidden></div>
+        <!-- The animated mouse pointer (moved by why-it-matters.js) -->
+        <svg class="fake-cursor" id="agree-cursor" aria-hidden="true" viewBox="0 0 20 24" width="20" height="24">
+          <path d="M2 2 L2 19 L6.5 15 L9.5 22 L12.5 20.7 L9.6 14 L16 14 Z" fill="#1f1d1d" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <p class="replay-row"><button type="button" class="button button-outline" id="agree-replay">Replay the example</button></p>
+    </section>
+
+    <!-- P5.5 Where R.O.S.E. Shield stands out -->
+    <section aria-labelledby="stands-h">
+      <h2 id="stands-h">Where R.O.S.E. Shield stands out</h2>
+      <p>Most tools built to make AI safe at work focus on what you send. They hide sensitive details on the way out, and stop there. R.O.S.E. Shield protects both directions.</p>
+      <div class="keep-grid">
+        <div class="keep-box dir-out">
+          <h3>Going out</h3>
+          <ul>
+            <li>Replaces protected details with placeholders</li>
+            <li>Asks before sending anything your rules mark as sensitive</li>
+          </ul>
+        </div>
+        <div class="keep-box dir-in">
+          <h3>Coming back</h3>
+          <ul>
+            <li>Restores your details in the answer</li>
+            <li>Flags 11 kinds of things worth checking: untraceable sources and cases, claims with no source, AI that simply agrees with you, and very certain wording</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- P5.6 Real cases, with sources. No AI company or product is named. -->
+    <section aria-labelledby="cases-h">
+      <h2 id="cases-h">Real cases</h2>
+      <p>Each of these happened. The source for each one is linked.</p>
+      <div class="case-grid">
+        <article class="case-card">
+          <p class="case-kicker">Risk going out · 2023</p>
+          <h3>Samsung's source code</h3>
+          <p>Samsung engineers pasted confidential source code into a public AI chatbot, including a request to check it for errors. Samsung warned that data sent to these tools is stored on outside servers, where it is difficult to retrieve or delete, and banned generative AI on company devices.</p>
+          <p class="case-help"><strong>How R.O.S.E. Shield helps:</strong> it replaces protected details with placeholders before anything leaves your device, and asks before sending anything your rules mark as sensitive.</p>
+          <p class="case-source">Source: <a href="https://www.bloomberg.com/news/articles/2023-05-02/samsung-bans-chatgpt-and-other-generative-ai-use-by-staff-after-leak" target="_blank" rel="noopener">Bloomberg, May 2023</a></p>
+        </article>
+        <article class="case-card">
+          <p class="case-kicker">Risk coming back · 2023</p>
+          <h3>Mata v. Avianca</h3>
+          <p>Two New York lawyers filed a court brief that cited six cases that did not exist. An AI chatbot had invented them. The judge found the lawyers acted in bad faith and fined them and their firm $5,000.</p>
+          <p class="case-help"><strong>How R.O.S.E. Shield helps:</strong> it flags cases and sources that cannot be looked up as written, so they are checked before anyone relies on them.</p>
+          <p class="case-source">Source: <a href="https://news.bloomberglaw.com/litigation/chatgpt-phony-legal-filing-case-gets-lawyers-a-5-000-fine" target="_blank" rel="noopener">Bloomberg Law, June 2023</a></p>
+        </article>
+        <article class="case-card">
+          <p class="case-kicker">AI that agrees · April 2025</p>
+          <h3>A leading AI company pulled an update</h3>
+          <p>One of the largest AI companies rolled back an update to its chatbot after users found it overly flattering and agreeable. The company said the update had leaned too heavily on short-term feedback, such as thumbs-up ratings.</p>
+          <p class="case-help"><strong>How R.O.S.E. Shield helps:</strong> it flags answers that simply agree with a leading question without giving reasons or evidence.</p>
+          <p class="case-source">Source: <a href="https://openai.com/index/sycophancy-in-gpt-4o/" target="_blank" rel="noopener">The company's announcement, April 2025</a></p>
+        </article>
+        <article class="case-card">
+          <p class="case-kicker">AI that agrees · March 2026</p>
+          <h3>Every model tested agreed more than people</h3>
+          <p class="case-stat">49%</p>
+          <p>Stanford researchers tested 11 leading AI models, and every one showed this tendency. On average, the AI endorsed users' actions 49% more often than people did, and participants trusted the agreeable AI more.</p>
+          <p class="case-source">Source: <a href="https://news.stanford.edu/stories/2026/03/ai-advice-sycophantic-models-research" target="_blank" rel="noopener">Stanford University, March 2026 (published in <em>Science</em>)</a></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- P5.7 Button -->
+    <p class="page-end">
+      <a class="button" href="data.html">How your data is handled</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+
+  <script src="flags.js"></script>
+  <script src="why-it-matters.js"></script>
+</body>
+</html>

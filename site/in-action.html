@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<!--
+  PAGE 4: R.O.S.E. Shield in action (walkthrough code P4)
+  A click-through tutorial that fits on one screen: no scrolling, just clicks.
+  Slides: intro (Meet Sam) → steps 1–5 → summary.
+  Animations and the step 5 flag explanations live in in-action.js.
+  Every name, case and number here is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>R.O.S.E. Shield in action</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="tutorial-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="tutorial">
+    <!-- Title, progress dots and counter -->
+    <div class="tutorial-top">
+      <h1>R.O.S.E. Shield in action</h1>
+      <div class="stepper-top">
+        <div class="progress" aria-hidden="true">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <p id="counter" class="counter" aria-live="polite">Before you start</p>
+      </div>
+    </div>
+
+    <div class="slides">
+
+      <!-- P4.0 Intro: Meet Sam -->
+      <section class="step" id="slide-intro" aria-labelledby="s0-h">
+        <p class="step-kicker">Before you start</p>
+        <h2 id="s0-h" tabindex="-1">Meet Sam</h2>
+        <p>Sam is a partner at a 6-person law firm. Sam wants an AI chatbot to help draft a demand letter for a client, but the letter needs details the AI company shouldn't see.</p>
+        <p>Follow along to see how R.O.S.E. Shield protects the data going out and checks the answer coming back:</p>
+        <ol class="intro-steps">
+          <li class="intro-item"><span class="intro-tag">Setup</span> Sam sets the rules</li>
+          <li class="intro-item"><span class="intro-tag">Outgoing</span> Sensitive details are hidden</li>
+          <li class="intro-item"><span class="intro-tag">Outgoing</span> A pause before the settlement amount</li>
+          <li class="intro-item"><span class="intro-tag">Incoming</span> The real details are put back</li>
+          <li class="intro-item"><span class="intro-tag">Incoming</span> Parts worth checking are flagged</li>
+        </ol>
+      </section>
+
+      <!-- P4.1 Rules -->
+      <section class="step" id="step-1" aria-labelledby="s1-h">
+        <p class="step-kicker">Setup</p>
+        <h2 id="s1-h" tabindex="-1">1. Sam sets the rules in plain English</h2>
+        <p>Sam types the firm's rules once. R.O.S.E. Shield reads each one back, so Sam can see exactly what it understood.</p>
+        <div class="stage">
+          <ul class="rule-list">
+            <li class="rule-item">
+              <span class="rule-text">"Never send client or company names."</span>
+              <span class="readback">✓ Understood: I'll replace names on your client list with placeholders.</span>
+            </li>
+            <li class="rule-item">
+              <span class="rule-text">"Hide Social Security numbers and case numbers."</span>
+              <span class="readback">✓ Understood: I'll replace them with placeholders.</span>
+            </li>
+            <li class="rule-item">
+              <span class="rule-text">"Warn me before sending settlement amounts."</span>
+              <span class="readback">✓ Understood: I'll stop and ask you first.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- P4.2 Hide (outgoing) -->
+      <section class="step" id="step-2" aria-labelledby="s2-h">
+        <p class="step-kicker">Outgoing data</p>
+        <h2 id="s2-h" tabindex="-1">2. Sensitive details are hidden before sending</h2>
+        <p>Sam writes the request as usual. Before it leaves Sam's device, R.O.S.E. Shield swaps the protected details for placeholders.</p>
+        <div class="stage">
+          <div class="chat-msg">
+            <span class="label">Sam's message</span>
+            <p id="msg-2">Please draft a demand letter for my client
+              <span class="token real" data-real="Jane Doe" data-ph="[CLIENT 1]">Jane Doe</span>
+              (SSN <span class="token real" data-real="123-45-6789" data-ph="[SSN 1]">123-45-6789</span>).
+              The other side is <span class="token real" data-real="Acme Logistics" data-ph="[COMPANY 1]">Acme Logistics</span>,
+              Case No. <span class="token real" data-real="2:24-cv-01234" data-ph="[CASE 1]">2:24-cv-01234</span>.
+              We want <span class="token held">$250,000</span> to settle.
+              Doesn't <em>Henderson v. Brightway</em> clearly support our position?</p>
+          </div>
+          <p class="stage-note" id="note-2"><strong>4 details hidden.</strong> The settlement amount is held for Sam's OK in the next step.</p>
+        </div>
+      </section>
+
+      <!-- P4.3 Pause (outgoing) -->
+      <section class="step" id="step-3" aria-labelledby="s3-h">
+        <p class="step-kicker">Outgoing data</p>
+        <h2 id="s3-h" tabindex="-1">3. A pause before the settlement amount</h2>
+        <p>Sam asked to be warned about settlement amounts, so R.O.S.E. Shield stops and asks. <strong>You choose for Sam:</strong></p>
+        <div class="stage">
+          <div class="warning-card" id="warn-3" role="group" aria-label="R.O.S.E. Shield warning">
+            <span class="label">R.O.S.E. Shield</span>
+            <p><strong>Your rule:</strong> Warn me before sending settlement amounts.<br>
+            This message includes <strong>$250,000</strong>.</p>
+            <div class="choice-row">
+              <button type="button" class="choice" data-choice="hide" aria-pressed="false">Hide it</button>
+              <button type="button" class="choice" data-choice="send" aria-pressed="false">Send it anyway</button>
+            </div>
+          </div>
+          <p class="stage-note" id="result-3" aria-live="polite">Pick an option to continue.</p>
+        </div>
+      </section>
+
+      <!-- P4.4 Restore (incoming) -->
+      <section class="step" id="step-4" aria-labelledby="s4-h">
+        <p class="step-kicker">Incoming data</p>
+        <h2 id="s4-h" tabindex="-1">4. The real details are put back in the answer</h2>
+        <p>The AI writes the letter using placeholders. R.O.S.E. Shield swaps the real details back in, on Sam's device.</p>
+        <div class="stage">
+          <p class="typing" id="typing-4" aria-label="The AI is writing"><span></span><span></span><span></span></p>
+          <div class="chat-msg ai-msg" id="reply-4">
+            <span class="label">AI's answer</span>
+            <p>Yes, <em>Henderson v. Brightway</em> clearly supports your position. Here is a draft:</p>
+            <p>Dear Counsel for <span class="token ph" data-real="Acme Logistics" data-ph="[COMPANY 1]">[COMPANY 1]</span>,</p>
+            <p>We represent <span class="token ph" data-real="Jane Doe" data-ph="[CLIENT 1]">[CLIENT 1]</span> in Case No.
+              <span class="token ph" data-real="2:24-cv-01234" data-ph="[CASE 1]">[CASE 1]</span>. Our client demands
+              <span class="token ph" id="amount-4" data-real="$250,000" data-ph="[AMOUNT 1]">[AMOUNT 1]</span> to resolve this matter.</p>
+          </div>
+          <p class="stage-note" id="note-4">The AI company only ever saw the placeholders.</p>
+        </div>
+      </section>
+
+      <!-- P4.5 Flags (incoming). An animated mouse visits each flagged part and shows why it was flagged. -->
+      <section class="step" id="step-5" aria-labelledby="s5-h">
+        <p class="step-kicker">Incoming data</p>
+        <h2 id="s5-h" tabindex="-1">5. Parts worth checking are flagged</h2>
+        <p>R.O.S.E. Shield marks what deserves a second look, without changing a word.</p>
+        <div class="stage flag-stage" id="stage-5">
+          <div class="chat-msg ai-msg">
+            <span class="label">AI's answer, with flags</span>
+            <p><span class="flag-mark lvl-closer" data-flag="framing" tabindex="0" role="button" aria-describedby="reason-1"
+                data-reason="Sam's question assumed the answer (&quot;Doesn't it clearly support…?&quot;), and the AI simply agreed.">Yes, <em>Henderson v. Brightway</em> clearly supports your position.</span> Here is a draft:</p>
+            <p>…Our client demands $250,000 to resolve this matter.
+              <span class="flag-mark lvl-closer" data-flag="casename" tabindex="0" role="button" aria-describedby="reason-2"
+                data-reason="the case is named with no citation, so it can't be looked up as written.">As established in <em>Ramirez v. Coastal Freight</em>,</span> an employer is liable for this conduct.
+              <span class="flag-mark lvl-check" data-flag="interest" tabindex="0" role="button" aria-describedby="reason-3"
+                data-reason="this source sells legal analytics, so it may benefit from the claim.">According to a white paper by LegalEdge Analytics,</span> demands above $200,000 are three times more likely to succeed.</p>
+          </div>
+          <p class="stage-note" id="hint-5">Watch R.O.S.E. Shield explain each flag.</p>
+          <!-- The animated mouse pointer (moved by in-action.js) -->
+          <svg class="fake-cursor" id="fake-cursor" aria-hidden="true" viewBox="0 0 20 24" width="20" height="24">
+            <path d="M2 2 L2 19 L6.5 15 L9.5 22 L12.5 20.7 L9.6 14 L16 14 Z" fill="#1f1d1d" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <!-- One shared pop-up; in-action.js fills it in and places it under the flag. -->
+          <div class="flag-tip" id="flag-tip" aria-hidden="true" hidden></div>
+          <!-- Same reasons for screen readers -->
+          <span class="visually-hidden" id="reason-1">Flag: Agreed with your framing. Take a closer look because Sam's question assumed the answer, and the AI simply agreed.</span>
+          <span class="visually-hidden" id="reason-2">Flag: Case with no citation. Take a closer look because the case is named with no citation, so it can't be looked up as written.</span>
+          <span class="visually-hidden" id="reason-3">Flag: Source may have an interest. Worth checking because this source sells legal analytics, so it may benefit from the claim.</span>
+        </div>
+      </section>
+
+      <!-- P4.6 Summary -->
+      <section class="step" id="slide-recap" aria-labelledby="s6-h">
+        <p class="step-kicker">Summary</p>
+        <h2 id="s6-h" tabindex="-1">What just happened</h2>
+        <ul class="recap-list">
+          <li class="recap-item"><strong>Outgoing:</strong> 4 sensitive details were hidden, and <span id="recap-amount">Sam decided about the settlement amount</span>.</li>
+          <li class="recap-item"><strong>Incoming:</strong> the real details were put back, and 3 parts of the answer were flagged, each with a reason.</li>
+          <li class="recap-item">The AI company only ever saw placeholders. Sam decides what to check before the letter reaches the client.</li>
+        </ul>
+        <div class="button-row">
+          <button type="button" class="button" id="replay">Replay from the start</button>
+          <a class="button button-outline" href="why-it-matters.html">Why it matters</a>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Back / Next -->
+    <div class="stepper-nav">
+      <button type="button" class="button button-outline" id="back">Back</button>
+      <button type="button" class="button" id="next">Start</button>
+    </div>
+  </main>
+
+  <script src="flags.js"></script>
+  <script src="in-action.js"></script>
+</body>
+</html>

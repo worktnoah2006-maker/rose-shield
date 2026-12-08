@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<!--
+  PAGE 3: How R.O.S.E. Shield works (walkthrough code P3)
+  An easy read-through of what R.O.S.E. Shield can do, in simple, general terms
+  that fit any kind of business. Each section is marked with its code
+  (P3.1, P3.2 ...) to match docs/website-walkthrough.md.
+  Every name, number and source on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How R.O.S.E. Shield works</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <h1>How R.O.S.E. Shield works</h1>
+    <p class="lead">R.O.S.E. Shield is a safeguard between your business and the AI chatbots you use. It protects your data in both directions: the data going out to the AI, and the data coming back.</p>
+
+    <!-- Page contents: links jump down the page -->
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#rules">You set the rules in plain English</a></li>
+        <li><a href="#hide">It hides sensitive details before you send</a></li>
+        <li><a href="#pause">It asks before sending sensitive details</a></li>
+        <li><a href="#restore">It puts the real details back in the answer</a></li>
+        <li><a href="#flags">It flags what's worth checking</a></li>
+        <li><a href="#does-not">What R.O.S.E. Shield does not do</a></li>
+      </ol>
+    </nav>
+
+    <!-- P3.1 Rules -->
+    <section id="rules" aria-labelledby="rules-h">
+      <h2 id="rules-h"><span class="step-number">1.</span>You set the rules in plain English</h2>
+      <p>You tell R.O.S.E. Shield what must never be shared with an AI, in normal sentences. No settings menus, no code.</p>
+      <ul>
+        <li>"Never send client names."</li>
+        <li>"Hide Social Security numbers and account numbers."</li>
+        <li>"Warn me before sending payment amounts."</li>
+      </ul>
+      <p>R.O.S.E. Shield reads each rule back to you, so you can see exactly what it understood. If it doesn't understand a rule, it says so instead of guessing.</p>
+    </section>
+
+    <!-- P3.2 Hide -->
+    <section id="hide" aria-labelledby="hide-h">
+      <h2 id="hide-h"><span class="step-number">2.</span>It hides sensitive details before you send</h2>
+      <p>When you write to an AI, R.O.S.E. Shield swaps protected details for placeholders before your message leaves your device. The AI still understands the request, but it never sees the real names or numbers.</p>
+      <div class="example">
+        <div class="example-box">
+          <span class="label">What you write</span>
+          <p>Write a follow-up email to my client <span class="secret">Jane Doe</span>, SSN <span class="secret">123-45-6789</span>, about account <span class="secret">4417-2290</span>.</p>
+        </div>
+        <div class="example-box">
+          <span class="label">What the AI receives</span>
+          <p>Write a follow-up email to my client <span class="placeholder">[CLIENT 1]</span>, SSN <span class="placeholder">[SSN 1]</span>, about account <span class="placeholder">[ACCOUNT 1]</span>.</p>
+        </div>
+      </div>
+      <p>It can hide names, Social Security and account numbers, addresses, phone numbers, emails, dates of birth, reference numbers and any words you choose, like a project code name.</p>
+    </section>
+
+    <!-- P3.3 Pause -->
+    <section id="pause" aria-labelledby="pause-h">
+      <h2 id="pause-h"><span class="step-number">3.</span>It asks before sending sensitive details</h2>
+      <p>Some things aren't secret, but you want a second thought before an AI sees them. For those, R.O.S.E. Shield stops and asks you first.</p>
+      <div class="warning-card" role="note" aria-label="Example warning">
+        <span class="label">Example: what R.O.S.E. Shield shows you</span>
+        <p><strong>Your rule:</strong> Warn me before sending payment amounts.<br>
+        This message includes <strong>$250,000</strong>.</p>
+        <p class="fake-buttons"><span class="fake-button">Hide it</span> <span class="fake-button">Send it anyway</span></p>
+      </div>
+      <p>You decide. R.O.S.E. Shield never sends it without asking.</p>
+    </section>
+
+    <!-- P3.4 Restore -->
+    <section id="restore" aria-labelledby="restore-h">
+      <h2 id="restore-h"><span class="step-number">4.</span>It puts the real details back in the answer</h2>
+      <p>The AI writes its answer using the placeholders. R.O.S.E. Shield then swaps the real details back in, on your device, so you get a finished answer you can use.</p>
+      <div class="example">
+        <div class="example-box">
+          <span class="label">What the AI wrote</span>
+          <p>Dear <span class="placeholder">[CLIENT 1]</span>, I'm following up about account <span class="placeholder">[ACCOUNT 1]</span>…</p>
+        </div>
+        <div class="example-box">
+          <span class="label">What you see</span>
+          <p>Dear Jane Doe, I'm following up about account 4417-2290…</p>
+        </div>
+      </div>
+      <p>The AI company only ever saw the placeholders.</p>
+    </section>
+
+    <!-- P3.5 Flags -->
+    <section id="flags" aria-labelledby="flags-h">
+      <h2 id="flags-h"><span class="step-number">5.</span>It flags what's worth checking</h2>
+      <p>R.O.S.E. Shield reads the AI's answer and marks the parts worth a second look. Each flag names what it found and gives a reason. It never changes the answer.</p>
+
+      <h3>Two levels</h3>
+      <ul class="level-list">
+        <li><span class="lvl-badge lvl-closer">Take a closer look</span> The part could put a client or a piece of work at real risk if it is relied on unchecked.</li>
+        <li><span class="lvl-badge lvl-check">Worth checking</span> A weaker sign that still deserves a second look.</li>
+      </ul>
+
+      <h3>Eleven kinds of flag</h3>
+      <table class="flag-table">
+        <thead>
+          <tr><th scope="col">Flag</th><th scope="col">Level</th><th scope="col">Example, and the reason given</th></tr>
+        </thead>
+        <tbody>
+          <tr class="flag-family"><th scope="rowgroup" colspan="3">Sources <span>Where a claim comes from, and whether it can be traced.</span></th></tr>
+          <tr>
+            <th scope="row">Legal citation</th>
+            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td>"Mendez v. Clarke, 214 F.3d 1187 (9th Cir. 2000)" <span class="flag-why">Because it hasn't been confirmed that this case exists or says what the AI claims.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Case with no citation</th>
+            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td>"As held in Porter v. Lakeside Freight…" <span class="flag-why">Because the case is named with no citation, so it can't be looked up as written.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">No source to check</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>"Studies show…" or "A study by the Westfield Institute…" <span class="flag-why">Because the source is unnamed, or given without an author, date or link.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Statistic with no source</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>"87% of customers switch within six months." <span class="flag-why">Because the number is given with no source.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">No sources at all</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>A long answer full of claims, with no sources anywhere. <span class="flag-why">Because the whole answer makes claims without a single source.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Source may have an interest</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>"According to a white paper by BrightPath Software…" <span class="flag-why">Because the source sells what it is praising, so it may benefit from the claim.</span></td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr class="flag-family"><th scope="rowgroup" colspan="3">Agreement <span>The AI going along with you instead of giving reasons.</span></th></tr>
+          <tr>
+            <th scope="row">Agreed with your framing</th>
+            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td>You ask "Doesn't this clearly support our plan?" and the AI replies "Yes, it clearly does." <span class="flag-why">Because the question assumed the answer, and the AI simply agreed.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Praise instead of substance</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>"Great question! You're absolutely right…" <span class="flag-why">Because the answer offers praise in place of reasons.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Changed position after pushback</th>
+            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td>You ask "Are you sure?" and the AI replies "You're right, I apologise…" <span class="flag-why">Because the AI changed its answer after pushback, without any new evidence.</span></td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr class="flag-family"><th scope="rowgroup" colspan="3">Wording <span>How a claim is stated.</span></th></tr>
+          <tr>
+            <th scope="row">Very certain wording</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>"This will definitely succeed." <span class="flag-why">Because few questions have absolute answers, yet this is stated as certain.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Date in the future</th>
+            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td>"The limit was raised in 2031." <span class="flag-why">Because it describes a past event, but the year hasn't happened yet.</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>When R.O.S.E. Shield can't give an accurate reason for a flag, it stays silent rather than guess.</p>
+      <p>A flag is not a verdict. It doesn't mean the AI is wrong. It shows you where to look before you rely on the answer or share it.</p>
+    </section>
+
+    <!-- P3.6 Does not do -->
+    <section id="does-not" aria-labelledby="does-not-h">
+      <h2 id="does-not-h">What R.O.S.E. Shield does not do</h2>
+      <ul class="not-list">
+        <li><strong>It does not alter AI responses.</strong> You see each answer exactly as the AI wrote it, with any flags shown alongside.</li>
+        <li><strong>It does not decide what is true or false.</strong> It highlights what merits a closer look. The judgement remains yours.</li>
+        <li><strong>It does not transmit your data.</strong> R.O.S.E. Shield runs on your own device, and your sensitive information stays there.</li>
+        <li><strong>It is not a chatbot.</strong> It is designed to work alongside the AI tools you already use.</li>
+      </ul>
+    </section>
+
+    <!-- P3.7 Buttons -->
+    <p class="page-end button-row">
+      <a class="button" href="in-action.html">See it in action</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+</body>
+</html>

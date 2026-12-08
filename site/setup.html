@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!--
+  PAGE 8: Your setup (walkthrough code P8)
+  Shows the rules suggested from the visitor's answers on P7. Every rule can be
+  ticked or unticked. Choices are saved in this browser only.
+  Rule wording and the suggestion logic live in rose-setup.js.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your setup: R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P8.1 Heading -->
+    <h1>Your starting setup</h1>
+
+    <!-- P8.0 Shown only if there are no saved answers -->
+    <div id="no-answers" class="empty-state" hidden>
+      <p>We don't have your answers yet. Answer a few quick questions and we'll suggest rules that fit your business.</p>
+      <p><a class="button" href="get-started.html">Answer the questions</a></p>
+    </div>
+
+    <div id="has-answers" hidden>
+      <!-- P8.2 Summary of answers -->
+      <p class="lead">Based on your answers, here are the rules we suggest. Untick anything you don't need, or tick any extra rules you want.</p>
+      <p class="answer-summary"><span id="summary-text"></span> <a href="get-started.html">Edit my answers</a></p>
+
+      <!-- P8.3 Rules for what you send -->
+      <section aria-labelledby="out-h">
+        <h2 id="out-h">Before you send: hide or warn</h2>
+        <ul class="rule-choices" id="rules-out"></ul>
+      </section>
+
+      <!-- P8.4 Rules for what comes back -->
+      <section aria-labelledby="in-h">
+        <h2 id="in-h">In the AI's answer: flag</h2>
+        <p class="rule-group-note">Every flag type starts on, so R.O.S.E. Shield leans towards flagging. Switch off any you don't need.</p>
+        <h3 class="rule-group">Sources</h3>
+        <ul class="rule-choices" id="rules-in-sources"></ul>
+        <h3 class="rule-group">Agreement</h3>
+        <ul class="rule-choices" id="rules-in-agreement"></ul>
+        <h3 class="rule-group">Wording</h3>
+        <ul class="rule-choices" id="rules-in-wording"></ul>
+      </section>
+
+      <p class="rule-count" id="rule-count" aria-live="polite"></p>
+      <p class="privacy-note">Your rules are saved only in this browser.</p>
+
+      <!-- P8.5 Button -->
+      <p class="page-end">
+        <a class="button" href="try.html">Try it with these rules</a>
+      </p>
+    </div>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+
+  <script src="flags.js"></script>
+  <script src="rose-setup.js"></script>
+  <script>
+  /* P8: list every rule, tick the suggested ones, save changes. */
+  (function () {
+    const saved = ROSE.load();
+    if (!saved || !saved.answers) { document.getElementById('no-answers').hidden = false; return; }
+    document.getElementById('has-answers').hidden = false;
+
+    const a = saved.answers;
+    const C = ROSE.CHOICES;
+    const parts = [C.business[a.business]];
+    if (a.size) parts.push(C.size[a.size]);
+    if (a.role) parts.push(C.role[a.role]);
+    document.getElementById('summary-text').textContent = 'Your business: ' + parts.join(' · ') + '.';
+
+    const suggested = ROSE.suggest(a);
+    let active = ROSE.activeRules(saved);
+
+    function store() {
+      saved.rules = active.slice();
+      ROSE.save(saved);
+      const n = active.length;
+      document.getElementById('rule-count').textContent = n === 1 ? '1 rule is switched on.' : n + ' rules are switched on.';
+    }
+
+    ROSE.RULES.forEach(function (rule) {
+      const li = document.createElement('li');
+      const label = document.createElement('label');
+      label.className = 'rule-choice';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = rule.id;
+      box.checked = active.indexOf(rule.id) !== -1;
+      const text = document.createElement('span');
+      text.className = 'rule-choice-text';
+      const strong = document.createElement('strong');
+      strong.textContent = rule.text;
+      text.appendChild(strong);
+      const why = document.createElement('span');
+      why.className = 'rule-why';
+      why.textContent = suggested[rule.id] ? 'Suggested: ' + suggested[rule.id] : 'Optional.';
+      text.appendChild(why);
+      label.appendChild(box);
+      label.appendChild(text);
+      li.appendChild(label);
+      document.getElementById(rule.side === 'out' ? 'rules-out' : 'rules-in-' + rule.family).appendChild(li);
+
+      box.addEventListener('change', function () {
+        active = ROSE.RULES.map(function (r) { return r.id; }).filter(function (id) {
+          return document.querySelector('.rule-choice input[value="' + id + '"]').checked;
+        });
+        store();
+      });
+    });
+    store();
+  })();
+  </script>
+</body>
+</html>

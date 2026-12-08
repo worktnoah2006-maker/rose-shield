@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!--
+  PAGE 9: Try R.O.S.E. Shield (walkthrough code P9)
+  A practice version of R.O.S.E. Shield that runs on this page only.
+  The visitor picks a ready-made example for their type of business, and
+  R.O.S.E. Shield applies the rules they chose on P8 (hide, warn, flag).
+  No real AI is connected; the AI's answers are ready-made.
+  Examples live in examples.js. The demo itself lives in try.js.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P9.1 Heading and intro -->
+    <h1>Try R.O.S.E. Shield</h1>
+    <p class="lead">Pick an example. R.O.S.E. Shield uses your rules to hide sensitive details before the message is sent, then flags the parts of the AI's answer that are worth checking.</p>
+    <p class="privacy-note">This is a practice version. No real AI is connected, and nothing leaves this page.</p>
+
+    <!-- P9.2 The rules in use -->
+    <section class="rules-in-use" aria-labelledby="rules-h">
+      <h2 id="rules-h">Your rules</h2>
+      <p id="rules-source"></p>
+      <div class="rules-columns">
+        <div>
+          <h3>Before you send</h3>
+          <ul id="use-out"></ul>
+        </div>
+        <div>
+          <h3>In the AI's answer</h3>
+          <ul id="use-in"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- P9.3 Pick an example -->
+    <section aria-labelledby="pick-h">
+      <h2 id="pick-h"><span class="step-number">1.</span>Pick an example</h2>
+      <p class="example-for">
+        <label for="business-select">Examples for</label>
+        <select id="business-select"></select>
+      </p>
+      <div class="chips" id="example-chips" role="radiogroup" aria-labelledby="pick-h"></div>
+    </section>
+
+    <!-- P9.4 Your message -->
+    <section aria-labelledby="msg-h">
+      <h2 id="msg-h"><span class="step-number">2.</span>Your message</h2>
+      <div class="stage">
+        <div class="chat-msg user-msg">
+          <span class="label">You write</span>
+          <p id="message-text"></p>
+        </div>
+      </div>
+      <p class="stage-note">Sensitive details are underlined.</p>
+      <p><button type="button" class="button" id="send">Send with R.O.S.E. Shield</button></p>
+    </section>
+
+    <!-- P9.5 What the AI receives -->
+    <section id="out-section" aria-labelledby="out-h" hidden>
+      <h2 id="out-h"><span class="step-number">3.</span>What the AI receives</h2>
+      <div class="warning-card pop" id="warn" hidden>
+        <span class="label">R.O.S.E. Shield asks first</span>
+        <p><strong>Your rule:</strong> Warn me before sending payment amounts.<br>
+          This message includes <strong id="warn-amount"></strong>.</p>
+        <div class="choice-row">
+          <button type="button" class="choice" data-choice="hide">Hide it</button>
+          <button type="button" class="choice" data-choice="send">Send it anyway</button>
+        </div>
+      </div>
+      <div class="stage" id="out-stage" hidden>
+        <div class="chat-msg">
+          <span class="label">Sent to the AI</span>
+          <p id="out-text"></p>
+        </div>
+      </div>
+      <p class="stage-note" id="out-note" aria-live="polite"></p>
+    </section>
+
+    <!-- P9.6 The AI's answer -->
+    <section id="in-section" aria-labelledby="in-h" hidden>
+      <h2 id="in-h"><span class="step-number">4.</span>The AI's answer, as you see it</h2>
+      <div class="stage flag-stage" id="in-stage">
+        <div class="typing" id="typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="chat-msg ai-msg" id="reply-box" hidden>
+          <span class="label">AI's answer, with R.O.S.E. Shield's flags</span>
+          <p id="reply-text"></p>
+        </div>
+        <div class="flag-tip" id="tip" role="tooltip" hidden></div>
+      </div>
+      <p class="stage-note" id="in-note" aria-live="polite"></p>
+    </section>
+
+    <!-- P9.7 What R.O.S.E. Shield did -->
+    <section id="done-section" aria-labelledby="done-h" hidden>
+      <h2 id="done-h">What R.O.S.E. Shield did</h2>
+      <ul class="did-list" id="did-list"></ul>
+      <!-- P9.8 Buttons -->
+      <p class="button-row">
+        <button type="button" class="button" id="again">Try another example</button>
+        <a class="button button-outline" href="setup.html">Change my rules</a>
+      </p>
+      <!-- P9.9 On to the real product -->
+      <p class="page-end">
+        <a class="button" href="use.html">Use R.O.S.E. Shield</a>
+      </p>
+    </section>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+
+  <script src="flags.js"></script>
+  <script src="rose-setup.js"></script>
+  <script src="examples.js"></script>
+  <script src="try.js"></script>
+</body>
+</html>

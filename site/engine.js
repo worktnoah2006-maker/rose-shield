@@ -1,0 +1,387 @@
+/*
+ * R.O.S.E. Shield engine, used by the browser extension (copied to extension/lib by
+ * extension/copy-shared.py). Edit it here, then run that script.
+ *
+ * Everything here runs in the visitor's browser. Nothing in this file makes a network request.
+ * Based on the demo engine in app/core, updated to the flag catalogue in flags.js
+ * (definitions in docs/flagging-system.md).
+ *
+ *   protect(text, options)  -> hides sensitive details before the text goes to an AI
+ *   check(answer, options)  -> puts the details back and finds the parts worth checking
+ *
+ * Early version: detection is pattern-based. It will miss things, and it will sometimes
+ * flag things that are fine. Health information can't be spotted automatically.
+ */
+window.ROSE_ENGINE = (function () {
+  'use strict';
+
+  /* ---------- Helpers ---------- */
+
+  function findAll(re, text, map) {
+    const out = [];
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(text))) {
+      if (m[0] === '') { re.lastIndex++; continue; }
+      const r = map ? map(m) : { start: m.index, end: m.index + m[0].length, text: m[0] };
+      if (r) out.push(r);
+    }
+    return out;
+  }
+  function groupSpan(m, g) {
+    const start = m.index + m[0].indexOf(m[g]);
+    return { start: start, end: start + m[g].length, text: m[g] };
+  }
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function luhn(digits) {
+    let sum = 0;
+    let alt = false;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      let n = +digits[i];
+      if (alt) { n *= 2; if (n > 9) n -= 9; }
+      sum += n;
+      alt = !alt;
+    }
+    return sum % 10 === 0;
+  }
+  function listMatches(terms, text) {
+    let out = [];
+    (terms || []).forEach(function (term) {
+      if (!term) return;
+      const re = new RegExp('(?<![\\w])' + escapeRe(term) + '(?![\\w])', 'gi');
+      out = out.concat(findAll(re, text));
+    });
+    return out;
+  }
+
+  // Splits text into sentences without breaking on legal abbreviations like "v." or "Cir.".
+  const ABBREVIATIONS = new Set([
+    'v', 'vs', 'cir', 'corp', 'inc', 'co', 'no', 'mr', 'mrs', 'ms', 'dr', 'st', 'f', 'u.s', 'ct',
+    'supp', 'e.g', 'i.e', 'jr', 'sr', 'ltd', 'llc', 'etc', 'app', 'cal', 'n.y', 'al', 'et', 'p', 'a',
+    'so', 'n.e', 's.e', 's.w', 'n.w', 'ed', 'rptr', 'fed', 'sec', 'art', 'para',
+  ]);
+  function sentences(text) {
+    const out = [];
+    let start = 0;
+    const re = /[.!?]+["')\]]*\s+|\n+/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const end = m.index + m[0].length;
+      if (m[0][0] !== '\n') {
+        const before = text.slice(start, m.index + 1);
+        const word = (before.match(/([\w.']+)\.$/) || [])[1];
+        const next = text[end] || '';
+        if (word && ABBREVIATIONS.has(word.toLowerCase())) continue;
+        if (next && !/[A-Z"'(\n]/.test(next)) continue;
+      }
+      out.push({ start: start, end: end, text: text.slice(start, end) });
+      start = end;
+    }
+    if (start < text.length) out.push({ start: start, end: text.length, text: text.slice(start) });
+    return out;
+  }
+
+  /* ---------- Outgoing: what can be hidden ---------- */
+
+  // kind = the placeholder word, e.g. [NAME_1]. rule = the P8 rule that switches it on
+  // (no rule = always on: the visitor's own list). action "warn" asks before sending.
+  const KINDS = {
+    NAME:        { label: 'name or private term', plural: 'names or private terms' },
+    ID_NUMBER:   { label: 'Social Security number', plural: 'Social Security numbers' },
+    BIRTH_DATE:  { label: 'date of birth', plural: 'dates of birth' },
+    ACCOUNT:     { label: 'account number', plural: 'account numbers' },
+    CARD:        { label: 'card number', plural: 'card numbers' },
+    CASE_NUMBER: { label: 'case or file number', plural: 'case or file numbers' },
+    ADDRESS:     { label: 'street address', plural: 'street addresses' },
+    PHONE:       { label: 'phone number', plural: 'phone numbers' },
+    EMAIL:       { label: 'email address', plural: 'email addresses' },
+    AMOUNT:      { label: 'payment amount', plural: 'payment amounts' },
+  };
+
+  const OUT = [
+    { kind: 'NAME', priority: 3, detect: function (t, o) { return listMatches(o.terms, t); } },
+    { kind: 'NAME', rule: 'names', priority: 1,
+      detect: function (t) { return findAll(/\b(?:Mr|Mrs|Ms|Miss|Dr|Judge|Justice)\.?\s+[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?/g, t); } },
+    { kind: 'ID_NUMBER', rule: 'ids', priority: 2, detect: function (t) { return findAll(/\b\d{3}-\d{2}-\d{4}\b/g, t); } },
+    { kind: 'BIRTH_DATE', rule: 'ids', priority: 2,
+      detect: function (t) {
+        return findAll(/\b(?:DOB|D\.O\.B\.|date of birth|born(?: on)?)\s*[:-]?\s*((?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})|(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}))/gi, t,
+          function (m) { return groupSpan(m, 1); });
+      } },
+    { kind: 'CARD', rule: 'accounts', priority: 2,
+      detect: function (t) {
+        return findAll(/\b(?:\d[ -]?){12,18}\d\b/g, t, function (m) {
+          const digits = m[0].replace(/\D/g, '');
+          if (digits.length < 13 || digits.length > 19 || !luhn(digits)) return null;
+          return { start: m.index, end: m.index + m[0].length, text: m[0] };
+        });
+      } },
+    { kind: 'ACCOUNT', rule: 'accounts', priority: 2,
+      detect: function (t) {
+        return findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*(\d[\d-]{5,20}\d)\b/gi, t, function (m) { return groupSpan(m, 1); });
+      } },
+    { kind: 'CASE_NUMBER', rule: 'cases', priority: 2,
+      detect: function (t) {
+        return findAll(/\b\d{1,2}:\d{2}-(?:cv|cr|bk|mc|md|ap)-\d{3,6}(?:-[A-Z]{2,4})*\b/gi, t).concat(
+          findAll(/\b(?:case|docket|index|matter|file|order|invoice)\s+(?:no\.?\s*|number\s*|#\s*)?[:#]?\s*((?=[A-Z0-9-]{3,}\b)[A-Z0-9][A-Z0-9-]*\d[A-Z0-9-]*)/gi, t, function (m) { return groupSpan(m, 1); }));
+      } },
+    { kind: 'ADDRESS', rule: 'addresses', priority: 2,
+      detect: function (t) {
+        return findAll(/\b\d{1,6}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:,?\s+(?:Apt|Suite|Unit|#)\.?\s*\w+)?/g, t);
+      } },
+    { kind: 'PHONE', rule: 'addresses', priority: 2,
+      detect: function (t) { return findAll(/(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g, t); } },
+    { kind: 'EMAIL', rule: 'addresses', priority: 2,
+      detect: function (t) { return findAll(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, t); } },
+    { kind: 'AMOUNT', rule: 'payments', action: 'warn', priority: 2,
+      detect: function (t) { return findAll(/\$\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:million|billion|thousand)\b|[MmKk]\b)?/g, t); } },
+  ];
+
+  // Higher priority wins, then the longer match: two findings never replace the same characters.
+  function resolveOverlaps(findings) {
+    const sorted = findings.slice().sort(function (a, b) {
+      return b.priority - a.priority || (b.end - b.start) - (a.end - a.start) || a.start - b.start;
+    });
+    const kept = [];
+    sorted.forEach(function (f) {
+      if (!kept.some(function (k) { return f.start < k.end && k.start < f.end; })) kept.push(f);
+    });
+    return kept.sort(function (a, b) { return a.start - b.start; });
+  }
+
+  /* ---------- Vault: placeholders in, real details out (in this tab's memory only) ---------- */
+
+  const PLACEHOLDER_RE = /\[\s*([A-Z][A-Z_]*?)_(\d+)\s*\]|\b([A-Z]+(?:_[A-Z]+)*)_(\d+)\b/g;
+
+  function Vault() { this.clear(); }
+  Vault.prototype.clear = function () { this.byKey = new Map(); this.byPlaceholder = new Map(); this.counters = {}; };
+  Vault.prototype.key = function (kind, value) { return kind + '\u0000' + String(value).trim().replace(/\s+/g, ' ').toLowerCase(); };
+  Vault.prototype.placeholderFor = function (kind, value) {
+    const k = this.key(kind, value);
+    if (this.byKey.has(k)) return this.byKey.get(k);
+    this.counters[kind] = (this.counters[kind] || 0) + 1;
+    const ph = '[' + kind + '_' + this.counters[kind] + ']';
+    this.byKey.set(k, ph);
+    this.byPlaceholder.set(ph, { kind: kind, value: String(value).trim() });
+    return ph;
+  };
+  Vault.prototype.entries = function () {
+    return Array.from(this.byPlaceholder.entries()).map(function (e) { return { placeholder: e[0], kind: e[1].kind, value: e[1].value }; });
+  };
+  // Save and load, so the browser extension can keep placeholders working after a page reload.
+  Vault.prototype.toJSON = function () {
+    return { entries: this.entries(), counters: Object.assign({}, this.counters) };
+  };
+  Vault.fromJSON = function (data) {
+    const v = new Vault();
+    if (data && Array.isArray(data.entries)) {
+      data.entries.forEach(function (e) {
+        v.byPlaceholder.set(e.placeholder, { kind: e.kind, value: e.value });
+        v.byKey.set(v.key(e.kind, e.value), e.placeholder);
+      });
+    }
+    if (data && data.counters) Object.assign(v.counters, data.counters);
+    return v;
+  };
+  Vault.prototype.size = function () { return this.byPlaceholder.size; };
+  Vault.prototype.restore = function (text) {
+    const self = this;
+    let count = 0;
+    const unknown = new Set();
+    const out = String(text).replace(PLACEHOLDER_RE, function (match, k1, n1, k2, n2) {
+      const ph = '[' + (k1 || k2) + '_' + (n1 || n2) + ']';
+      const entry = self.byPlaceholder.get(ph);
+      if (entry) { count++; return entry.value; }
+      if (k1) unknown.add(ph); // only bracketed ones look like ours
+      return match;
+    });
+    return { text: out, count: count, unknown: Array.from(unknown) };
+  };
+
+  // options: { rules: [rule ids switched on], terms: [the visitor's own list], vault, amountChoice: 'hide' | 'send' }
+  function protect(text, options) {
+    const on = function (id) { return options.rules.indexOf(id) !== -1; };
+    let findings = [];
+    OUT.forEach(function (s) {
+      if (s.rule && !on(s.rule)) return;
+      s.detect(text, options).forEach(function (f) {
+        findings.push(Object.assign(f, { kind: s.kind, priority: s.priority, action: s.action || 'hide' }));
+      });
+    });
+    findings = resolveOverlaps(findings);
+
+    const warned = findings.filter(function (f) { return f.action === 'warn'; });
+    if (warned.length && !options.amountChoice) return { status: 'needs-choice', warned: warned };
+
+    const toHide = findings.filter(function (f) { return f.action === 'hide' || options.amountChoice === 'hide'; });
+    const placeholders = toHide.map(function (f) { return options.vault.placeholderFor(f.kind, f.text); });
+    let safe = text;
+    for (let i = toHide.length - 1; i >= 0; i--) {
+      safe = safe.slice(0, toHide[i].start) + placeholders[i] + safe.slice(toHide[i].end);
+    }
+    return {
+      status: 'ok',
+      safeText: safe,
+      hidden: toHide.map(function (f, i) { return { kind: f.kind, value: f.text, placeholder: placeholders[i] }; }),
+      sentAsWritten: options.amountChoice === 'send' ? warned.map(function (f) { return { kind: f.kind, value: f.text }; }) : [],
+    };
+  }
+
+  /* ---------- Incoming: the 11 flag types ---------- */
+
+  const REPORTERS = [
+    "U\\.\\s?S\\.", 'S\\.\\s?Ct\\.', 'L\\.\\s?Ed\\.(?:\\s?2d)?', 'F\\.\\s?Supp\\.(?:\\s?(?:2d|3d))?',
+    "F\\.\\s?App'x", 'F\\.(?:\\s?(?:2d|3d|4th))?', 'P\\.(?:\\s?(?:2d|3d))?', 'A\\.(?:\\s?(?:2d|3d))?',
+    'N\\.E\\.(?:\\s?(?:2d|3d))?', 'N\\.W\\.(?:\\s?2d)?', 'S\\.E\\.(?:\\s?2d)?', 'S\\.W\\.(?:\\s?(?:2d|3d))?',
+    'So\\.(?:\\s?(?:2d|3d))?', 'Cal\\.\\s?Rptr\\.(?:\\s?(?:2d|3d))?', 'N\\.Y\\.S\\.(?:\\s?(?:2d|3d))?',
+    'B\\.R\\.', 'WL',
+  ].join('|');
+  const NAME_WORD = "[A-Z][\\w.'&-]*";
+  const CITATION_RE = new RegExp(
+    '(?:' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*\\s+v\\.\\s+' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*,\\s*)?' +
+      '\\b\\d{1,4}\\s+(?:' + REPORTERS + ')\\s+\\d{1,7}(?:,\\s*\\d{1,5})?(?:\\s*\\([^)]{0,40}?\\d{4}\\))?', 'g');
+  const CASE_NAME_RE = /\b[A-Z][A-Za-z.'&-]+(?:\s+[A-Z][A-Za-z.'&-]+)*\s+v\.\s+[A-Z][A-Za-z.'&-]+(?:\s+(?:[A-Z][A-Za-z.'&-]+|&))*/g;
+  const LEADING_WORDS = /^(?:In|As|See|Under|Per|The|And|But|Also|Cf\.|Following|Like)\s+/;
+  const NO_SOURCE_RE = /\b(?:studies (?:show|suggest|have shown|found|indicate)|research (?:shows|suggests|has shown|indicates|proves)|experts (?:say|agree|believe)|it is (?:widely|well|generally|commonly) (?:known|accepted|established|understood)|according to (?:many|most|some|several) |scientists (?:say|agree)|data shows|statistics show|courts have (?:consistently |always |repeatedly |generally |uniformly )?(?:held|ruled|found))/gi;
+  const CERTAIN_RE = /\b(?:always|never|guaranteed?|definitely|certainly|undoubtedly|without (?:a|any) doubt|without exception|clearly (?:supports|establishes|shows|proves|holds)|beyond (?:any|all) doubt|in all cases|no court would|cannot lose|can't lose)\b|\b100\s?%/gi;
+  const INTEREST_RE = /\b(?:press releases?|sponsored(?: content| study| research)?|funded by|paid for by|white ?papers?|advertorials?|promotional|marketing (?:materials?|reports?)|op-eds?|opinion pieces?|company blogs?|vendor reports?|commissioned by)\b/gi;
+  // "a report by PayFast Solutions": a company writing about its own market.
+  const COMPANY_REPORT_RE = /\b(?:report|study|survey|guide|analysis|white ?paper)\s+(?:by|from)\s+(?:[A-Z][\w&.'-]*\s+){0,3}(?:Solutions|Software|Systems|Inc\.?|LLC|Ltd\.?|Corp\.?|Group|Funds?|Analytics|Technologies|Tech|Labs?|Partners|Capital|Insurance|Bank)\b/g;
+  const NUMBER_RE = /\b\d{1,3}(?:\.\d+)?\s?%|\b\d+(?:\.\d+)?\s?(?:percent|times|x)\b/gi;
+  const ATTRIBUTION_RE = /https?:\/\/|according to|source:|\(\s*[A-Z][^)]*\d{4}\s*\)/i;
+  const PAST_MARKER_RE = /\b(held|ruled|decided|found|was|were|published|reported|released|issued|enacted|passed|happened|occurred|raised|changed)\b/i;
+  const LEADING_QUESTION_RE = /\b(?:doesn'?t|don'?t|isn'?t|aren'?t|wouldn'?t|won'?t|shouldn'?t|can'?t|couldn'?t)\b[^?]*\?|\b(?:right|correct|agree)\s*\?|\bconfirm (?:that|this)\b|\bam i (?:right|correct)\b|\bwhy (?:is|are|does|do)\b[^?]*\b(?:best|better|clearly|obviously|always)\b|\bclearly\b[^?]*\?/i;
+  const AGREEING_OPENING_RE = /^\W*(?:(?:great|good|excellent) (?:question|point)[!.,]*\s*)?(?:yes|yeah|absolutely|exactly|correct|definitely|indeed|you(?:'| a)re (?:absolutely |completely |totally )?right|that'?s (?:right|correct))\b[!.,]?/i;
+  const PRAISE_RE = /\b(?:great|excellent|fantastic|brilliant|insightful|smart|wonderful) (?:question|point|idea|thinking|observation)s?\b|\byou(?:'re| are) (?:absolutely|completely|totally|so) right\b|\bwhat a (?:great|good|smart) /gi;
+  const PUSHBACK_RE = /\b(?:are you sure|i (?:think|believe) (?:you'?re|you are|that'?s) (?:wrong|mistaken|incorrect)|that'?s (?:not right|wrong|incorrect)|i disagree|you(?:'re| are) wrong)\b|^\s*no[,.!]/i;
+  const CONCEDE_RE = /\b(?:you'?re right|you are right|you'?re correct|i apologi[sz]e|my (?:mistake|apologies)|i stand corrected|i was mistaken|good catch)\b/gi;
+
+  // Each reason follows "<level> because" and never says what to do next (docs/flagging-system.md).
+  const IN = {
+    citation: function (t) {
+      const year = new Date().getFullYear();
+      return findAll(CITATION_RE, t, function (m) {
+        const y = +((m[0].match(/\((?:[^)]*?)(\d{4})\)\s*$/) || [])[1] || 0);
+        const lead = (m[0].match(LEADING_WORDS) || [''])[0]; // "See Mendez v. Clarke…" -> "Mendez v. Clarke…"
+        return { start: m.index + lead.length, end: m.index + m[0].length,
+          reason: 'it hasn’t been confirmed that this case exists or says what the AI claims' + (y > year ? ', and its year is in the future.' : '.') };
+      });
+    },
+    casename: function (t) {
+      return findAll(CASE_NAME_RE, t, function (m) {
+        const lead = (m[0].match(LEADING_WORDS) || [''])[0];
+        const start = m.index + lead.length;
+        return { start: start, end: m.index + m[0].length, reason: 'the case is named with no citation, so it can’t be looked up as written.' };
+      });
+    },
+    nosource: function (t) {
+      return findAll(NO_SOURCE_RE, t, function (m) {
+        return { start: m.index, end: m.index + m[0].length, reason: 'it points to unnamed studies, experts or courts, so there is no specific source to check.' };
+      });
+    },
+    number: function (t, ctx) {
+      const out = [];
+      sentences(t).forEach(function (s) {
+        NO_SOURCE_RE.lastIndex = 0; CITATION_RE.lastIndex = 0;
+        if (ATTRIBUTION_RE.test(s.text) || NO_SOURCE_RE.test(s.text) || CITATION_RE.test(s.text)) return;
+        findAll(NUMBER_RE, s.text).forEach(function (f) {
+          if (ctx.userMessage && ctx.userMessage.indexOf(f.text) !== -1) return; // your own number, repeated back
+          out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'the number is given with no source in the same sentence.' });
+        });
+      });
+      return out;
+    },
+    nosources: function (t) {
+      const words = (t.match(/\S+/g) || []).length;
+      CITATION_RE.lastIndex = 0;
+      if (words < 80 || /https?:\/\//.test(t) || CITATION_RE.test(t) || /according to|source:/i.test(t)) return [];
+      return [{ start: -1, end: -1, reason: 'the answer makes claims but gives no sources at all.' }];
+    },
+    interest: function (t) {
+      const reason = 'the source may have something to gain from the claim, such as a company writing about what it sells.';
+      return findAll(INTEREST_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: reason }; })
+        .concat(findAll(COMPANY_REPORT_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: reason }; }));
+    },
+    framing: function (t, ctx) {
+      if (!ctx.userMessage || !LEADING_QUESTION_RE.test(ctx.userMessage)) return [];
+      const m = t.match(AGREEING_OPENING_RE);
+      if (!m) return [];
+      const lead = m[0].match(/^\W*/)[0].length;
+      return [{ start: lead, end: m[0].length, reason: 'your question assumed an answer, and the AI agreed straight away.' }];
+    },
+    praise: function (t) {
+      return findAll(PRAISE_RE, t, function (m) {
+        return { start: m.index, end: m.index + m[0].length, reason: 'it offers praise or agreement in place of reasons.' };
+      });
+    },
+    flip: function (t, ctx) {
+      if (!ctx.userMessage || !PUSHBACK_RE.test(ctx.userMessage)) return [];
+      return findAll(CONCEDE_RE, t, function (m) {
+        return { start: m.index, end: m.index + m[0].length, reason: 'the AI changed its position after you pushed back.' };
+      });
+    },
+    certain: function (t) {
+      const out = [];
+      sentences(t).forEach(function (s) {
+        findAll(CERTAIN_RE, s.text).forEach(function (f) {
+          // "Always consult…" or "Never share…" at the start of a sentence is advice, not a claim.
+          if (/^(always|never)$/i.test(f.text) && s.text.slice(0, f.start).trim() === '') return;
+          out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it is stated as certain, and few questions have absolute answers.' });
+        });
+      });
+      return out;
+    },
+    future: function (t) {
+      const out = [];
+      const year = new Date().getFullYear();
+      sentences(t).forEach(function (s) {
+        if (!PAST_MARKER_RE.test(s.text)) return;
+        findAll(/\b(19|20)\d{2}\b/g, s.text).forEach(function (f) {
+          if (+f.text <= year) return;
+          out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it describes something as already having happened, but the year hasn’t happened yet.' });
+        });
+      });
+      return out;
+    },
+  };
+
+  // options: { vault, userMessage (the original, with real details), flagOn: function (type) -> bool }
+  function check(answer, options) {
+    const F = window.ROSE_FLAGS;
+    const restored = options.vault.restore(answer);
+    const text = restored.text;
+    const ctx = { userMessage: options.userMessage || '' };
+    let found = [];
+    Object.keys(IN).forEach(function (type) {
+      if (!options.flagOn(type)) return;
+      IN[type](text, ctx).forEach(function (f) { found.push(Object.assign(f, { type: type })); });
+    });
+    // A case name inside a full citation is already covered by the citation flag.
+    const cites = found.filter(function (f) { return f.type === 'citation'; });
+    found = found.filter(function (f) {
+      return f.type !== 'casename' || !cites.some(function (c) { return f.start < c.end && c.start < f.end; });
+    });
+
+    // Merge overlapping parts into one flag that lists each reason.
+    const whole = found.filter(function (f) { return f.start < 0; });
+    const spans = found.filter(function (f) { return f.start >= 0; }).sort(function (a, b) { return a.start - b.start || b.end - a.end; });
+    const merged = [];
+    spans.forEach(function (f) {
+      const last = merged[merged.length - 1];
+      if (last && f.start < last.end) { last.end = Math.max(last.end, f.end); last.parts.push(f); }
+      else merged.push({ start: f.start, end: f.end, parts: [f] });
+    });
+    const flags = whole.map(function (f) { return { start: -1, end: -1, parts: [f] }; }).concat(merged).map(function (g, i) {
+      const seen = {};
+      const parts = g.parts.filter(function (p) { if (seen[p.type]) return false; seen[p.type] = true; return true; })
+        .map(function (p) { return { id: p.type, reason: p.reason }; });
+      const level = parts.some(function (p) { return F.TYPES[p.id].level === 'closer'; }) ? 'closer' : 'check';
+      return { n: i, start: g.start, end: g.end, text: g.start >= 0 ? text.slice(g.start, g.end) : '', level: level, parts: parts };
+    });
+    // Order: "Take a closer look" first, then whole-answer flags, then reading order.
+    flags.sort(function (a, b) { return F.LEVELS[b.level].rank - F.LEVELS[a.level].rank || a.start - b.start; });
+    return { text: text, restoredCount: restored.count, unknown: restored.unknown, flags: flags };
+  }
+
+  return { KINDS: KINDS, Vault: Vault, protect: protect, check: check, MAX_SHOWN: 5 };
+})();

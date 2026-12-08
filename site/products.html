@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!--
+  PAGE 2: Our products (walkthrough code P2)
+  A list of products. Each product opens a dropdown with buttons.
+  To add a product later: copy one <details class="product"> block and change its text and links.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Our products: R.O.S.E.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html" aria-current="page">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <h1>Our products</h1>
+
+    <div class="product-list">
+      <!-- P2.1 Product: R.O.S.E. Shield (click the name to open or close the dropdown) -->
+      <details class="product">
+        <summary>R.O.S.E. Shield</summary>
+        <div class="product-actions">
+          <a class="button" href="how-it-works.html" title="How it works">Overview</a>
+          <a class="button" href="in-action.html" title="See it in action">Demo</a>
+          <a class="button" href="why-it-matters.html" title="Why it matters">Impact</a>
+          <a class="button" href="data.html" title="How your data is handled">Privacy</a>
+        </div>
+      </details>
+    </div>
+
+    <p class="page-end"><a class="button" href="index.html">Back to home</a></p>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+</body>
+</html>

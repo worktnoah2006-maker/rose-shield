@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!--
+  PAGE 10: Use R.O.S.E. Shield (walkthrough code P10)
+  R.O.S.E. Shield's first product is a browser extension. This page explains what it does
+  in an AI chat and how to install it. The extension itself is in the extension/ folder.
+  The copy-and-paste tool that used to be here was removed on 2026-12-06.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta" aria-current="page">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P10.1 Heading and intro -->
+    <h1>Use R.O.S.E. Shield</h1>
+    <p class="lead">R.O.S.E. Shield is a browser extension. It works inside the AI chat websites you already use. It hides sensitive details before your message is sent, then puts them back in the answer and flags the parts worth checking.</p>
+    <p class="privacy-note">It runs on your computer. R.O.S.E. Shield has no server, and it never sends your messages or your details to us or anyone else.</p>
+
+    <div class="early-note">
+      <strong>Early version.</strong> Hiding works on common patterns, such as ID, account and phone numbers, and on your own list of names and terms. It can't spot health information or names that aren't on your list, and it doesn't check files you upload. Flags come from simple pattern checks: they will miss things and sometimes flag things that are fine. Always read what you send.
+    </div>
+
+    <!-- P10.2 Where it works -->
+    <section aria-labelledby="where-h">
+      <h2 id="where-h">Where it works</h2>
+      <ul>
+        <li><strong>AI websites:</strong> ChatGPT, Claude and Microsoft Copilot.</li>
+        <li><strong>Browsers:</strong> Google Chrome and Microsoft Edge, on a computer.</li>
+      </ul>
+    </section>
+
+    <!-- P10.3 What happens in your AI chat -->
+    <section aria-labelledby="flow-h">
+      <h2 id="flow-h">What happens in your AI chat</h2>
+      <ol class="stage-list">
+        <li><strong>Write your message as usual</strong>, then press Enter or Send.</li>
+        <li><strong>R.O.S.E. Shield checks it first.</strong> If it finds details your rules cover, it swaps them for placeholders such as [NAME_1] and shows you what it hid. For payment amounts, it asks you first.</li>
+        <li><strong>Press Enter or Send again</strong> to send the safe version. The AI only sees the placeholders.</li>
+        <li><strong>Read the answer.</strong> Your details are put back in, on your screen only. Parts worth checking are highlighted, and a panel under the answer explains each flag. Mark each flag useful or not, or dismiss it.</li>
+      </ol>
+    </section>
+
+    <!-- P10.4 Install -->
+    <section aria-labelledby="install-h">
+      <h2 id="install-h">Install it</h2>
+      <p>For now, R.O.S.E. Shield is installed from a download on this page. A Chrome Web Store listing, for one-click installs, comes next.</p>
+      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 32 KB)</a></p>
+      <ol class="stage-list">
+        <li><strong>Download the zip from this page</strong> and unzip it. Keep the unzipped folder where it is: your browser runs R.O.S.E. Shield from it.</li>
+        <li><strong>Open your browser's extensions page:</strong> type <code>chrome://extensions</code> in Chrome, or <code>edge://extensions</code> in Edge.</li>
+        <li><strong>Turn on Developer mode.</strong></li>
+        <li><strong>Click "Load unpacked"</strong> and choose the <code>rose-shield</code> folder.</li>
+        <li><strong>Pin R.O.S.E. Shield</strong> from the puzzle-piece menu, so its button is always in view.</li>
+      </ol>
+    </section>
+
+    <!-- P10.5 Rules -->
+    <section aria-labelledby="rules-h">
+      <h2 id="rules-h">Choose your rules</h2>
+      <p>Click R.O.S.E. Shield's button, then <strong>Settings</strong>. Every rule starts on. Switch off what you don't need, and add the client names and other private terms you always want hidden. Everything you choose is saved on your computer only.</p>
+      <p>Not sure which rules you need? <a href="get-started.html">Answer a few questions</a> and we'll suggest a set.</p>
+    </section>
+
+    <!-- P10.6 Buttons -->
+    <p class="page-end button-row">
+      <a class="button" href="try.html">Try the practice demo</a>
+      <a class="button button-outline" href="how-to-use.html">How to use it</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+</body>
+</html>

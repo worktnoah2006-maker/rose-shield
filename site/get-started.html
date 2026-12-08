@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!--
+  PAGE 7: Get started (walkthrough code P7)
+  One short form: who the visitor is (P7.3) and what they need (P7.4).
+  The answer buttons are filled in from rose-setup.js (CHOICES), so each
+  choice's wording lives in one place. Question wording lives here.
+  Answers are saved in this browser only. Nothing is sent anywhere.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started: R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <span class="tag">Early prototype</span>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-to-use.html">How to use it</a>
+        <a href="use.html" class="nav-cta">Use it</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P7.1 Heading and P7.2 intro -->
+    <h1>Let's set up R.O.S.E. Shield for you</h1>
+    <p class="lead">Answer a few quick questions. We'll suggest a starting set of rules for your business, then let you try R.O.S.E. Shield with examples that fit. It takes about two minutes.</p>
+    <p class="privacy-note">Your answers are saved only in this browser. Nothing is sent to us.</p>
+    <!-- P7.2b All questions are required -->
+    <p class="all-required">All 7 questions must be answered before you can continue.</p>
+
+    <form id="setup-form" novalidate>
+      <!-- P7.3 About your business -->
+      <h2>About your business</h2>
+
+      <fieldset class="q">
+        <legend>What type of business are you?</legend>
+        <div class="chips" data-q="business" data-type="radio"></div>
+      </fieldset>
+
+      <fieldset class="q">
+        <legend>How many people work there?</legend>
+        <div class="chips" data-q="size" data-type="radio"></div>
+      </fieldset>
+
+      <fieldset class="q">
+        <legend>What is your role?</legend>
+        <div class="chips" data-q="role" data-type="radio"></div>
+      </fieldset>
+
+      <!-- P7.4 Your needs -->
+      <h2>Your needs</h2>
+
+      <fieldset class="q">
+        <legend>What sensitive information does your business handle? <span class="q-hint">Choose all that apply.</span></legend>
+        <div class="chips" data-q="info" data-type="checkbox"></div>
+      </fieldset>
+
+      <fieldset class="q">
+        <legend>What worries you most about using AI at work? <span class="q-hint">Choose all that apply.</span></legend>
+        <div class="chips" data-q="worries" data-type="checkbox"></div>
+      </fieldset>
+
+      <fieldset class="q">
+        <legend>Which kinds of AI tools does your business use? <span class="q-hint">Choose all that apply.</span></legend>
+        <div class="chips" data-q="tools" data-type="checkbox"></div>
+      </fieldset>
+
+      <fieldset class="q">
+        <legend>Today, who checks AI-written work before it reaches a client?</legend>
+        <div class="chips" data-q="checks" data-type="radio"></div>
+      </fieldset>
+
+      <!-- P7.5 Button -->
+      <p class="form-error form-summary" id="form-error" role="alert" hidden>You need to answer all the questions to continue. The ones still missing an answer are marked in red.</p>
+      <p class="page-end">
+        <button type="submit" class="button">See my setup</button>
+      </p>
+    </form>
+  </main>
+
+  <!-- SHARED FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    </div>
+  </footer>
+
+  <script src="flags.js"></script>
+  <script src="rose-setup.js"></script>
+  <script>
+  /* P7: build the answer buttons, fill in saved answers, save on submit. */
+  (function () {
+    const form = document.getElementById('setup-form');
+    const saved = ROSE.load();
+    const answers = (saved && saved.answers) || {};
+
+    // Build each question's answer buttons from ROSE.CHOICES.
+    form.querySelectorAll('.chips').forEach(function (box) {
+      const q = box.dataset.q;
+      const type = box.dataset.type;
+      Object.keys(ROSE.CHOICES[q]).forEach(function (key) {
+        const label = document.createElement('label');
+        label.className = 'chip';
+        const input = document.createElement('input');
+        input.type = type;
+        input.name = q;
+        input.value = key;
+        const prev = answers[q];
+        input.checked = Array.isArray(prev) ? prev.indexOf(key) !== -1 : prev === key;
+        const text = document.createElement('span');
+        text.textContent = ROSE.CHOICES[q][key];
+        label.appendChild(input);
+        label.appendChild(text);
+        box.appendChild(label);
+      });
+    });
+
+    // "None yet" and "Not sure" can't be picked alongside a tool.
+    form.querySelectorAll('input[name="tools"]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (!input.checked) return;
+        const exclusive = input.value === 'none' || input.value === 'unsure';
+        form.querySelectorAll('input[name="tools"]').forEach(function (other) {
+          if (other === input) return;
+          const otherExclusive = other.value === 'none' || other.value === 'unsure';
+          if (exclusive || otherExclusive) other.checked = false;
+        });
+      });
+    });
+
+    // Every question needs an answer. Each question gets its own message,
+    // shown only after a submit with that question unanswered.
+    const summary = document.getElementById('form-error');
+    const questions = Array.prototype.slice.call(form.querySelectorAll('fieldset.q'));
+    questions.forEach(function (box, i) {
+      const msg = document.createElement('p');
+      msg.className = 'form-error';
+      msg.id = 'q-error-' + i;
+      msg.hidden = true;
+      msg.textContent = 'Answer this question to continue.';
+      box.appendChild(msg);
+      box.setAttribute('aria-describedby', msg.id);
+    });
+    function isAnswered(box) { return !!box.querySelector('input:checked'); }
+    function markQuestion(box, missing) {
+      box.classList.toggle('has-error', missing);
+      box.querySelector('.form-error').hidden = !missing;
+    }
+    // A question's error clears as soon as it has an answer; the summary
+    // clears once every question does.
+    questions.forEach(function (box) {
+      box.addEventListener('change', function () {
+        if (!box.classList.contains('has-error')) return;
+        if (isAnswered(box)) markQuestion(box, false);
+        if (questions.every(isAnswered)) summary.hidden = true;
+      });
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const missing = questions.filter(function (box) { return !isAnswered(box); });
+      questions.forEach(function (box) { markQuestion(box, missing.indexOf(box) !== -1); });
+      if (missing.length) {
+        summary.hidden = false;
+        missing[0].scrollIntoView({ block: 'center' });
+        missing[0].querySelector('input').focus({ preventScroll: true });
+        return;
+      }
+      const data = new FormData(form);
+      const next = {
+        business: data.get('business'),
+        size: data.get('size') || null,
+        role: data.get('role') || null,
+        info: data.getAll('info'),
+        worries: data.getAll('worries'),
+        tools: data.getAll('tools'),
+        checks: data.get('checks') || null,
+      };
+      // New answers mean new suggestions, so any earlier rule choices are cleared.
+      ROSE.save({ answers: next, rules: null, savedAt: new Date().toISOString() });
+      window.location.href = 'setup.html';
+    });
+  })();
+  </script>
+</body>
+</html>

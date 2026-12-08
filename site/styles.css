@@ -1,0 +1,781 @@
+/*
+ * R.O.S.E. website: shared styles for every page.
+ * Plain on purpose. Function first, visual design later.
+ * Change colours and sizes in the :root block below.
+ */
+
+:root {
+  --text: #1f1d1d;
+  --muted: #5c5757;
+  --background: #ffffff;
+  --surface: #f6f4f4;
+  --border: #e2dede;
+  --accent: #b0315a;        /* rose: buttons, links, highlights */
+  --accent-dark: #8c2547;
+  --flag: #fff4d6;          /* "Worth checking" flags: background */
+  --flag-border: #e0b44c;   /* "Worth checking" flags: underline and edge */
+  --flag-closer: #ffe2cf;   /* "Take a closer look" flags: background */
+  --flag-closer-border: #d2691e;
+  --max-width: 44rem;       /* comfortable reading width */
+}
+
+* { box-sizing: border-box; }
+
+/* Anything marked hidden stays hidden, whatever other rules say */
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--background);
+}
+
+a { color: var(--accent); }
+a:hover { color: var(--accent-dark); }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  background: var(--background);
+  padding: 0.5rem 1rem;
+}
+.skip-link:focus { left: 0.5rem; }
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+/* ---------- Header and footer (every page) ---------- */
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+}
+.site-header .container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+}
+.logo {
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-decoration: none;
+}
+.tag {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 4rem;
+  padding: 1.5rem 0 2.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.site-footer p { margin: 0 0 0.5rem; }
+
+/* ---------- Text ---------- */
+
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 1rem; }
+h2 { font-size: 1.375rem; line-height: 1.3; margin: 2.75rem 0 0.75rem; }
+h3 { font-size: 1.0625rem; margin: 1.25rem 0 0.25rem; }
+p  { margin: 0 0 1rem; }
+
+.lead { font-size: 1.1875rem; color: var(--muted); }
+
+/* ---------- Buttons ---------- */
+
+.button {
+  display: inline-block;
+  background: var(--accent);
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0.8rem 1.4rem;
+  border-radius: 0.5rem;
+  min-height: 44px;           /* big enough to tap on a phone */
+}
+.button:hover { background: var(--accent-dark); color: #ffffff; }
+
+/* ---------- Landing page ---------- */
+
+.landing {
+  padding-top: 5rem;
+  padding-bottom: 3rem;
+}
+.landing h1 { font-size: 2.25rem; }
+
+/* ---------- Explanation page ---------- */
+
+.page-intro { padding-top: 2.5rem; }
+
+.toc {
+  background: var(--surface);
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+}
+.toc p { margin: 0 0 0.25rem; font-weight: 600; }
+.toc ol { margin: 0; padding-left: 1.25rem; }
+
+.step-number {
+  color: var(--accent);
+  margin-right: 0.25rem;
+}
+
+/* Before/after example boxes */
+.example {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+.example-box {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+.example-box .label,
+.warning-card .label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
+}
+.example-box p:last-child { margin-bottom: 0; }
+
+.secret { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.placeholder { font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem; color: var(--accent-dark); }
+
+/* Warning card example */
+.warning-card {
+  border: 1px solid var(--flag-border);
+  background: var(--flag);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0 1.25rem;
+}
+.warning-card p:last-child { margin-bottom: 0; }
+.fake-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.fake-button {
+  border: 1px solid var(--border);
+  background: var(--background);
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  cursor: default;          /* picture of a button, not a real one */
+}
+
+/* Flag levels: badges, the P3 level list and the P3 flag table */
+.lvl-badge {
+  display: inline-block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--flag-border);
+  background: var(--flag);
+  white-space: nowrap;
+}
+.lvl-badge.lvl-closer { border-color: var(--flag-closer-border); background: var(--flag-closer); }
+.level-list { list-style: none; padding: 0; margin: 0.5rem 0 1.5rem; }
+.level-list li { display: flex; gap: 0.75rem; align-items: baseline; margin-bottom: 0.5rem; }
+.level-list .lvl-badge { flex: none; width: 9.5rem; text-align: center; }
+.flag-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; font-size: 0.9375rem; }
+.flag-table th, .flag-table td { text-align: left; vertical-align: top; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
+.flag-table thead th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+.flag-table tbody th[scope="row"] { font-weight: 600; width: 11rem; }
+.flag-table td:nth-child(2) { width: 10rem; }
+.flag-table .flag-family th { background: var(--surface); font-size: 1rem; padding-top: 0.65rem; }
+.flag-table .flag-family span { font-weight: 400; color: var(--muted); font-size: 0.875rem; margin-left: 0.4rem; }
+.flag-table .flag-why { display: block; color: var(--muted); margin-top: 0.15rem; }
+
+/* "Does not do" and "can't do yet" lists */
+.not-list { list-style: none; padding: 0; }
+.not-list li { padding-left: 1.75rem; position: relative; margin-bottom: 0.5rem; }
+.not-list li::before { content: "✕"; position: absolute; left: 0.25rem; color: var(--accent); font-weight: 700; }
+
+.page-end { margin-top: 3rem; }
+
+/* Two or more buttons side by side */
+.button-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+/* Landing page: what R.O.S.E. stands for */
+.acronym { color: var(--muted); }
+
+/* ---------- Products page ---------- */
+
+.product-list { margin: 1.5rem 0; }
+.product {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.product summary {
+  cursor: pointer;
+  font-size: 1.25rem;
+  font-weight: 700;
+  padding: 1rem 1.25rem;
+  min-height: 44px;
+}
+.product[open] summary { border-bottom: 1px solid var(--border); }
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 600px) {
+  h1, .landing h1 { font-size: 1.75rem; }
+  .landing { padding-top: 3rem; padding-bottom: 2rem; }
+  .example { grid-template-columns: 1fr; }
+  .button { display: block; text-align: center; }
+}
+
+/* ---------- Buttons: extra kinds ---------- */
+
+button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.button-outline {
+  background: var(--background);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.button-outline:hover { background: var(--surface); color: var(--accent-dark); }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+.button[hidden] { display: none; }
+
+/* ---------- "See it in action" page (P4): one screen, no scrolling ---------- */
+
+/* With JavaScript, the page is exactly one screen tall: header, title bar, slide, Back/Next. */
+.js .tutorial-page {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tutorial {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem 1rem;
+}
+.js .tutorial {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tutorial-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.tutorial-top h1 { font-size: 1.125rem; margin: 0; }
+
+/* The slide area. It only scrolls on its own if a screen is too small to fit a slide. */
+.js .slides { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* Progress dots and counter, Back / Next. Only shown when JavaScript runs. */
+.stepper-top, .stepper-nav { display: none; }
+.js .stepper-top { display: flex; align-items: center; gap: 0.75rem; }
+.js .stepper-nav {
+  display: flex; justify-content: space-between; gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.progress { display: flex; gap: 0.3rem; }
+.progress .dot {
+  width: 1.5rem; height: 0.3rem; border-radius: 999px;
+  background: var(--border);
+  transition: background-color 300ms ease;
+}
+.progress .dot.done, .progress .dot.current { background: var(--accent); }
+.counter { margin: 0; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+
+/* One slide at a time when JavaScript runs; all stacked if it doesn't. */
+.step { margin-top: 2rem; }
+.js .step { display: none; margin-top: 0; padding-top: 0.75rem; }
+.js .step.active { display: block; animation: step-in 300ms ease-out; }
+@keyframes step-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.step h2 { font-size: 1.25rem; margin: 0.15rem 0 0.4rem; }
+.step h2:focus { outline: none; }
+.step > p { margin-bottom: 0.75rem; }
+.step-kicker {
+  margin: 0;
+  font-size: 0.75rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.stage {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+}
+.stage-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.9375rem; }
+
+.chat-msg {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.9rem;
+}
+.chat-msg p { margin-bottom: 0.4rem; }
+.chat-msg p:last-child { margin-bottom: 0; }
+.chat-msg .label {
+  display: block;
+  font-size: 0.75rem; font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: 0.15rem;
+}
+
+/* Intro: the five steps */
+.intro-steps { margin: 0; padding-left: 1.5rem; }
+.intro-item { margin-bottom: 0.3rem; }
+.intro-tag {
+  display: inline-block; min-width: 5.5rem;
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+/* Step 1: rules with read-backs */
+.rule-list { list-style: none; margin: 0; padding: 0; }
+.rule-item { padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.rule-item:last-child { border-bottom: 0; }
+.rule-text { display: block; font-weight: 600; }
+.readback { display: block; color: #2e6b47; font-size: 0.9375rem; }
+
+/* Things that appear one by one */
+.js .intro-item, .js .rule-item, .js .recap-item {
+  opacity: 0; transform: translateY(6px);
+  transition: opacity 350ms ease-out, transform 350ms ease-out;
+}
+.js .intro-item.show, .js .rule-item.show, .js .recap-item.show { opacity: 1; transform: none; }
+
+/* Steps 2 and 4: details that swap between real values and placeholders */
+.token { transition: opacity 250ms ease; border-radius: 0.25rem; white-space: nowrap; }
+.token.fading { opacity: 0; }
+.token.real { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.token.ph {
+  font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem;
+  color: var(--accent-dark); background: #f6e4ea; padding: 0 0.25rem;
+}
+.token.held { background: var(--flag); padding: 0 0.25rem; }
+
+/* Fade-in notes and blocks */
+.js #note-2, .js #note-4, .js #reply-4, .js #hint-5 { opacity: 0; transition: opacity 400ms ease; }
+.js #note-2.show, .js #note-4.show, .js #reply-4.show, .js #hint-5.show { opacity: 1; }
+
+/* Step 3: warning card and choice buttons */
+.warning-card.pop { animation: pop 350ms ease-out; }
+@keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.step .warning-card { margin: 0; }
+.choice-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choice {
+  font: inherit; font-weight: 600;
+  min-height: 44px; padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: 2px solid var(--accent);
+  background: var(--background); color: var(--accent);
+  cursor: pointer;
+}
+.choice[aria-pressed="true"] { background: var(--accent); color: #ffffff; }
+
+/* Step 4: "AI is writing" dots */
+.typing { display: none; gap: 0.3rem; margin: 0 0 0.5rem; }
+.js .typing.show { display: flex; }
+.typing span {
+  width: 0.5rem; height: 0.5rem; border-radius: 50%;
+  background: var(--muted);
+  animation: typing 1s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* Step 5: flagged parts. Hover, focus or tap shows the pop-up explanation. */
+.flag-stage { position: relative; }
+.flag-mark {
+  border-radius: 0.2rem;
+  cursor: help;
+  transition: background-color 400ms ease, box-shadow 400ms ease;
+}
+.flag-mark.on, html:not(.js) .flag-mark {
+  background: var(--flag);
+  box-shadow: inset 0 -2px 0 var(--flag-border);
+}
+.flag-mark.active { background: #fbe2a2; }
+.flag-mark.lvl-closer.on, html:not(.js) .flag-mark.lvl-closer {
+  background: var(--flag-closer);
+  box-shadow: inset 0 -2px 0 var(--flag-closer-border);
+}
+.flag-mark.lvl-closer.active { background: #fcc9a6; }
+.flag-mark:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.flag-tip {
+  position: absolute;
+  z-index: 2;
+  width: min(20rem, calc(100% - 16px));
+  background: var(--text);
+  color: #ffffff;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  animation: tip-in 150ms ease-out;
+}
+.flag-tip[hidden] { display: none; }
+.flag-tip .tip-type { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: #e8e2e2; margin-bottom: 0.2rem; }
+.lvl-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; background: var(--flag-border); }
+.lvl-dot.lvl-closer { background: var(--flag-closer-border); }
+
+/* P8: flag rules grouped by family */
+.rule-group { font-size: 1rem; margin: 1rem 0 0; }
+.rule-group-note { color: var(--muted); font-size: 0.9375rem; margin: 0.25rem 0 0; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* Summary */
+.recap-list { padding-left: 1.25rem; margin: 0 0 1rem; }
+.recap-item { margin-bottom: 0.4rem; }
+
+/* Text kept for screen readers only */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- "How your data is handled" page (P6) ---------- */
+
+/* Diagram: your firm's data → R.O.S.E. Shield → AI provider, and back.
+   The first two boxes sit inside a dashed "Your device" outline. */
+.flow3 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  /* a little wider than the text column so the boxes have room */
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(58rem, calc(100vw - 2.5rem));
+}
+.flow-device {
+  position: relative;
+  flex: 2.5;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 2px dashed #cfc8c8;
+  border-radius: 0.9rem;
+  padding: 1.6rem 0.6rem 0.7rem;
+}
+.flow-device-label {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.flow3 > .flow-arrows, .flow-device .flow-arrows { flex: 0.9; min-width: 0; }
+.flow3 > .flow-box, .flow-device .flow-box { flex: 1; min-width: 0; }
+.flow-box {
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.8rem 0.5rem;
+  text-align: center;
+  background: var(--surface);
+}
+.flow-shield { border-color: var(--accent); background: #fbf1f4; }
+.flow-title { display: block; font-weight: 700; font-size: 0.9375rem; line-height: 1.3; }
+.flow-sub { display: block; font-size: 0.8125rem; color: var(--muted); line-height: 1.35; margin-top: 0.15rem; }
+.flow-arrows { display: flex; flex-direction: column; gap: 0.9rem; }
+.flow-arrow { display: flex; flex-direction: column; gap: 0.2rem; }
+.flow-label { font-size: 0.75rem; color: var(--muted); text-align: center; line-height: 1.2; }
+.flow-label-strong { color: var(--accent-dark); font-weight: 600; }
+.flow-line { position: relative; display: block; height: 2px; background: var(--muted); }
+.flow-line::after { content: ""; position: absolute; top: -5px; border: 6px solid transparent; }
+.arrow-right .flow-line::after { right: -2px; border-left: 9px solid var(--muted); border-right: 0; }
+.arrow-left .flow-line::after { left: -2px; border-right: 9px solid var(--muted); border-left: 0; }
+
+/* A dot travels each arrow in turn: request out, placeholders out, response back, answer back. */
+.flow-dot {
+  position: absolute;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  animation-duration: 8s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+}
+.arrow-right .flow-dot { animation-name: dot-right; }
+.arrow-left .flow-dot { animation-name: dot-left; background: var(--text); }
+[data-leg="1"] .flow-dot { animation-delay: 0s; }
+[data-leg="2"] .flow-dot { animation-delay: 2s; }
+[data-leg="3"] .flow-dot { animation-delay: 4s; }
+[data-leg="4"] .flow-dot { animation-delay: 6s; }
+@keyframes dot-right {
+  0% { left: 0; opacity: 0; }
+  3% { opacity: 1; }
+  22% { left: calc(100% - 10px); opacity: 1; }
+  25%, 100% { left: calc(100% - 10px); opacity: 0; }
+}
+@keyframes dot-left {
+  0% { left: calc(100% - 10px); opacity: 0; }
+  3% { opacity: 1; }
+  22% { left: 0; opacity: 1; }
+  25%, 100% { left: 0; opacity: 0; }
+}
+
+/* Promise cards, two per row */
+.promise-grid {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.promise-grid li {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.9375rem;
+}
+.promise-grid li strong { display: block; font-size: 1rem; margin-bottom: 0.15rem; }
+
+/* Kept / never kept */
+.keep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+.keep-box { border-radius: 0.5rem; padding: 0.85rem 1rem; }
+.keep-box h3 { margin-top: 0; }
+.keep-box ul { margin: 0; padding-left: 1.25rem; }
+.keep-yes { background: #eef6f1; border: 1px solid #cfe5d8; }
+.keep-no { background: var(--surface); border: 1px solid var(--border); }
+
+/* Turn animations off for people who ask for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Phones: keep Back / Next side by side, tighten the tutorial */
+@media (max-width: 600px) {
+  .stepper-nav .button { display: inline-block; flex: 1; }
+  .tutorial .button-row .button { flex: 1 1 100%; }
+  .tutorial-top h1 { font-size: 1rem; }
+  .step h2 { font-size: 1.125rem; }
+  .tutorial { font-size: 0.9375rem; }
+}
+
+/* Short screens (small phones, short laptop windows): tighten the tutorial so it still fits */
+@media (max-height: 700px) {
+  .tutorial-page .site-header .container { min-height: 2.75rem; }
+  .tutorial { padding-top: 0.5rem; padding-bottom: 0.6rem; }
+  .js .step { padding-top: 0.5rem; }
+  .step > p { margin-bottom: 0.5rem; line-height: 1.45; }
+  .chat-msg { font-size: 0.9375rem; line-height: 1.5; }
+  .js .stepper-nav { padding-top: 0.5rem; }
+  .stepper-nav .button { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+}
+
+/* Step 5: the animated mouse pointer */
+.fake-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  transition-property: transform, opacity;
+  transition-duration: 1000ms, 300ms;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.25, 1), ease;
+}
+.fake-cursor.show { opacity: 1; }
+
+/* ---------- "Why it matters" page (P5) ---------- */
+
+/* Real cases, two per row */
+.case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0 1.25rem; }
+.case-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.9rem 1rem;
+  font-size: 0.9375rem;
+}
+.case-card h3 { margin: 0.1rem 0 0.4rem; font-size: 1.0625rem; }
+.case-card p { margin-bottom: 0.6rem; }
+.case-card .case-kicker {
+  margin: 0;
+  font-size: 0.75rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.case-stat { font-size: 2.25rem; font-weight: 700; line-height: 1.1; color: var(--accent); margin: 0.1rem 0 0.4rem; }
+.case-help { border-top: 1px solid var(--border); padding-top: 0.6rem; margin-top: auto; }
+.case-card .case-source { font-size: 0.8125rem; color: var(--muted); margin: auto 0 0; padding-top: 0.2rem; }
+.case-card .case-help + .case-source { margin-top: 0; }
+
+/* "See it happen" chat example */
+.agree-stage { margin-top: 0.75rem; padding-bottom: 2.75rem; }
+.agree-stage .flag-tip { width: min(24rem, calc(100% - 16px)); }
+.agree-stage .chat-msg + .chat-msg, .agree-stage .typing + .chat-msg { margin-top: 0.6rem; }
+.agree-stage .typing { margin: 0.6rem 0 0; }
+.user-msg { background: #fbf1f4; border-color: #ecc9d5; margin-left: 15%; }
+.ai-msg { margin-right: 15%; }
+.js #agree-reply { display: none; }
+.js #agree-reply.show { display: block; animation: step-in 300ms ease-out; }
+.replay-row { margin-top: 0.75rem; }
+
+/* Going out / coming back */
+.dir-out { background: var(--surface); border: 1px solid var(--border); }
+.dir-in { background: #fbf1f4; border: 1px solid #ecc9d5; }
+
+/* ---------- Getting started: P7 form, P8 setup, P9 try it ---------- */
+
+.privacy-note { font-size: 0.9375rem; color: var(--muted); }
+.muted { color: var(--muted); }
+
+/* Form questions */
+.q { border: 0; padding: 0; margin: 0 0 1.75rem; }
+.q legend { font-weight: 600; padding: 0; margin-bottom: 0.6rem; }
+.q-hint, .q-required { font-weight: 400; color: var(--muted); font-size: 0.875rem; margin-left: 0.25rem; }
+.q.has-error .chip span { border-color: #c0392b; }
+.form-error { color: #a12a2a; font-size: 0.9375rem; margin: 0.5rem 0 0; }
+.form-summary { font-weight: 600; margin-top: 1.5rem; }
+.all-required { font-weight: 600; }
+
+/* Answer buttons ("chips"): a radio or checkbox styled as a pill */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip span {
+  display: inline-block;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  background: var(--background);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.chip:hover span { border-color: #cfc8c8; }
+.chip input:checked + span { border-color: var(--accent); background: #fbf1f4; color: var(--accent-dark); font-weight: 600; }
+.chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* P8: suggested rules */
+.answer-summary { color: var(--muted); }
+.empty-state { border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem 1.25rem; background: var(--surface); }
+.empty-state p:last-child { margin-bottom: 0; }
+.rule-choices { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.rule-choices li { border-bottom: 1px solid var(--border); }
+.rule-choices li:last-child { border-bottom: 0; }
+.rule-choice { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.7rem 0.25rem; cursor: pointer; }
+.rule-choice input { width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; accent-color: var(--accent); flex: none; }
+.rule-choice-text strong { display: block; font-weight: 600; }
+.rule-why { display: block; font-size: 0.875rem; color: var(--muted); }
+.rule-count { margin-top: 1.25rem; font-weight: 600; }
+
+/* P9: the demo */
+.rules-in-use { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.25rem 1.1rem 0.9rem; margin-top: 1.5rem; }
+.rules-in-use h2 { margin-top: 0.75rem; font-size: 1.125rem; }
+.rules-in-use p { font-size: 0.9375rem; margin-bottom: 0.5rem; }
+.rules-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.9375rem; }
+.rules-columns h3 { margin: 0.25rem 0; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.rules-columns ul { margin: 0; padding-left: 1.1rem; }
+.example-for { display: flex; align-items: center; gap: 0.6rem; }
+.example-for select { font: inherit; padding: 0.35rem 0.6rem; border: 1px solid #cfc8c8; border-radius: 0.375rem; background: var(--background); }
+#out-stage, #in-stage { margin-top: 0.75rem; }
+#in-stage { padding-bottom: 2.75rem; }
+#in-stage .flag-tip { width: min(24rem, calc(100% - 16px)); }
+#warn { margin: 0.75rem 0 0; }
+.did-list { padding-left: 1.25rem; }
+.did-list li { margin-bottom: 0.4rem; }
+
+/* ---------- Header menu and footer links (every page) ---------- */
+
+.site-nav { margin-left: auto; display: flex; align-items: center; gap: 1.25rem; }
+.site-nav a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.9375rem; }
+.site-nav a:hover { color: var(--accent); }
+.site-nav a[aria-current="page"] { color: var(--accent); }
+.site-nav .nav-cta {
+  background: var(--accent); color: #ffffff;
+  padding: 0.4rem 0.9rem; border-radius: 0.4rem;
+}
+.site-nav .nav-cta:hover, .site-nav .nav-cta[aria-current="page"] { background: var(--accent-dark); color: #ffffff; }
+.site-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.footer-links a { color: var(--muted); }
+.footer-links a:hover { color: var(--accent); }
+
+/* ---------- P10 Use R.O.S.E. Shield (install page) ---------- */
+
+#main code { font-family: ui-monospace, Consolas, monospace; font-size: 0.875em; background: var(--surface); padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
+.early-note {
+  border: 1px solid var(--flag-border); background: var(--flag);
+  border-radius: 0.5rem; padding: 0.75rem 1rem; margin: 1rem 0 0;
+  font-size: 0.9375rem;
+}
+#main .button-row { margin-top: 1.25rem; }
+.flag-tip .tip-part { display: block; }
+.flag-tip .tip-part + .tip-part { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+
+/* ---------- P11–P13 text pages ---------- */
+
+.way-list { list-style: none; padding: 0; margin: 1rem 0; }
+.way-list li { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+.way-list h3 { margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.way-list p { margin: 0; }
+.status { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.status-now { border-color: #2f7d4f; color: #2f7d4f; background: #eef8f1; }
+.stage-list { padding-left: 1.25rem; }
+.stage-list li { margin-bottom: 0.5rem; }
+.legal h2 { font-size: 1.1875rem; margin-top: 2rem; }
+.legal ul { padding-left: 1.25rem; }
+.legal li { margin-bottom: 0.35rem; }
+.fill-in { background: #fff4d6; border-radius: 0.2rem; padding: 0 0.2rem; font-weight: 600; }
+.draft-note { font-size: 0.9375rem; color: var(--muted); }
