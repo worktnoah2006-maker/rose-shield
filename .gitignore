@@ -1,0 +1,10 @@
+# Public repo: only these are published. Everything else in this folder
+# (docs/, chat-history/, reports/, research_notes/, app/, .claude/) stays private.
+/*
+!/.gitignore
+!/README.md
+!/.github/
+!/site/
+!/extension/
+__pycache__/
+*.pyc
