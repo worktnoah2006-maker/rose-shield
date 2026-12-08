@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- R.O.S.E. Shield extension: the panel that opens from the toolbar button. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <p class="brand">R.O.S.E. Shield</p>
+  <p id="status" role="status"></p>
+  <p class="muted">Works on ChatGPT, Claude and Microsoft Copilot in this browser.</p>
+  <p class="row">
+    <button type="button" class="button" id="pause"></button>
+    <button type="button" class="button button-outline" id="open-settings">Settings</button>
+  </p>
+  <p class="muted small">Early version. It can miss things, and some flags will be about things that are fine.</p>
+
+  <script src="lib/flags.js"></script>
+  <script src="lib/rose-setup.js"></script>
+  <script src="store.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

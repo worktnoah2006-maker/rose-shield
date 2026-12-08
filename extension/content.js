@@ -1,0 +1,533 @@
+/*
+ * R.O.S.E. Shield browser extension: runs on the AI chat websites listed in sites.js.
+ *
+ * Going out: when you press Enter or click Send, R.O.S.E. Shield checks your message
+ * against your rules. If it finds details to hide, it stops that send, swaps the details
+ * for placeholders such as [NAME_1] in the message box, and shows what it hid. Press Enter
+ * or Send again to send the safe version. Payment amounts get a choice first.
+ *
+ * Coming back: once a reply has finished, it puts your details back in place of the
+ * placeholders (on your screen only), highlights the parts worth checking, and adds a
+ * flag panel under the reply with Useful / Not useful / Dismiss on each flag.
+ *
+ * R.O.S.E. Shield itself sends nothing anywhere. The AI website only receives what you send.
+ * The engine (engine.js) and flag catalogue (flags.js) are the same files as the website's.
+ */
+(function () {
+  'use strict';
+  if (window.__roseShield) return;
+  window.__roseShield = true;
+
+  const SITE = window.ROSE_SITES.match(location.hostname);
+  if (!SITE) return;
+  const E = window.ROSE_ENGINE;
+  const F = window.ROSE_FLAGS;
+  const STORE = window.ROSE_STORE;
+
+  let settings = STORE.defaultSettings();
+  let vault = new E.Vault();
+  let ready = false;
+  // The message text the visitor has already seen protected. Sending it goes straight through.
+  let approved = null;
+
+  STORE.get(['settings', 'vault']).then(function (d) {
+    settings = STORE.settingsFrom(d.settings);
+    vault = E.Vault.fromJSON(d.vault);
+    ready = true;
+    scheduleScan(0);
+  });
+  STORE.onChange(function (c) {
+    let changed = false;
+    if ('settings' in c) { settings = STORE.settingsFrom(c.settings); changed = true; }
+    if ('vault' in c && JSON.stringify(c.vault || null) !== JSON.stringify(vault.toJSON())) {
+      vault = E.Vault.fromJSON(c.vault);
+      changed = true;
+    }
+    if (changed) refreshAll();
+  });
+
+  function on(id) { return settings.rules.indexOf(id) !== -1; }
+  function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
+  function isOurs(node) {
+    const el = node && (node.nodeType === 1 ? node : node.parentElement);
+    return !!(el && el.closest('rose-shield-panel, rose-shield-bar'));
+  }
+  function saveVault() { STORE.set({ vault: vault.toJSON() }); }
+
+  /* ---------- Going out: the message box ---------- */
+
+  function isEditable(el) { return el.tagName === 'TEXTAREA' || el.isContentEditable; }
+  function composerFrom(target) {
+    if (!(target instanceof Element) || isOurs(target)) return null;
+    const box = target.closest(SITE.composer);
+    return box && isEditable(box) ? box : null;
+  }
+  function findComposer() {
+    const list = Array.from(document.querySelectorAll(SITE.composer)).filter(isEditable);
+    return list.find(function (el) { return el.getClientRects().length; }) || list[0] || null;
+  }
+  function readText(box) { return box.tagName === 'TEXTAREA' ? box.value : box.innerText; }
+  function selectAllIn(box) {
+    const r = document.createRange();
+    r.selectNodeContents(box);
+    const s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  // Replace everything in the message box, in a way the site's own editor notices.
+  function writeText(box, text) {
+    box.focus();
+    if (box.tagName === 'TEXTAREA') {
+      box.select();
+      if (document.execCommand('insertText', false, text) && norm(box.value) === norm(text)) return;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, text);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    selectAllIn(box);
+    document.execCommand('insertText', false, text);
+    if (norm(readText(box)) === norm(text)) return;
+    // Some rich editors only accept a paste.
+    selectAllIn(box);
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    if (norm(readText(box)) === norm(text)) return;
+    box.textContent = text;
+    box.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  }
+
+  // true = let the send go ahead.
+  function guard(box) {
+    if (settings.paused) return true;
+    const text = readText(box);
+    if (!text.trim()) return true;
+    if (!ready) {
+      showBar({ title: 'Still starting.', text: 'Send your message again in a moment.' });
+      return false;
+    }
+    if (approved !== null && norm(text) === approved) { hideBar(); return true; }
+    const r = E.protect(text, { rules: settings.rules, terms: settings.terms, vault: vault });
+    if (r.status === 'needs-choice') { askAboutAmounts(box, r.warned); return false; }
+    if (!r.hidden.length) { approved = null; hideBar(); return true; }
+    applySafe(box, r);
+    return false;
+  }
+
+  function applySafe(box, r) {
+    writeText(box, r.safeText);
+    approved = norm(readText(box));
+    saveVault();
+    const seen = {};
+    const rows = r.hidden.filter(function (h) { if (seen[h.placeholder]) return false; seen[h.placeholder] = true; return true; })
+      .map(function (h) { return [h.placeholder, h.value]; });
+    const count = r.hidden.length;
+    showBar({
+      title: 'Hid ' + count + (count === 1 ? ' detail.' : ' details.'),
+      text: 'Check your message, then press Enter or Send again to send it.',
+      rows: rows,
+      sent: r.sentAsWritten.map(function (s) { return s.value; }),
+    });
+  }
+
+  function askAboutAmounts(box, warned) {
+    const values = warned.map(function (w) { return w.text; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    showBar({
+      title: 'This message has payment amounts.',
+      text: 'Your rules say to ask first: ' + values.join(', ') + '.',
+      buttons: [['Hide them', 'hide'], ['Send them as written', 'send']],
+      onChoice: function (choice) {
+        const r = E.protect(readText(box), { rules: settings.rules, terms: settings.terms, vault: vault, amountChoice: choice });
+        if (r.hidden.length) { applySafe(box, r); return; }
+        approved = norm(readText(box));
+        showBar({ title: 'The payment amounts will be sent as written.', text: 'Press Enter or Send again to send your message.' });
+        box.focus();
+      },
+    });
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+    const box = composerFrom(e.target);
+    if (box && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('click', function (e) {
+    const btn = e.target instanceof Element && !isOurs(e.target) ? e.target.closest(SITE.sendButton) : null;
+    if (!btn) return;
+    const box = findComposer();
+    if (box && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('submit', function (e) {
+    const box = e.target instanceof Element ? e.target.querySelector(SITE.composer) : null;
+    if (box && isEditable(box) && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  /* ---------- Coming back: replies ---------- */
+
+  const state = new WeakMap(); // reply element -> what R.O.S.E. Shield found in it
+  const replies = new Set();
+  let scanTimer = null;
+  function scheduleScan(ms) {
+    clearTimeout(scanTimer);
+    scanTimer = setTimeout(scan, ms == null ? 600 : ms);
+  }
+  new MutationObserver(function (records) {
+    if (records.every(function (r) { return isOurs(r.target); })) return;
+    scheduleScan();
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+
+  function textOf(el) { return el.textContent; }
+  function topReplies() {
+    return Array.from(document.querySelectorAll(SITE.assistant)).filter(function (el) {
+      return !isOurs(el) && !(el.parentElement && el.parentElement.closest(SITE.assistant));
+    });
+  }
+
+  function scan() {
+    if (!ready || settings.paused) return;
+    document.querySelectorAll(SITE.user).forEach(function (u) { restoreIn(u); });
+    const now = Date.now();
+    let pending = false;
+    topReplies().forEach(function (el) {
+      if (SITE.streaming && (el.closest(SITE.streaming) || el.querySelector(SITE.streaming))) { pending = true; return; }
+      let s = state.get(el);
+      if (!s) { s = { dismissed: {}, rated: {}, restored: 0, unknown: [] }; state.set(el, s); }
+      const raw = textOf(el);
+      if (s.doneRaw === raw) return;
+      // Wait until the reply has stopped changing: it may still be arriving.
+      if (s.raw !== raw) { s.raw = raw; s.changedAt = now; pending = true; return; }
+      if (now - s.changedAt < 900) { pending = true; return; }
+      processReply(el, s);
+    });
+    if (pending) scheduleScan(1000);
+    paintHighlights();
+  }
+
+  // Put details back in place of placeholders, in the text on screen only.
+  function restoreIn(root) {
+    let count = 0;
+    const unknown = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (/[A-Z]_\d/.test(n.nodeValue) && !isOurs(n)) nodes.push(n);
+    nodes.forEach(function (n) {
+      const r = vault.restore(n.nodeValue);
+      if (r.count) { n.nodeValue = r.text; count += r.count; }
+      r.unknown.forEach(function (u) { if (unknown.indexOf(u) === -1) unknown.push(u); });
+    });
+    return { count: count, unknown: unknown };
+  }
+
+  const BLOCK = 'p,li,div,h1,h2,h3,h4,h5,h6,pre,blockquote,td,th,tr,ul,ol,table,section,article';
+  // The reply's text, with a line break between blocks, and where each piece of text sits on the page.
+  function textMap(root) {
+    const segs = [];
+    let text = '';
+    let lastBlock = null;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (isOurs(n)) continue;
+      const block = n.parentElement && n.parentElement.closest(BLOCK);
+      if (text && block !== lastBlock) text += '\n';
+      lastBlock = block;
+      segs.push({ node: n, start: text.length });
+      text += n.nodeValue;
+    }
+    return { text: text, segs: segs };
+  }
+  function locate(map, pos, isEnd) {
+    for (let i = 0; i < map.segs.length; i++) {
+      const s = map.segs[i];
+      const len = s.node.nodeValue.length;
+      if (pos >= s.start && (pos < s.start + len || (isEnd && pos === s.start + len))) return { node: s.node, offset: pos - s.start };
+    }
+    return null;
+  }
+  function rangeFor(map, start, end) {
+    const a = locate(map, start, false);
+    const b = locate(map, end, true);
+    if (!a || !b) return null;
+    const r = document.createRange();
+    r.setStart(a.node, a.offset);
+    r.setEnd(b.node, b.offset);
+    return r;
+  }
+
+  function previousUserText(el) {
+    let prev = null;
+    document.querySelectorAll(SITE.user).forEach(function (u) {
+      if (u.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) prev = u;
+    });
+    return prev ? vault.restore(prev.textContent).text : '';
+  }
+
+  function processReply(el, s) {
+    const root = (SITE.body && el.querySelector(SITE.body)) || el;
+    const restored = restoreIn(root);
+    s.restored += restored.count;
+    restored.unknown.forEach(function (u) { if (s.unknown.indexOf(u) === -1) s.unknown.push(u); });
+    const map = textMap(root);
+    const result = E.check(map.text, { vault: vault, userMessage: previousUserText(el), flagOn: on });
+    if (s.text !== map.text) { s.dismissed = {}; s.rated = {}; s.showAll = false; s.text = map.text; }
+    s.flags = result.flags.map(function (f) {
+      return Object.assign({}, f, { range: f.start >= 0 ? rangeFor(map, f.start, f.end) : null });
+    });
+    s.doneRaw = s.raw = textOf(el);
+    replies.add(el);
+    renderPanel(el, s);
+  }
+
+  function visibleFlags(s) { return (s.flags || []).filter(function (f) { return !s.dismissed[f.n]; }); }
+  function shownFlags(s) {
+    const v = visibleFlags(s);
+    return s.showAll ? v : v.slice(0, E.MAX_SHOWN);
+  }
+
+  // Highlights colour the flagged text without changing the page (CSS Custom Highlight API).
+  const CAN_HIGHLIGHT = typeof Highlight === 'function' && window.CSS && CSS.highlights;
+  function paintHighlights() {
+    if (!CAN_HIGHLIGHT) return;
+    const closer = new Highlight();
+    const check = new Highlight();
+    if (!settings.paused) {
+      replies.forEach(function (el) {
+        if (!el.isConnected) { replies.delete(el); return; }
+        const s = state.get(el);
+        if (!s) return;
+        shownFlags(s).forEach(function (f) {
+          if (f.range && f.range.startContainer.isConnected) (f.level === 'closer' ? closer : check).add(f.range);
+        });
+      });
+    }
+    CSS.highlights.set('rose-closer', closer);
+    CSS.highlights.set('rose-check', check);
+  }
+  let focusTimer = null;
+  function focusFlag(f) {
+    if (!f.range || !f.range.startContainer.isConnected) return;
+    const target = f.range.startContainer.parentElement;
+    if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (!CAN_HIGHLIGHT) return;
+    CSS.highlights.set('rose-focus', new Highlight(f.range));
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(function () { CSS.highlights.delete('rose-focus'); }, 1600);
+  }
+
+  function refreshAll() {
+    replies.forEach(function (el) {
+      const s = state.get(el);
+      if (s) s.doneRaw = null;
+      if (settings.paused) {
+        const host = el.querySelector(':scope > rose-shield-panel');
+        if (host) host.remove();
+      }
+    });
+    if (settings.paused) { hideBar(); paintHighlights(); return; }
+    scheduleScan(0);
+  }
+
+  /* ---------- Feedback ---------- */
+
+  let saving = Promise.resolve();
+  function record(f, key, delta) {
+    saving = saving.then(function () { return STORE.get(['feedback']); }).then(function (d) {
+      const counts = d.feedback || {};
+      f.parts.forEach(function (p) {
+        const c = counts[p.id] || (counts[p.id] = { useful: 0, notuseful: 0, dismissed: 0 });
+        c[key] = Math.max(0, (c[key] || 0) + delta);
+      });
+      return STORE.set({ feedback: counts });
+    });
+  }
+  function rate(el, s, f, choice) {
+    const before = s.rated[f.n];
+    if (before) record(f, before, -1);
+    if (before === choice) delete s.rated[f.n];
+    else { s.rated[f.n] = choice; record(f, choice, 1); }
+    renderPanel(el, s);
+  }
+
+  /* ---------- What R.O.S.E. Shield adds to the page ---------- */
+
+  const CSS_TEXT = [
+    ':host { all: initial; display: block; }',
+    '* { box-sizing: border-box; }',
+    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f1d1d; background: #fff; border: 1px solid #e2dede; border-left: 4px solid #b0315a; border-radius: 8px; padding: 10px 14px; }',
+    '.brand { font-weight: 700; color: #b0315a; margin-right: 6px; }',
+    'summary { cursor: pointer; }',
+    'p { margin: 6px 0; }',
+    '.muted { color: #5c5757; }',
+    'ul { list-style: none; margin: 8px 0 0; padding: 0; }',
+    'li { border-top: 1px solid #eee; padding: 8px 0; }',
+    '.badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }',
+    '.lvl-closer { background: #ffe2cf; border: 1px solid #d2691e; }',
+    '.lvl-check { background: #fff4d6; border: 1px solid #e0b44c; }',
+    '.quote { background: none; border: 0; padding: 0; font: inherit; color: #5c5757; font-style: italic; text-align: left; cursor: pointer; text-decoration: underline dotted; }',
+    '.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }',
+    'button.choice { font: inherit; font-size: 13px; border: 1px solid #c9c3c3; background: #fff; color: #1f1d1d; border-radius: 6px; padding: 2px 10px; cursor: pointer; }',
+    'button.choice[aria-pressed="true"] { background: #b0315a; border-color: #b0315a; color: #fff; }',
+    'button.quiet { border-color: transparent; color: #5c5757; text-decoration: underline; }',
+    'button.main { font: inherit; font-weight: 600; background: #b0315a; color: #fff; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }',
+    'button.outline { font: inherit; font-weight: 600; background: #fff; color: #b0315a; border: 1px solid #b0315a; border-radius: 6px; padding: 4px 12px; cursor: pointer; }',
+    'button:focus-visible { outline: 2px solid #b0315a; outline-offset: 2px; }',
+    '.close { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; line-height: 1; color: #5c5757; cursor: pointer; }',
+    '.bar { position: relative; box-shadow: 0 4px 16px rgba(0,0,0,.15); padding-right: 32px; }',
+    'table { border-collapse: collapse; margin-top: 6px; font-size: 13px; }',
+    'td { padding: 2px 10px 2px 0; vertical-align: top; }',
+    'code { font: 12px/1.4 ui-monospace, Consolas, monospace; background: #f6f4f4; padding: 0 4px; border-radius: 4px; }',
+  ].join('\n');
+
+  function make(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function shadowFor(host) {
+    if (!host.shadowRoot) {
+      host.attachShadow({ mode: 'open' });
+    }
+    host.shadowRoot.textContent = '';
+    const style = document.createElement('style');
+    style.textContent = CSS_TEXT;
+    host.shadowRoot.appendChild(style);
+    return host.shadowRoot;
+  }
+
+  // The notice near the message box.
+  let barHost = null;
+  function showBar(o) {
+    if (!barHost || !barHost.isConnected) {
+      barHost = document.createElement('rose-shield-bar');
+      barHost.style.cssText = 'position:fixed;right:24px;bottom:120px;width:360px;max-width:calc(100vw - 48px);z-index:2147483647;';
+      (document.body || document.documentElement).appendChild(barHost);
+    }
+    const root = shadowFor(barHost);
+    const card = make('div', 'card bar');
+    card.setAttribute('role', 'status');
+    const head = make('p');
+    head.append(make('span', 'brand', 'R.O.S.E. Shield'), ' ', make('strong', null, o.title));
+    card.appendChild(head);
+    if (o.text) card.appendChild(make('p', 'muted', o.text));
+    if (o.rows && o.rows.length) {
+      const table = make('table');
+      o.rows.forEach(function (r) {
+        const tr = make('tr');
+        const a = make('td');
+        a.appendChild(make('code', null, r[0]));
+        tr.append(a, make('td', null, r[1]));
+        table.appendChild(tr);
+      });
+      card.appendChild(table);
+    }
+    if (o.sent && o.sent.length) card.appendChild(make('p', 'muted', 'Sent as written: ' + o.sent.join(', ') + '.'));
+    if (o.buttons) {
+      const row = make('div', 'row');
+      o.buttons.forEach(function (b, i) {
+        const btn = make('button', i === 0 ? 'main' : 'outline', b[0]);
+        btn.type = 'button';
+        btn.addEventListener('click', function () { o.onChoice(b[1]); });
+        row.appendChild(btn);
+      });
+      card.appendChild(row);
+    }
+    const close = make('button', 'close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', hideBar);
+    card.appendChild(close);
+    root.appendChild(card);
+  }
+  function hideBar() { if (barHost) { barHost.remove(); barHost = null; } }
+
+  function flagIdForLevel(f) {
+    return (f.parts.find(function (p) { return F.TYPES[p.id].level === f.level; }) || f.parts[0]).id;
+  }
+
+  // The flag panel under a reply.
+  function renderPanel(el, s) {
+    let host = el.querySelector(':scope > rose-shield-panel');
+    if (!host) {
+      host = document.createElement('rose-shield-panel');
+      host.style.cssText = 'display:block;margin:12px 0;';
+      el.appendChild(host);
+    }
+    const root = shadowFor(host);
+    const card = make('div', 'card');
+    const visible = visibleFlags(s);
+    const shown = shownFlags(s);
+
+    const details = make('details');
+    details.open = s.open !== false;
+    details.addEventListener('toggle', function () { s.open = details.open; });
+    const summary = make('summary');
+    summary.append(make('span', 'brand', 'R.O.S.E. Shield'), ' ');
+    summary.append(visible.length ? F.countLine(visible.map(flagIdForLevel)) : 'No flags in this answer.');
+    details.appendChild(summary);
+
+    if (s.restored) details.appendChild(make('p', 'muted', 'Your details were put back in this answer (' + s.restored + (s.restored === 1 ? ' place).' : ' places).')));
+    if (s.unknown.length) {
+      details.appendChild(make('p', 'muted', 'This answer has placeholders R.O.S.E. Shield didn’t make, such as ' + s.unknown.slice(0, 3).join(', ') + '. They were left as they are.'));
+    }
+
+    if (shown.length) {
+      const list = make('ul');
+      shown.forEach(function (f) {
+        const item = make('li');
+        const head = make('p');
+        head.append(make('span', 'badge lvl-' + f.level, F.LEVELS[f.level].label));
+        head.appendChild(make('strong', null, f.parts.map(function (p) { return F.TYPES[p.id].label; }).join(' · ')));
+        item.appendChild(head);
+        if (f.start < 0) item.appendChild(make('p', 'muted', 'The whole answer'));
+        else {
+          const q = make('button', 'quote', '“' + f.text + '”');
+          q.type = 'button';
+          q.title = 'Show this part of the answer';
+          q.addEventListener('click', function () { focusFlag(f); });
+          const p = make('p');
+          p.appendChild(q);
+          item.appendChild(p);
+        }
+        f.parts.forEach(function (part) {
+          const why = make('p');
+          why.append(make('strong', null, F.lead(part.id)), part.reason);
+          item.appendChild(why);
+        });
+        const row = make('div', 'row');
+        [['useful', 'Useful'], ['notuseful', 'Not useful']].forEach(function (pair) {
+          const b = make('button', 'choice', pair[1]);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', s.rated[f.n] === pair[0] ? 'true' : 'false');
+          b.addEventListener('click', function () { rate(el, s, f, pair[0]); });
+          row.appendChild(b);
+        });
+        const dismiss = make('button', 'choice quiet', 'Dismiss');
+        dismiss.type = 'button';
+        dismiss.addEventListener('click', function () {
+          s.dismissed[f.n] = true;
+          record(f, 'dismissed', 1);
+          renderPanel(el, s);
+          paintHighlights();
+        });
+        row.appendChild(dismiss);
+        item.appendChild(row);
+        list.appendChild(item);
+      });
+      details.appendChild(list);
+    }
+    if (visible.length > shown.length) {
+      const more = make('button', 'outline', 'Show ' + (visible.length - shown.length) + ' more flag' + (visible.length - shown.length === 1 ? '' : 's'));
+      more.type = 'button';
+      more.addEventListener('click', function () { s.showAll = true; renderPanel(el, s); paintHighlights(); });
+      const p = make('p');
+      p.appendChild(more);
+      details.appendChild(p);
+    }
+    card.appendChild(details);
+    root.appendChild(card);
+  }
+
+  // For the test page only.
+  window.__roseShieldDebug = { state: state, replies: replies, scan: scan, get vault() { return vault; }, get settings() { return settings; } };
+})();

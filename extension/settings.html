@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--
+  R.O.S.E. Shield extension: settings page (opens from the toolbar button, or Extensions → Details → Extension options).
+  Everything here is saved on this device only.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>R.O.S.E. Shield settings</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <main class="page">
+    <p class="brand">R.O.S.E. Shield</p>
+    <h1>Settings</h1>
+    <p class="muted">Everything on this page is saved on this computer only. Nothing is sent to us.</p>
+
+    <section aria-labelledby="out-h">
+      <h2 id="out-h">Before you send</h2>
+      <p class="muted">R.O.S.E. Shield hides these details before your message reaches the AI, and puts them back in the answer.</p>
+      <div id="rules-out" class="rule-list"></div>
+    </section>
+
+    <section aria-labelledby="terms-h">
+      <h2 id="terms-h">Names and terms to always hide</h2>
+      <label class="field-label" for="terms">One per line: client names, company names, project names or anything else private.</label>
+      <textarea id="terms" rows="6" spellcheck="false"></textarea>
+      <p class="row"><button type="button" class="button" id="save-terms">Save the list</button> <span id="terms-saved" class="muted" role="status"></span></p>
+    </section>
+
+    <section aria-labelledby="in-h">
+      <h2 id="in-h">In the AI's answer</h2>
+      <p class="muted">Every flag type starts on. Switch off any you don't need.</p>
+      <div id="rules-in"></div>
+    </section>
+
+    <section aria-labelledby="saved-h">
+      <h2 id="saved-h">Saved details</h2>
+      <p class="muted">To put your details back in answers, even after a page reloads, R.O.S.E. Shield keeps each hidden detail and its placeholder on this computer.</p>
+      <p id="saved-count"></p>
+      <p class="row"><button type="button" class="button button-outline" id="forget">Forget saved details</button> <span id="forget-done" class="muted" role="status"></span></p>
+      <p class="muted">After forgetting, placeholders in older answers can no longer be put back.</p>
+    </section>
+
+    <section aria-labelledby="fb-h">
+      <h2 id="fb-h">Your feedback on flags</h2>
+      <p class="muted">Counts from your Useful, Not useful and Dismiss clicks. They stay on this computer.</p>
+      <div id="feedback"></div>
+    </section>
+  </main>
+
+  <script src="lib/flags.js"></script>
+  <script src="lib/rose-setup.js"></script>
+  <script src="lib/engine.js"></script>
+  <script src="store.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

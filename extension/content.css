@@ -1,0 +1,4 @@
+/* Flag highlights in AI replies. They colour the text without changing the page. */
+::highlight(rose-closer) { background-color: #ffe2cf; }
+::highlight(rose-check) { background-color: #fff4d6; }
+::highlight(rose-focus) { background-color: #f3c4d3; }
