@@ -245,11 +245,14 @@ p  { margin: 0 0 1rem; }
   min-height: 44px;
 }
 .product[open] summary { border-bottom: 1px solid var(--border); }
+.product > p { margin: 1rem 1.25rem 0; }
+.product-text { color: var(--text); }
+.product-more { color: var(--muted); font-size: 0.95rem; }
 .product-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 1rem 1.25rem;
+  padding: 0.5rem 1.25rem 1.25rem;
 }
 
 /* ---------- Phones ---------- */
@@ -592,6 +595,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .keep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
 .keep-box { border-radius: 0.5rem; padding: 0.85rem 1rem; }
 .keep-box h3 { margin-top: 0; }
+.keep-box ul + h3 { margin-top: 1rem; }
 .keep-box ul { margin: 0; padding-left: 1.25rem; }
 .keep-yes { background: #eef6f1; border: 1px solid #cfe5d8; }
 .keep-no { background: var(--surface); border: 1px solid var(--border); }
