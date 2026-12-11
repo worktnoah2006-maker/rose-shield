@@ -7,7 +7,7 @@ R.O.S.E. Shield sits inside the AI chat website you already use and protects you
 
 R.O.S.E. Shield itself sends nothing anywhere. It has no server and no tracking, and the only permission it asks for is to save your settings on your computer. The AI website receives only what you send, with your details replaced.
 
-**Works on:** ChatGPT (chatgpt.com), Claude (claude.ai) and Microsoft Copilot (copilot.com), in Google Chrome or Microsoft Edge on a computer.
+**Works on:** ChatGPT (chatgpt.com) and Claude (claude.ai), in Google Chrome or Microsoft Edge on a computer.
 
 ---
 
@@ -34,8 +34,8 @@ To update to a newer version, replace the folder with the new download and click
 - **Files and images you upload aren't checked.** Only the text you type or paste into the message box is.
 - **Flags come from pattern checks.** They will miss things, and some will be about things that are fine.
 - **Your details are put back only on your screen.** The AI site's own copy button and its chat history keep the placeholders.
-- **AI sites change their pages often.** When that happens, R.O.S.E. Shield may stop working on that site until it's updated. The settings for each site are in `sites.js`.
-- **Tried on the real sites on 7 December 2026:** on ChatGPT (signed out) and Claude, hiding, asking first about payment amounts, putting details back and the flag panel all work. Signed-out ChatGPT shows ads inside answers; from version 0.1.2 they are ignored. **Copilot hasn't been tried yet:** it moved to copilot.com and needs a Microsoft sign-in.
+- **AI sites change their pages often.** When that happens, R.O.S.E. Shield may stop working on that site until it's updated. From version 0.1.4 it says so: if it can't find the message box on a chat page, its toolbar button shows a red **!** and a notice says it isn't protecting the page. It still checks any typing box when you press Enter or a send button, as a fallback. The settings for each site are in `sites.js`.
+- **Tried on the real sites on 7 December 2026:** on ChatGPT (signed out) and Claude, hiding, asking first about payment amounts, putting details back and the flag panel all work. Signed-out ChatGPT shows ads inside answers; from version 0.1.2 they are ignored. Microsoft Copilot was removed in version 0.1.3 because it hadn't been tested on the real site.
 
 ---
 
@@ -48,7 +48,8 @@ To update to a newer version, replace the folder with the new download and click
 | `sites.js` | Where to find the message box, send button and replies on each AI site |
 | `store.js` | Saving settings, saved details and feedback on this computer |
 | `settings.html`, `settings.js` | The settings page: rules, the name and term list, saved details, feedback |
-| `popup.html`, `popup.js` | The panel that opens from the toolbar button: on or paused, and a link to settings |
+| `popup.html`, `popup.js` | The panel that opens from the toolbar button: on or paused, whether it's protecting the open page, and a link to settings |
+| `background.js` | Shows the red **!** on the toolbar button for a tab it isn't protecting. Sends nothing anywhere |
 | `content.css`, `ui.css` | Highlight colours on the AI sites; styling for the extension's own pages |
 | `lib/` | Copies of the website's engine, flag catalogue and rules. **Don't edit these here.** Edit the files in `site/`, then run `python extension/copy-shared.py` from the R.O.S.E folder |
 | `icons/` | The toolbar and extensions-page icons (16, 32, 48 and 128 px) |

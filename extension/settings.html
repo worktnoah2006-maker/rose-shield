@@ -15,6 +15,13 @@
     <h1>Settings</h1>
     <p class="muted">Everything on this page is saved on this computer only. Nothing is sent to us.</p>
 
+    <section aria-labelledby="import-h">
+      <h2 id="import-h">Import rules from the website</h2>
+      <label class="field-label" for="import-code">Paste the rules code from the "Your starting setup" page of the R.O.S.E. website. It switches on the rules you chose there and switches off the rest.</label>
+      <textarea id="import-code" rows="2" spellcheck="false" placeholder="ROSE-RULES-1: …"></textarea>
+      <p class="row"><button type="button" class="button" id="import">Import</button> <span id="import-done" class="muted" role="status"></span></p>
+    </section>
+
     <section aria-labelledby="out-h">
       <h2 id="out-h">Before you send</h2>
       <p class="muted">R.O.S.E. Shield hides these details before your message reaches the AI, and puts them back in the answer.</p>

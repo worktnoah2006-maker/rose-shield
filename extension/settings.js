@@ -92,6 +92,21 @@
     });
   });
 
+  $('import').addEventListener('click', function () {
+    const rules = window.ROSE.readRulesCode($('import-code').value);
+    if (!rules) {
+      $('import-done').textContent = 'That isn’t a rules code. Copy it again from the website: it starts with ROSE-RULES-1.';
+      return;
+    }
+    settings.rules = rules;
+    STORE.set({ settings: settings }).then(function () {
+      renderRules();
+      $('import-code').value = '';
+      const n = rules.length;
+      $('import-done').textContent = 'Imported: ' + n + (n === 1 ? ' rule' : ' rules') + ' switched on.';
+    });
+  });
+
   $('forget').addEventListener('click', function () {
     STORE.remove(['vault']).then(function () {
       renderSaved(null);

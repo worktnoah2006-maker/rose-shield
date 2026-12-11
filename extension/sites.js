@@ -12,6 +12,8 @@
  *   body        (optional) the part of a reply that holds the text, inside "assistant"
  *   streaming   (optional) matches a reply that is still being written
  *   skip        (optional) parts inside a reply that aren't the AI's answer, such as ads
+ *   chatPage    which addresses on the site are chat pages. On these, a message box must be
+ *               found; if it isn't, R.O.S.E. Shield warns that it isn't protecting the page.
  *
  * Checked on the live sites on 2026-12-07:
  *   ChatGPT  hiding, asking first, restoring and flags checked (signed out, 0.1.1).
@@ -19,8 +21,7 @@
  *            messages with data-message-role; the older data-message-author-role is
  *            kept in case signed-in pages still use it.
  *   Claude   hiding, restoring and flags checked (signed in).
- *   Copilot  NOT checked: copilot.microsoft.com now redirects to copilot.com, which
- *            needs a Microsoft sign-in. Its selectors are still guesses.
+ *   Copilot  removed in 0.1.3: never tested on the real site, so it isn't offered.
  */
 window.ROSE_SITES = (function () {
   const LIST = [
@@ -35,6 +36,8 @@ window.ROSE_SITES = (function () {
       streaming: '[data-message-role="assistant"]:not([data-message-complete])',
       // Signed-out ChatGPT shows ads inside the reply. Never check or flag them.
       skip: '[data-conversation-ads-supplement], [aria-label*="Sponsored"], [data-message-actions]',
+      // The start page, a chat (/c/…) and a custom GPT (/g/…).
+      chatPage: /^\/(c\/|g\/|$)/,
     },
     {
       id: 'claude', name: 'Claude', hosts: ['claude.ai'],
@@ -43,18 +46,13 @@ window.ROSE_SITES = (function () {
       assistant: '.font-claude-response, .font-claude-message, [data-testid="assistant-message"]',
       user: '[data-testid="user-message"]',
       streaming: '[data-is-streaming="true"]',
-    },
-    {
-      id: 'copilot', name: 'Microsoft Copilot', hosts: ['copilot.microsoft.com', 'copilot.com'],
-      composer: 'textarea#userInput, textarea[placeholder], [contenteditable="true"]',
-      sendButton: 'button[data-testid="submit-button"], button[aria-label="Submit message"], button[aria-label="Send"]',
-      assistant: '[data-content="ai-message"]',
-      user: '[data-content="user-message"]',
+      // A new chat, a chat (/chat/…) and a project (/project/…).
+      chatPage: /^\/(new|chat\/|project\/)/,
     },
   ];
 
   // The local test page (extension/test/harness.html) copies ChatGPT's page structure.
-  const TEST = Object.assign({}, LIST[0], { id: 'test', name: 'the test page', hosts: [] });
+  const TEST = Object.assign({}, LIST[0], { id: 'test', name: 'the test page', hosts: [], chatPage: /harness/ });
 
   function match(hostname) {
     if (window.ROSE_TEST) return TEST;

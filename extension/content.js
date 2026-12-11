@@ -57,11 +57,25 @@
   /* ---------- Going out: the message box ---------- */
 
   function isEditable(el) { return el.tagName === 'TEXTAREA' || el.isContentEditable; }
+  // The typing box an event came from. The site's message box first; failing that, any
+  // other typing box on the page (such as an "edit your message" box, or a message box
+  // the site has changed), so a change to the site doesn't let details through unchecked.
   function composerFrom(target) {
     if (!(target instanceof Element) || isOurs(target)) return null;
     const box = target.closest(SITE.composer);
-    return box && isEditable(box) ? box : null;
+    if (box && isEditable(box)) return box;
+    const other = target.closest('textarea, [contenteditable]:not([contenteditable="false"])');
+    if (!other || !isEditable(other)) return null;
+    // A rich editor's outermost editable element holds the whole message.
+    let top = other;
+    while (top.parentElement && top.parentElement.isContentEditable) top = top.parentElement;
+    return top;
   }
+  // The last typing box used, for send buttons the site list doesn't know about.
+  let lastBox = null;
+  document.addEventListener('focusin', function (e) { const b = composerFrom(e.target); if (b) lastBox = b; }, true);
+  // Buttons that look like a send button even if the site list doesn't name them.
+  const SENDISH = 'button[type="submit"], button[aria-label*="send" i], button[data-testid*="send" i]';
   function findComposer() {
     const list = Array.from(document.querySelectorAll(SITE.composer)).filter(isEditable);
     return list.find(function (el) { return el.getClientRects().length; }) || list[0] || null;
@@ -107,10 +121,10 @@
       showBar({ title: 'Still starting.', text: 'Send your message again in a moment.' });
       return false;
     }
-    if (approved !== null && norm(text) === approved) { hideBar(); return true; }
+    if (approved !== null && norm(text) === approved) { hideNotice(); return true; }
     const r = E.protect(text, { rules: settings.rules, terms: settings.terms, vault: vault });
     if (r.status === 'needs-choice') { askAboutAmounts(box, r.warned); return false; }
-    if (!r.hidden.length) { approved = null; hideBar(); return true; }
+    if (!r.hidden.length) { approved = null; hideNotice(); return true; }
     applySafe(box, r);
     return false;
   }
@@ -153,15 +167,62 @@
     if (box && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('click', function (e) {
-    const btn = e.target instanceof Element && !isOurs(e.target) ? e.target.closest(SITE.sendButton) : null;
+    const btn = e.target instanceof Element && !isOurs(e.target) ? e.target.closest(SITE.sendButton + ', ' + SENDISH) : null;
     if (!btn) return;
-    const box = findComposer();
+    const box = findComposer() || (lastBox && lastBox.isConnected ? lastBox : null);
     if (box && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('submit', function (e) {
     const box = e.target instanceof Element ? e.target.querySelector(SITE.composer) : null;
     if (box && isEditable(box) && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+
+  /* ---------- Is this page protected? ---------- */
+
+  // ok        the message box was found, so messages are checked
+  // broken    a chat page, but the message box can't be found: the site may have changed
+  // no-box    not a chat page (such as settings), so there's nothing to check
+  // paused    switched off from the toolbar
+  // starting  settings are still loading
+  const loadedAt = Date.now();
+  let health = 'starting';
+  let warningDismissed = false;
+  function currentHealth() {
+    if (settings.paused) return 'paused';
+    if (!ready) return 'starting';
+    if (findComposer()) return 'ok';
+    const chatPage = !SITE.chatPage || SITE.chatPage.test(location.pathname);
+    // Give the page time to draw its message box before calling it broken.
+    if (chatPage && Date.now() - loadedAt > 6000) return 'broken';
+    return chatPage ? 'starting' : 'no-box';
+  }
+  function checkHealth() {
+    const now = currentHealth();
+    if (now === health) return;
+    health = now;
+    // The toolbar button shows a red "!" on this tab while the page isn't protected.
+    try { chrome.runtime.sendMessage({ type: 'rose-health', ok: now !== 'broken' }); } catch (e) { /* the test page has no extension */ }
+    if (now === 'broken') {
+      if (!warningDismissed) showWarning();
+    } else if (barKind === 'warning') {
+      hideBar();
+    }
+  }
+  function showWarning() {
+    showBar({
+      kind: 'warning',
+      title: 'Not protecting this page.',
+      text: 'R.O.S.E. Shield can’t find ' + SITE.name + '’s message box, so it may not check what you send here. ' +
+        'The site may have changed. Don’t send private details until R.O.S.E. Shield is updated.',
+      onClose: function () { warningDismissed = true; },
+    });
+  }
+  setInterval(checkHealth, 2000);
+  try {
+    chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
+      if (msg && msg.type === 'rose-status') { checkHealth(); reply({ status: currentHealth(), site: SITE.name }); }
+    });
+  } catch (e) { /* the test page has no extension */ }
 
   /* ---------- Coming back: replies ---------- */
 
@@ -396,6 +457,8 @@
     'button:focus-visible { outline: 2px solid #b0315a; outline-offset: 2px; }',
     '.close { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; line-height: 1; color: #5c5757; cursor: pointer; }',
     '.bar { position: relative; box-shadow: 0 4px 16px rgba(0,0,0,.15); padding-right: 32px; }',
+    '.warn { border-color: #e7b3b3; border-left-color: #b3261e; background: #fff5f5; }',
+    '.warn strong { color: #b3261e; }',
     'table { border-collapse: collapse; margin-top: 6px; font-size: 13px; }',
     'td { padding: 2px 10px 2px 0; vertical-align: top; }',
     'code { font: 12px/1.4 ui-monospace, Consolas, monospace; background: #f6f4f4; padding: 0 4px; border-radius: 4px; }',
@@ -420,7 +483,11 @@
 
   // The notice near the message box.
   let barHost = null;
+  let barKind = null;   // 'warning' while the "Not protecting this page" notice shows
+  let barOnClose = null;
   function showBar(o) {
+    barKind = o.kind || null;
+    barOnClose = o.onClose || null;
     if (!barHost || !barHost.isConnected) {
       barHost = document.createElement('rose-shield-bar');
       // Top right, below the site's header, so it never covers the message box being checked.
@@ -428,8 +495,8 @@
       (document.body || document.documentElement).appendChild(barHost);
     }
     const root = shadowFor(barHost);
-    const card = make('div', 'card bar');
-    card.setAttribute('role', 'status');
+    const card = make('div', 'card bar' + (o.kind === 'warning' ? ' warn' : ''));
+    card.setAttribute('role', o.kind === 'warning' ? 'alert' : 'status');
     const head = make('p');
     head.append(make('span', 'brand', 'R.O.S.E. Shield'), ' ', make('strong', null, o.title));
     card.appendChild(head);
@@ -459,11 +526,22 @@
     const close = make('button', 'close', '×');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', hideBar);
+    close.addEventListener('click', function () { const fn = barOnClose; hideBar(); if (fn) fn(); });
     card.appendChild(close);
     root.appendChild(card);
   }
-  function hideBar() { if (barHost) { barHost.remove(); barHost = null; } }
+  // Hide a "Hid N details" notice, but leave the "Not protecting" warning up.
+  // While the page isn't protected, the warning comes back once the notice goes.
+  function hideNotice() {
+    if (barKind === 'warning') return;
+    hideBar();
+    if (health === 'broken' && !warningDismissed) showWarning();
+  }
+  function hideBar() {
+    if (barHost) { barHost.remove(); barHost = null; }
+    barKind = null;
+    barOnClose = null;
+  }
 
   function flagIdForLevel(f) {
     return (f.parts.find(function (p) { return F.TYPES[p.id].level === f.level; }) || f.parts[0]).id;
@@ -553,5 +631,5 @@
   }
 
   // For the test page only.
-  window.__roseShieldDebug = { state: state, replies: replies, scan: scan, get vault() { return vault; }, get settings() { return settings; } };
+  window.__roseShieldDebug = { state: state, replies: replies, scan: scan, site: SITE, checkHealth: checkHealth, get health() { return health; }, get vault() { return vault; }, get settings() { return settings; } };
 })();

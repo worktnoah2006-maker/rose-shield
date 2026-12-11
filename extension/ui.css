@@ -33,3 +33,8 @@ table { border-collapse: collapse; margin-top: 0.5rem; }
 th, td { text-align: left; padding: 0.3rem 1rem 0.3rem 0; border-bottom: 1px solid var(--border); }
 th { font-weight: 600; }
 .popup { width: 320px; padding: 1rem; font-size: 14px; }
+.page-status:empty { display: none; }
+.page-status { border-left: 4px solid var(--border); background: var(--surface); padding: 0.4rem 0.6rem; border-radius: 0.25rem; }
+.page-status.ok { border-left-color: #2e7d4f; }
+.page-status.bad { border-left-color: #b3261e; background: #fff5f5; }
+.page-status.bad strong { color: #b3261e; }
