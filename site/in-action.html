@@ -11,6 +11,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>R.O.S.E. Shield in action</title>
+  <meta name="description" content="A five-step tutorial: watch R.O.S.E. Shield protect a message and flag an AI answer.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -51,7 +53,7 @@
         <p>Sam is a partner at a 6-person law firm. Sam wants an AI chatbot to help draft a demand letter for a client, but the letter needs details the AI company shouldn't see.</p>
         <p>Follow along to see how R.O.S.E. Shield protects the data going out and checks the answer coming back:</p>
         <ol class="intro-steps">
-          <li class="intro-item"><span class="intro-tag">Setup</span> Sam sets the rules</li>
+          <li class="intro-item"><span class="intro-tag">Setup</span> Sam chooses the rules</li>
           <li class="intro-item"><span class="intro-tag">Outgoing</span> Sensitive details are hidden</li>
           <li class="intro-item"><span class="intro-tag">Outgoing</span> A pause before the settlement amount</li>
           <li class="intro-item"><span class="intro-tag">Incoming</span> The real details are put back</li>
@@ -62,21 +64,21 @@
       <!-- P4.1 Rules -->
       <section class="step" id="step-1" aria-labelledby="s1-h">
         <p class="step-kicker">Setup</p>
-        <h2 id="s1-h" tabindex="-1">1. Sam sets the rules in plain English</h2>
-        <p>Sam types the firm's rules once. R.O.S.E. Shield reads each one back, so Sam can see exactly what it understood.</p>
+        <h2 id="s1-h" tabindex="-1">1. Sam chooses the rules</h2>
+        <p>In R.O.S.E. Shield's settings, Sam switches on the rules the firm needs and lists the names it should always hide.</p>
         <div class="stage">
           <ul class="rule-list">
             <li class="rule-item">
-              <span class="rule-text">"Never send client or company names."</span>
-              <span class="readback">✓ Understood: I'll replace names on your client list with placeholders.</span>
+              <span class="rule-text">"Never send client or customer names."</span>
+              <span class="readback">✓ On. Names to always hide: Jane Doe, Acme Logistics.</span>
             </li>
             <li class="rule-item">
-              <span class="rule-text">"Hide Social Security numbers and case numbers."</span>
-              <span class="readback">✓ Understood: I'll replace them with placeholders.</span>
+              <span class="rule-text">"Hide ID numbers" and "Hide case, file and order numbers."</span>
+              <span class="readback">✓ On. These are swapped for placeholders before sending.</span>
             </li>
             <li class="rule-item">
-              <span class="rule-text">"Warn me before sending settlement amounts."</span>
-              <span class="readback">✓ Understood: I'll stop and ask you first.</span>
+              <span class="rule-text">"Warn me before sending payment amounts."</span>
+              <span class="readback">✓ On. R.O.S.E. Shield stops and asks first.</span>
             </li>
           </ul>
         </div>
@@ -106,11 +108,11 @@
       <section class="step" id="step-3" aria-labelledby="s3-h">
         <p class="step-kicker">Outgoing data</p>
         <h2 id="s3-h" tabindex="-1">3. A pause before the settlement amount</h2>
-        <p>Sam asked to be warned about settlement amounts, so R.O.S.E. Shield stops and asks. <strong>You choose for Sam:</strong></p>
+        <p>Sam asked to be warned about payment amounts, so R.O.S.E. Shield stops and asks. <strong>You choose for Sam:</strong></p>
         <div class="stage">
           <div class="warning-card" id="warn-3" role="group" aria-label="R.O.S.E. Shield warning">
             <span class="label">R.O.S.E. Shield</span>
-            <p><strong>Your rule:</strong> Warn me before sending settlement amounts.<br>
+            <p><strong>Your rule:</strong> Warn me before sending payment amounts.<br>
             This message includes <strong>$250,000</strong>.</p>
             <div class="choice-row">
               <button type="button" class="choice" data-choice="hide" aria-pressed="false">Hide it</button>

@@ -87,12 +87,13 @@ window.ROSE_ENGINE = (function () {
   // (no rule = always on: the visitor's own list). action "warn" asks before sending.
   const KINDS = {
     NAME:        { label: 'name or private term', plural: 'names or private terms' },
-    ID_NUMBER:   { label: 'Social Security number', plural: 'Social Security numbers' },
+    ID_NUMBER:   { label: 'ID number', plural: 'ID numbers' },
     BIRTH_DATE:  { label: 'date of birth', plural: 'dates of birth' },
     ACCOUNT:     { label: 'account number', plural: 'account numbers' },
     CARD:        { label: 'card number', plural: 'card numbers' },
     CASE_NUMBER: { label: 'case or file number', plural: 'case or file numbers' },
     ADDRESS:     { label: 'street address', plural: 'street addresses' },
+    POSTAL_CODE: { label: 'postal code', plural: 'postal codes' },
     PHONE:       { label: 'phone number', plural: 'phone numbers' },
     EMAIL:       { label: 'email address', plural: 'email addresses' },
     AMOUNT:      { label: 'payment amount', plural: 'payment amounts' },
@@ -102,7 +103,22 @@ window.ROSE_ENGINE = (function () {
     { kind: 'NAME', priority: 3, detect: function (t, o) { return listMatches(o.terms, t); } },
     { kind: 'NAME', rule: 'names', priority: 1,
       detect: function (t) { return findAll(/\b(?:Mr|Mrs|Ms|Miss|Dr|Judge|Justice)\.?\s+[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?/g, t); } },
+    // US Social Security numbers (123-45-6789).
     { kind: 'ID_NUMBER', rule: 'ids', priority: 2, detect: function (t) { return findAll(/\b\d{3}-\d{2}-\d{4}\b/g, t); } },
+    // Any nine digits written right after "SIN", "SSN" or "social insurance/security number".
+    { kind: 'ID_NUMBER', rule: 'ids', priority: 2,
+      detect: function (t) {
+        return findAll(/\b(?:SIN|SSN|S\.I\.N\.|social (?:insurance|security)(?: number| no\.?)?)\s*[:#]?\s*(\d{3}[ -]?\d{2,3}[ -]?\d{3,4})\b/gi, t, function (m) { return groupSpan(m, 1); });
+      } },
+    // Canadian Social Insurance Numbers (123 456 782): nine digits that pass the SIN check digit.
+    // A SIN never starts with 0 or 8.
+    { kind: 'ID_NUMBER', rule: 'ids', priority: 2,
+      detect: function (t) {
+        return findAll(/\b[1-79]\d{2}([ -]?)\d{3}\1\d{3}\b/g, t, function (m) {
+          if (!luhn(m[0].replace(/\D/g, ''))) return null;
+          return { start: m.index, end: m.index + m[0].length, text: m[0] };
+        });
+      } },
     { kind: 'BIRTH_DATE', rule: 'ids', priority: 2,
       detect: function (t) {
         return findAll(/\b(?:DOB|D\.O\.B\.|date of birth|born(?: on)?)\s*[:-]?\s*((?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})|(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}))/gi, t,
@@ -128,8 +144,11 @@ window.ROSE_ENGINE = (function () {
       } },
     { kind: 'ADDRESS', rule: 'addresses', priority: 2,
       detect: function (t) {
-        return findAll(/\b\d{1,6}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:,?\s+(?:Apt|Suite|Unit|#)\.?\s*\w+)?/g, t);
+        return findAll(/\b\d{1,6}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy|Crescent|Cres|Circle|Cir|Trail|Highway|Hwy)\b\.?(?:,?\s+(?:Apt|Suite|Unit|#)\.?\s*\w+)?/g, t);
       } },
+    // Canadian postal codes (M5V 2T6).
+    { kind: 'POSTAL_CODE', rule: 'addresses', priority: 2,
+      detect: function (t) { return findAll(/\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, t); } },
     { kind: 'PHONE', rule: 'addresses', priority: 2,
       detect: function (t) { return findAll(/(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g, t); } },
     { kind: 'EMAIL', rule: 'addresses', priority: 2,
@@ -248,6 +267,8 @@ window.ROSE_ENGINE = (function () {
   const INTEREST_RE = /\b(?:press releases?|sponsored(?: content| study| research)?|funded by|paid for by|white ?papers?|advertorials?|promotional|marketing (?:materials?|reports?)|op-eds?|opinion pieces?|company blogs?|vendor reports?|commissioned by)\b/gi;
   // "a report by PayFast Solutions": a company writing about its own market.
   const COMPANY_REPORT_RE = /\b(?:report|study|survey|guide|analysis|white ?paper)\s+(?:by|from)\s+(?:[A-Z][\w&.'-]*\s+){0,3}(?:Solutions|Software|Systems|Inc\.?|LLC|Ltd\.?|Corp\.?|Group|Funds?|Analytics|Technologies|Tech|Labs?|Partners|Capital|Insurance|Bank)\b/g;
+  // Signs that an answer states facts that could need a source: figures, research, rules and laws.
+  const CLAIM_SIGNS_RE = /\b\d+(?:\.\d+)?\s?%|\b(?:\d+(?:\.\d+)?\s?(?:percent|times|million|billion))\b|\b(?:studies|study|research|researchers|survey|data shows?|statistics?|experts?|scientists?|evidence (?:shows|suggests)|is required by|the law (?:says|requires)|statute|regulations?|courts? (?:have|has) (?:held|ruled|found)|in (?:19|20)\d{2})\b/gi;
   const NUMBER_RE = /\b\d{1,3}(?:\.\d+)?\s?%|\b\d+(?:\.\d+)?\s?(?:percent|times|x)\b/gi;
   const ATTRIBUTION_RE = /https?:\/\/|according to|source:|\(\s*[A-Z][^)]*\d{4}\s*\)/i;
   const PAST_MARKER_RE = /\b(held|ruled|decided|found|was|were|published|reported|released|issued|enacted|passed|happened|occurred|raised|changed)\b/i;
@@ -305,6 +326,9 @@ window.ROSE_ENGINE = (function () {
       const words = (t.match(/\S+/g) || []).length;
       CITATION_RE.lastIndex = 0;
       if (words < 80 || /https?:\/\//.test(t) || CITATION_RE.test(t) || /according to|source:/i.test(t)) return [];
+      // Only when the answer actually makes factual claims, not for a short draft letter or email.
+      const claims = (t.match(CLAIM_SIGNS_RE) || []).length;
+      if (claims < 3) return [];
       return [{ start: -1, end: -1, reason: 'the answer makes claims but gives no sources at all.' }];
     },
     interest: function (t) {

@@ -1,6 +1,6 @@
 /*
  * R.O.S.E. website: shared styles for every page.
- * Plain on purpose. Function first, visual design later.
+ * Calm and plain on purpose: one rose accent, soft borders, system fonts.
  * Change colours and sizes in the :root block below.
  */
 
@@ -791,3 +791,63 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .legal li { margin-bottom: 0.35rem; }
 .fill-in { background: #fff4d6; border-radius: 0.2rem; padding: 0 0.2rem; font-weight: 600; }
 .draft-note { font-size: 0.9375rem; color: var(--muted); }
+
+/* ---------- Polish (Draft 21): logo mark, type, cards, home page, footer ---------- */
+
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+h1, h2, h3 { color: #171515; letter-spacing: -0.01em; }
+h1 { font-weight: 700; letter-spacing: -0.02em; }
+
+/* Header: a small rose mark before the name, quieter nav links */
+.site-header { background: var(--background); }
+.logo { display: inline-flex; align-items: center; gap: 0.5rem; }
+.logo::before {
+  content: "R"; display: inline-grid; place-items: center;
+  width: 1.6rem; height: 1.6rem; border-radius: 0.4rem;
+  background: var(--accent); color: #ffffff;
+  font-size: 0.95rem; letter-spacing: 0;
+}
+.site-nav a:not(.nav-cta) { color: var(--text); text-decoration: none; }
+.site-nav a:not(.nav-cta):hover { color: var(--accent); }
+.site-nav a[aria-current="page"]:not(.nav-cta) { color: var(--accent); }
+
+/* Buttons and cards: one radius, soft hover */
+.button { border-radius: 0.5rem; transition: background-color 0.15s ease, color 0.15s ease; }
+.product, .way-list li, .toc, .early-note { border-radius: 0.75rem; }
+.product { box-shadow: 0 1px 2px rgba(31, 29, 29, 0.05); }
+.product summary { list-style-position: inside; }
+
+/* Home page */
+.landing { padding-top: 3.5rem; }
+.eyebrow {
+  margin: 0 0 0.75rem; color: var(--accent);
+  font-size: 0.875rem; font-weight: 600; letter-spacing: 0.02em;
+}
+.landing h1 { font-size: 2.5rem; line-height: 1.15; }
+.landing .lead { margin-bottom: 0; }
+.landing .acronym { margin-top: 1.25rem; font-size: 0.9375rem; }
+.home-points {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem;
+  margin: 2.5rem 0 1.5rem;
+}
+.point {
+  border: 1px solid var(--border); border-top: 3px solid var(--accent);
+  border-radius: 0.75rem; padding: 1rem;
+  background: var(--background);
+}
+.point h2 { font-size: 1rem; margin: 0 0 0.4rem; }
+.point p { font-size: 0.9375rem; color: var(--muted); margin: 0; }
+.landing .early-note { margin-top: 0; }
+.trust-row { margin: 1.25rem 0 0; font-size: 0.875rem; color: var(--muted); }
+
+/* Footer: tinted band */
+.site-footer { background: var(--surface); border-top-color: var(--border); }
+.footer-legal { font-size: 0.8125rem; }
+
+@media (max-width: 600px) {
+  .home-points { grid-template-columns: 1fr; }
+  .landing h1 { font-size: 1.875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+}

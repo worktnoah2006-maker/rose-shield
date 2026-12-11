@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PAGE 1: Landing page (walkthrough code P1)
-  Kept very simple on purpose: the name, what it stands for, one line, one button.
+  Headline, one line, two buttons, what the name stands for, then three short points.
   Wording comes from docs/website-walkthrough.md. Change it there and here.
 -->
 <html lang="en">
@@ -9,6 +9,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>R.O.S.E.: keep sensitive details out of your AI chats</title>
+  <meta name="description" content="R.O.S.E. Shield hides client names, ID numbers and other sensitive details before your message reaches ChatGPT or Claude, then flags the parts of the answer worth checking.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -29,19 +31,38 @@
 
   <main id="main" class="container landing">
     <!-- P1.1 Headline -->
+    <p class="eyebrow">R.O.S.E. Shield, for small professional firms</p>
     <h1>Keep sensitive details out of your AI chats.</h1>
 
     <!-- P1.2 One-line explanation -->
     <p class="lead">Our first product, R.O.S.E. Shield, protects the data going out to AI tools and the data coming back. It hides sensitive details before the AI sees them, and flags the parts of the AI's answer that are worth a second look.</p>
 
-    <!-- P1.2a What it can and can't do yet -->
-    <p class="early-note"><strong>Early version.</strong> It catches common details, such as ID, account and phone numbers, and the names and terms on your list. It can miss others, so always read what you send.</p>
+    <!-- P1.4 Buttons: the products page (P2) and the install page (P10) -->
+    <p class="button-row"><a class="button" href="products.html">See our products</a> <a class="button button-outline" href="use.html">Use it</a></p>
 
     <!-- P1.3 What the name stands for -->
     <p class="acronym">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
 
-    <!-- P1.4 Buttons: the products page (P2) and the install page (P10) -->
-    <p class="button-row"><a class="button" href="products.html">See our products</a> <a class="button button-outline" href="use.html">Use it</a></p>
+    <!-- P1.5 What it does, in three points -->
+    <section class="home-points" aria-label="What R.O.S.E. Shield does">
+      <div class="point">
+        <h2>Hides details before you send</h2>
+        <p>Client names on your list, ID and account numbers, addresses and more are swapped for placeholders such as [NAME_1].</p>
+      </div>
+      <div class="point">
+        <h2>Puts them back in the answer</h2>
+        <p>The AI only sees the placeholders. Your details come back on your screen only.</p>
+      </div>
+      <div class="point">
+        <h2>Flags what's worth checking</h2>
+        <p>Claims with no source, legal citations to verify and answers that just agree with you are marked, with the reason.</p>
+      </div>
+    </section>
+
+    <!-- P1.2a What it can and can't do yet -->
+    <p class="early-note"><strong>Early version.</strong> It catches common details, such as ID, account and phone numbers, and the names and terms on your list. It can miss others, so always read what you send.</p>
+
+    <p class="trust-row">Runs on your computer <span aria-hidden="true">·</span> No server <span aria-hidden="true">·</span> Works in ChatGPT and Claude, in Chrome and Edge</p>
   </main>
 
   <!-- SHARED FOOTER -->
@@ -49,6 +70,7 @@
     <div class="container">
       <p>R.O.S.E. Shield flags. It never judges. It has no server: nothing you type comes to us.</p>
       <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="https://github.com/worktnoah2006-maker/rose-shield/issues/new?template=problem.md" target="_blank" rel="noopener">Report a problem</a></p>
+      <p class="footer-legal">© 2026 Rose, Ontario, Canada.</p>
     </div>
   </footer>
 </body>
