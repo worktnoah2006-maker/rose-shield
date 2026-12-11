@@ -15,6 +15,9 @@
  *   chatPage    which addresses on the site are chat pages. On these, a message box must be
  *               found; if it isn't, R.O.S.E. Shield warns that it isn't protecting the page.
  *
+ * Checked on the live sites on 2026-12-07, and again on 2026-12-10: ChatGPT's message box is now
+ * textarea#mobile-composer-prompt (name="prompt"), matched by "form textarea"; its Send button
+ * is button[aria-label="Send message"]. Claude unchanged. Both worked end to end.
  * Checked on the live sites on 2026-12-07:
  *   ChatGPT  hiding, asking first, restoring and flags checked (signed out, 0.1.1).
  *            Signed-out ChatGPT puts ads inside replies; "skip" keeps them out of flags. Its page now marks
@@ -36,8 +39,8 @@ window.ROSE_SITES = (function () {
       streaming: '[data-message-role="assistant"]:not([data-message-complete])',
       // Signed-out ChatGPT shows ads inside the reply. Never check or flag them.
       skip: '[data-conversation-ads-supplement], [aria-label*="Sponsored"], [data-message-actions]',
-      // The start page, a chat (/c/…) and a custom GPT (/g/…).
-      chatPage: /^\/(c\/|g\/|$)/,
+      // The start page, a chat (/c/… or /uc/…, seen 2026-12-10) and a custom GPT (/g/…).
+      chatPage: /^\/(c\/|uc\/|g\/|$)/,
     },
     {
       id: 'claude', name: 'Claude', hosts: ['claude.ai'],

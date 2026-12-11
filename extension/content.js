@@ -129,8 +129,16 @@
     return false;
   }
 
+  // Added once to a message that has placeholders, so the AI keeps them as written
+  // instead of treating them as blanks to fill in (seen on Claude, 2026-12-10).
+  // It names no placeholder itself, so putting details back never changes it.
+  const NOTE = '(Words in square brackets stand in for private details. Keep them exactly as written, brackets included.)';
+  function withNote(text) {
+    return text.indexOf(NOTE) !== -1 ? text : text.replace(/\s+$/, '') + '\n' + NOTE;
+  }
+
   function applySafe(box, r) {
-    writeText(box, r.safeText);
+    writeText(box, withNote(r.safeText));
     approved = norm(readText(box));
     saveVault();
     const seen = {};

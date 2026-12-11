@@ -2,7 +2,7 @@
 
 R.O.S.E. Shield sits inside the AI chat website you already use and protects your data in both directions:
 
-- **Before you send:** when you press Enter or Send, it checks your message against your rules. If it finds details to hide, it stops that send and swaps them for placeholders such as `[NAME_1]`. It then shows you what it hid. Press Enter or Send again to send the safe version. For payment amounts, it asks first.
+- **Before you send:** when you press Enter or Send, it checks your message against your rules. If it finds details to hide, it stops that send and swaps them for placeholders such as `[NAME_1]`. It then shows you what it hid, and adds one short line asking the AI to keep the bracketed words as written. Press Enter or Send again to send the safe version. For payment amounts, it asks first.
 - **In the answer:** once the reply has finished, it puts your details back in place of the placeholders, on your screen only. It also highlights the parts worth checking and adds a panel under the reply. Each flag in the panel has **Useful**, **Not useful** and **Dismiss** buttons.
 
 R.O.S.E. Shield itself sends nothing anywhere. It has no server and no tracking, and the only permission it asks for is to save your settings on your computer. The AI website receives only what you send, with your details replaced.
@@ -30,7 +30,7 @@ To update to a newer version, replace the folder with the new download and click
 
 ## What it can't do yet
 
-- **Hiding works by spotting patterns.** It catches ID numbers, account and card numbers, case and file numbers, addresses, phone numbers, email addresses and payment amounts. It catches names only when they're on your list or follow a title such as Mr. or Dr. It can't spot health information on its own, so add the terms you use to your list.
+- **Hiding works by spotting patterns.** It catches ID numbers (Canadian Social Insurance Numbers and US Social Security numbers), account and card numbers, case and file numbers, street addresses, Canadian postal codes, phone numbers, email addresses and payment amounts. It catches names only when they're on your list or follow a title such as Mr. or Dr. It can't spot health information on its own, so add the terms you use to your list.
 - **Files and images you upload aren't checked.** Only the text you type or paste into the message box is.
 - **Flags come from pattern checks.** They will miss things, and some will be about things that are fine.
 - **Your details are put back only on your screen.** The AI site's own copy button and its chat history keep the placeholders.
