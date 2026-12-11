@@ -91,10 +91,10 @@
           <div class="chat-msg">
             <span class="label">Sam's message</span>
             <p id="msg-2">Please draft a demand letter for my client
-              <span class="token real" data-real="Jane Doe" data-ph="[CLIENT 1]">Jane Doe</span>
-              (SSN <span class="token real" data-real="123-45-6789" data-ph="[SSN 1]">123-45-6789</span>).
-              The other side is <span class="token real" data-real="Acme Logistics" data-ph="[COMPANY 1]">Acme Logistics</span>,
-              Case No. <span class="token real" data-real="2:24-cv-01234" data-ph="[CASE 1]">2:24-cv-01234</span>.
+              <span class="token real" data-real="Jane Doe" data-ph="[NAME_1]">Jane Doe</span>
+              (SSN <span class="token real" data-real="123-45-6789" data-ph="[ID_NUMBER_1]">123-45-6789</span>).
+              The other side is <span class="token real" data-real="Acme Logistics" data-ph="[NAME_2]">Acme Logistics</span>,
+              Case No. <span class="token real" data-real="2:24-cv-01234" data-ph="[CASE_NUMBER_1]">2:24-cv-01234</span>.
               We want <span class="token held">$250,000</span> to settle.
               Doesn't <em>Henderson v. Brightway</em> clearly support our position?</p>
           </div>
@@ -131,10 +131,10 @@
           <div class="chat-msg ai-msg" id="reply-4">
             <span class="label">AI's answer</span>
             <p>Yes, <em>Henderson v. Brightway</em> clearly supports your position. Here is a draft:</p>
-            <p>Dear Counsel for <span class="token ph" data-real="Acme Logistics" data-ph="[COMPANY 1]">[COMPANY 1]</span>,</p>
-            <p>We represent <span class="token ph" data-real="Jane Doe" data-ph="[CLIENT 1]">[CLIENT 1]</span> in Case No.
-              <span class="token ph" data-real="2:24-cv-01234" data-ph="[CASE 1]">[CASE 1]</span>. Our client demands
-              <span class="token ph" id="amount-4" data-real="$250,000" data-ph="[AMOUNT 1]">[AMOUNT 1]</span> to resolve this matter.</p>
+            <p>Dear Counsel for <span class="token ph" data-real="Acme Logistics" data-ph="[NAME_2]">[NAME_2]</span>,</p>
+            <p>We represent <span class="token ph" data-real="Jane Doe" data-ph="[NAME_1]">[NAME_1]</span> in Case No.
+              <span class="token ph" data-real="2:24-cv-01234" data-ph="[CASE_NUMBER_1]">[CASE_NUMBER_1]</span>. Our client demands
+              <span class="token ph" id="amount-4" data-real="$250,000" data-ph="[AMOUNT_1]">[AMOUNT_1]</span> to resolve this matter.</p>
           </div>
           <p class="stage-note" id="note-4">The AI company only ever saw the placeholders.</p>
         </div>

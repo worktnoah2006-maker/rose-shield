@@ -18,8 +18,8 @@
 
   // How each kind of detail is shown as a placeholder, and named in the summary.
   const PLACEHOLDER = {
-    names: 'NAME', ids: 'ID NUMBER', accounts: 'ACCOUNT', health: 'HEALTH INFO',
-    cases: 'FILE', payments: 'AMOUNT', addresses: 'CONTACT',
+    names: 'NAME', ids: 'ID_NUMBER', accounts: 'ACCOUNT', health: 'HEALTH_INFO',
+    cases: 'CASE_NUMBER', payments: 'AMOUNT', addresses: 'ADDRESS',
   };
   const DETAIL_NAME = {
     names: 'name', ids: 'ID number', accounts: 'account number', health: 'health detail',
@@ -109,7 +109,7 @@
 
   /* ---------- Building the text ---------- */
 
-  // Give each distinct detail a numbered placeholder, like [NAME 1].
+  // Give each distinct detail a numbered placeholder in the extension's style, like [NAME_1].
   function placeholders(ex) {
     const map = {};
     const count = {};
@@ -117,8 +117,10 @@
       if (typeof p !== 'object' || !p.d) return;
       const key = p.d + '|' + p.v;
       if (map[key]) return;
-      count[p.d] = (count[p.d] || 0) + 1;
-      map[key] = '[' + PLACEHOLDER[p.d] + ' ' + count[p.d] + ']';
+      // A phone number filed under 'addresses' is shown as PHONE, as the extension does.
+      const kind = p.d === 'addresses' && /^[\d()+.\s-]+$/.test(p.v) ? 'PHONE' : PLACEHOLDER[p.d];
+      count[kind] = (count[kind] || 0) + 1;
+      map[key] = '[' + kind + '_' + count[kind] + ']';
     });
     return map;
   }

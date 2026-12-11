@@ -63,7 +63,17 @@
       </section>
 
       <p class="rule-count" id="rule-count" aria-live="polite"></p>
-      <p class="privacy-note">Your rules are saved only in this browser, for the practice demo. They don't carry over to the R.O.S.E. Shield extension: it has its own settings page, where every rule starts on. Use this list as a guide for what to switch off there.</p>
+      <p class="privacy-note">Your rules are saved only in this browser. Nothing is sent to us.</p>
+
+      <!-- P8.6 Use these rules in the extension -->
+      <section class="rules-code-box" aria-labelledby="code-h">
+        <h2 id="code-h">Use these rules in the extension</h2>
+        <p>The R.O.S.E. Shield extension starts with every rule on. To use this setup instead, copy the code below. Then, in the extension, click its button, open <strong>Settings</strong>, paste the code into <strong>Import rules from the website</strong> and click <strong>Import</strong>.</p>
+        <label class="field-label" for="rules-code">Your rules code (rule names only, no personal details)</label>
+        <textarea id="rules-code" rows="2" readonly spellcheck="false"></textarea>
+        <p class="row"><button type="button" class="button button-outline" id="copy-code">Copy the code</button> <span id="copy-done" class="muted" role="status"></span></p>
+        <p class="muted">Don't have the extension yet? <a href="use.html">Install it</a>, then come back to this page.</p>
+      </section>
 
       <!-- P8.5 Button -->
       <p class="page-end">
@@ -75,8 +85,8 @@
   <!-- SHARED FOOTER -->
   <footer class="site-footer">
     <div class="container">
-      <p>R.O.S.E. Shield flags. It never judges. It never sends your data anywhere.</p>
-      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+      <p>R.O.S.E. Shield flags. It never judges. It has no server: nothing you type comes to us.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="https://github.com/worktnoah2006-maker/rose-shield/issues/new?template=problem.md" target="_blank" rel="noopener">Report a problem</a></p>
     </div>
   </footer>
 
@@ -104,7 +114,19 @@
       ROSE.save(saved);
       const n = active.length;
       document.getElementById('rule-count').textContent = n === 1 ? '1 rule is switched on.' : n + ' rules are switched on.';
+      document.getElementById('rules-code').value = ROSE.rulesCode(active);
+      document.getElementById('copy-done').textContent = '';
     }
+
+    document.getElementById('copy-code').addEventListener('click', function () {
+      const field = document.getElementById('rules-code');
+      const done = document.getElementById('copy-done');
+      function selectIt() { field.focus(); field.select(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(field.value).then(function () { done.textContent = 'Copied.'; },
+          function () { selectIt(); done.textContent = 'Press Ctrl+C to copy the selected code.'; });
+      } else { selectIt(); done.textContent = 'Press Ctrl+C to copy the selected code.'; }
+    });
 
     ROSE.RULES.forEach(function (rule) {
       const li = document.createElement('li');

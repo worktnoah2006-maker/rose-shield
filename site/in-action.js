@@ -307,7 +307,7 @@
         b.setAttribute('aria-pressed', String(b === btn));
       });
       result.textContent = choice === 'hide'
-        ? 'Hidden as [AMOUNT 1]. The AI won\'t see the real figure.'
+        ? 'Hidden as [AMOUNT_1]. The AI won\'t see the real figure.'
         : 'Sent as written. R.O.S.E. Shield noted that Sam chose to send it.';
       nextBtn.disabled = false;
     });
