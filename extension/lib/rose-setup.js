@@ -27,7 +27,7 @@ window.ROSE = (function () {
     },
     info: {
       names: 'Client or customer names',
-      ids: 'ID numbers, such as Social Security numbers',
+      ids: 'ID numbers, such as Social Insurance or Social Security numbers',
       accounts: 'Account or card numbers',
       health: 'Health information',
       cases: 'Case, file or order numbers',
@@ -79,7 +79,7 @@ window.ROSE = (function () {
   // side "out" = before sending (hide or warn); side "in" = in the AI's answer (flag).
   const OUT_RULES = [
     { id: 'names',     side: 'out', text: 'Never send client or customer names.' },
-    { id: 'ids',       side: 'out', text: 'Hide ID numbers, such as Social Security numbers.' },
+    { id: 'ids',       side: 'out', text: 'Hide ID numbers, such as Social Insurance and Social Security numbers.' },
     { id: 'accounts',  side: 'out', text: 'Hide account and card numbers.' },
     { id: 'health',    side: 'out', text: 'Hide health information.' },
     { id: 'cases',     side: 'out', text: 'Hide case, file and order numbers.' },
