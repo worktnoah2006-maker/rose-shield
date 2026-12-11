@@ -1,6 +1,6 @@
 # R.O.S.E. Shield
 
-R.O.S.E. Shield is a browser extension for Chrome and Edge. It works inside ChatGPT, Claude and Microsoft Copilot:
+R.O.S.E. Shield is a browser extension for Chrome and Edge. It works inside ChatGPT and Claude:
 
 - **Before you send,** it hides sensitive details (names on your list, ID and account numbers, addresses, phone numbers and more) by swapping them for placeholders such as `[NAME_1]`.
 - **In the answer,** it puts your details back on your screen and flags the parts worth checking.
