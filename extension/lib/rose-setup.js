@@ -175,8 +175,26 @@ window.ROSE = (function () {
 
   function ruleById(id) { return RULES.find(function (r) { return r.id === id; }); }
 
+  /* ---------- Rules code: P8 → the extension's settings page ---------- */
+  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-1: names, cases, citation".
+  // It holds rule names only, never answers or details. The visitor copies it on P8 and pastes it
+  // into the extension's "Import rules from the website" box.
+  const CODE_PREFIX = 'ROSE-RULES-1:';
+  function rulesCode(rules) {
+    const on = RULES.map(function (r) { return r.id; }).filter(function (id) { return rules.indexOf(id) !== -1; });
+    return CODE_PREFIX + ' ' + on.join(', ');
+  }
+  // Returns the rule ids in the code, or null if it isn't a rules code.
+  function readRulesCode(text) {
+    const s = String(text || '').trim();
+    if (s.toUpperCase().indexOf(CODE_PREFIX) !== 0) return null;
+    const ids = s.slice(CODE_PREFIX.length).split(/[\s,]+/).filter(Boolean);
+    return RULES.map(function (r) { return r.id; }).filter(function (id) { return ids.indexOf(id) !== -1; });
+  }
+
   return {
     CHOICES: CHOICES, RULES: RULES, FAMILIES: F.FAMILIES,
     load: load, save: save, suggest: suggest, activeRules: activeRules, ruleById: ruleById,
+    rulesCode: rulesCode, readRulesCode: readRulesCode,
   };
 })();

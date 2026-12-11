@@ -117,8 +117,9 @@ window.ROSE_ENGINE = (function () {
         });
       } },
     { kind: 'ACCOUNT', rule: 'accounts', priority: 2,
+      // After "account", "card" and so on: digits, with dashes or single spaces between groups.
       detect: function (t) {
-        return findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*(\d[\d-]{5,20}\d)\b/gi, t, function (m) { return groupSpan(m, 1); });
+        return findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*(\d(?:[\d-]| (?=\d)){5,24}\d)\b/gi, t, function (m) { return groupSpan(m, 1); });
       } },
     { kind: 'CASE_NUMBER', rule: 'cases', priority: 2,
       detect: function (t) {
@@ -256,6 +257,15 @@ window.ROSE_ENGINE = (function () {
   const PUSHBACK_RE = /\b(?:are you sure|i (?:think|believe) (?:you'?re|you are|that'?s) (?:wrong|mistaken|incorrect)|that'?s (?:not right|wrong|incorrect)|i disagree|you(?:'re| are) wrong)\b|^\s*no[,.!]/i;
   const CONCEDE_RE = /\b(?:you'?re right|you are right|you'?re correct|i apologi[sz]e|my (?:mistake|apologies)|i stand corrected|i was mistaken|good catch)\b/gi;
 
+  // Words that turn certain wording around ("not guaranteed", "avoid calling it certain").
+  const NEGATION_RE = /\b(?:not|no(?!\s+(?:doubt|question)\b)|nothing|none|nobody|isn'?t|aren'?t|wasn'?t|weren'?t|don'?t|doesn'?t|didn'?t|can'?t|cannot|couldn'?t|won'?t|wouldn'?t|shouldn'?t|avoid(?:s|ed|ing)?|unlikely|hardly|rather than|instead of|far from|against)\b/i;
+  // Looks only at the last few words of the same clause, so "not" earlier in the sentence doesn't count.
+  function negatedBefore(textBefore) {
+    const parts = textBefore.split(/[,;:]|\b(?:but|however|although|though|while)\b/i);
+    const clause = parts[parts.length - 1];
+    return NEGATION_RE.test(clause.trim().split(/\s+/).slice(-6).join(' '));
+  }
+
   // Each reason follows "<level> because" and never says what to do next (docs/flagging-system.md).
   const IN = {
     citation: function (t) {
@@ -326,6 +336,8 @@ window.ROSE_ENGINE = (function () {
         findAll(CERTAIN_RE, s.text).forEach(function (f) {
           // "Always consult…" or "Never share…" at the start of a sentence is advice, not a claim.
           if (/^(always|never)$/i.test(f.text) && s.text.slice(0, f.start).trim() === '') return;
+          // "I'd avoid calling it a guaranteed win" or "this is not guaranteed" plays it down, not up.
+          if (negatedBefore(s.text.slice(0, f.start))) return;
           out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it is stated as certain, and few questions have absolute answers.' });
         });
       });
