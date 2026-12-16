@@ -1,7 +1,7 @@
 /*
  * R.O.S.E. website: shared styles for every page.
- * Design system (Draft 22, from UI UX Pro Max "Trust & Authority"): navy base for trust,
- * rose kept as the brand accent on buttons and links, EB Garamond headings, Lato text.
+ * Design system (Draft 23, from tasteskill 2.5.1): stone ground, one olive accent (#5c6b54),
+ * Hanken Grotesk and DM Mono. The final :root block at the end of this file sets them.
  * Fonts are stored in site/fonts/ so visitors' browsers never contact Google.
  * Change colours and sizes in the :root block below.
  */
@@ -403,7 +403,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .token.real { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 .token.ph {
   font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem;
-  color: var(--accent-dark); background: #f6e4ea; padding: 0 0.25rem;
+  color: var(--accent-dark); background: var(--accent-tint); padding: 0 0.25rem;
 }
 .token.held { background: var(--flag); padding: 0 0.25rem; }
 
@@ -534,7 +534,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   text-align: center;
   background: var(--surface);
 }
-.flow-shield { border-color: var(--accent); background: #fbf1f4; }
+.flow-shield { border-color: var(--accent); background: var(--accent-tint); }
 .flow-title { display: block; font-weight: 700; font-size: 0.9375rem; line-height: 1.3; }
 .flow-sub { display: block; font-size: 0.8125rem; color: var(--muted); line-height: 1.35; margin-top: 0.15rem; }
 .flow-arrows { display: flex; flex-direction: column; gap: 0.9rem; }
@@ -675,7 +675,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .agree-stage .flag-tip { width: min(24rem, calc(100% - 16px)); }
 .agree-stage .chat-msg + .chat-msg, .agree-stage .typing + .chat-msg { margin-top: 0.6rem; }
 .agree-stage .typing { margin: 0.6rem 0 0; }
-.user-msg { background: #fbf1f4; border-color: #ecc9d5; margin-left: 15%; }
+.user-msg { background: var(--accent-tint); border-color: #ecc9d5; margin-left: 15%; }
 .ai-msg { margin-right: 15%; }
 .js #agree-reply { display: none; }
 .js #agree-reply.show { display: block; animation: step-in 300ms ease-out; }
@@ -683,7 +683,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Going out / coming back */
 .dir-out { background: var(--surface); border: 1px solid var(--border); }
-.dir-in { background: #fbf1f4; border: 1px solid #ecc9d5; }
+.dir-in { background: var(--accent-tint); border: 1px solid #ecc9d5; }
 
 /* ---------- Getting started: P7 form, P8 setup, P9 try it ---------- */
 
@@ -714,7 +714,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .chip:hover span { border-color: #c4cdd9; }
-.chip input:checked + span { border-color: var(--accent); background: #fbf1f4; color: var(--accent-dark); font-weight: 600; }
+.chip input:checked + span { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-dark); font-weight: 600; }
 .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* P8: suggested rules */
@@ -797,104 +797,136 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .fill-in { background: #fff4d6; border-radius: 0.2rem; padding: 0 0.2rem; font-weight: 600; }
 .draft-note { font-size: 0.9375rem; color: var(--muted); }
 
-/* ---------- Design system (Draft 22): fonts, navy bands, serif headings, cards ---------- */
+/* ---------- Design system (Draft 23, tasteskill): stone ground, one olive accent, Hanken Grotesk ----------
+   The home page (index.html) is built with the skill's own files (assets/); this block gives every
+   other page the same header, footer, buttons, cards and type. Change the font in --font-text only. */
 
-@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/eb-garamond-600.woff2") format("woff2"); }
-@font-face { font-family: "Lato"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/lato-400.woff2") format("woff2"); }
-@font-face { font-family: "Lato"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/lato-700.woff2") format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 400 500; font-display: swap; src: url("fonts/hanken-grotesk.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/dm-mono-400.woff2") format("woff2"); }
 
-body {
-  font-family: "Lato", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-  background: var(--page);
+:root {
+  --text: #333231; --muted: #625f5b; --background: #ffffff; --page: #eeecea; --surface: #e4e1dd;
+  --border: #d3d0cc; --line: rgba(51, 50, 49, 0.14);
+  --accent: #5c6b54; --accent-dark: #4a5744; --accent-tint: #e8ece4;
+  --font-text: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "DM Mono", Consolas, ui-monospace, monospace;
 }
-strong, b, .button, .site-nav a { font-weight: 700; }
+body { font-family: var(--font-text); background: var(--page); color: var(--text); }
+strong, b { font-weight: 500; }
+code, kbd, .placeholder { font-family: var(--font-mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Headings: serif, navy */
-h1, h2 {
-  font-family: "EB Garamond", Georgia, "Times New Roman", serif;
-  font-weight: 600; letter-spacing: 0; color: var(--navy);
-}
-h3 { color: var(--text); font-weight: 700; }
-h1 { font-size: 2.5rem; line-height: 1.12; }
-h2 { font-size: 1.75rem; line-height: 1.2; }
+/* Headings: the text face at medium weight, tight tracking */
+h1, h2, h3 { font-family: var(--font-text); font-weight: 400; color: var(--text); }
+h3 { font-weight: 500; }
+h1 { font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.03em; }
+h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .lead { color: var(--muted); }
 
-/* Header: deep navy band, white logo, rose mark */
-.site-header { background: var(--navy-deep); border-bottom: 0; }
-.logo { display: inline-flex; align-items: center; gap: 0.55rem; color: #ffffff; }
-.logo:hover { color: #ffffff; }
-.logo::before {
-  content: "R"; display: inline-grid; place-items: center;
-  width: 1.65rem; height: 1.65rem; border-radius: 0.4rem;
-  background: var(--accent); color: #ffffff;
-  font-family: "EB Garamond", Georgia, serif; font-size: 1.05rem; letter-spacing: 0;
+/* Header: one opaque stone bar with a hairline, the name left, the words in the middle, the button right */
+.site-header { background: var(--page); border-bottom: 1px solid var(--line); }
+.site-header > .container, .site-footer > .container { max-width: none; width: min(100% - 160px, 1280px); padding: 0; }
+.site-header .container { min-height: 72px; gap: 1rem; }
+.logo { font-size: 1.375rem; font-weight: 500; letter-spacing: -0.02em; color: var(--text); }
+.logo:hover { color: var(--text); }
+.tag { color: var(--muted); border-color: var(--line); font-size: 0.8125rem; }
+.site-nav { flex: 1; gap: 1.75rem; }
+.site-nav a { font-weight: 500; font-size: 0.9375rem; }
+.site-nav a:not(.nav-cta) { color: var(--text); padding: 0.4rem 0; border-bottom: 2px solid transparent; }
+.site-nav a:not(.nav-cta):first-child { margin-left: auto; }
+.site-nav a:not(.nav-cta):hover { color: var(--text); border-bottom-color: var(--line); }
+.site-nav a[aria-current="page"]:not(.nav-cta) { color: var(--text); border-bottom-color: var(--text); }
+.site-nav .nav-cta {
+  margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.5rem;
+  border-radius: 999px; background: var(--accent); color: #ffffff; font-size: 1rem;
+  transition: background-color 200ms ease, transform 200ms ease;
 }
-.tag { color: #cbd5e1; border-color: rgba(255, 255, 255, 0.28); }
-.site-nav a:not(.nav-cta) { color: #e2e8f0; padding: 0.35rem 0; border-bottom: 2px solid transparent; }
-.site-nav a:not(.nav-cta):hover { color: #ffffff; border-bottom-color: rgba(255, 255, 255, 0.5); }
-.site-nav a[aria-current="page"]:not(.nav-cta) { color: #ffffff; border-bottom-color: var(--accent); }
-.site-header a:focus-visible, .site-footer a:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+.site-nav .nav-cta:hover, .site-nav .nav-cta[aria-current="page"] { background: var(--accent-dark); color: #ffffff; }
 
-/* Buttons: rose, one radius, soft hover */
-.button { border-radius: 0.5rem; cursor: pointer; transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
-.button:not(.button-outline) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
-.site-nav .nav-cta { transition: background-color 200ms ease; }
-
-/* Cards: white on the light page, soft border and shadow */
-.product, .way-list li, .toc, .point, .rules-code-box, .empty-state, .stage {
-  border-radius: 0.75rem;
+/* Buttons: one pill shape; the main one olive, the other a quiet grey */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.5rem;
+  border-radius: 999px; font-weight: 500; cursor: pointer; box-shadow: none;
+  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
 }
-.product, .way-list li, .point { background: var(--background); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-.product summary { list-style-position: inside; font-family: "EB Garamond", Georgia, serif; font-weight: 600; font-size: 1.5rem; color: var(--navy); }
-.early-note { border-radius: 0.75rem; }
+.button:hover { transform: translateY(-1px); }
+.button:active { transform: translateY(0); }
+.button-outline { background: color-mix(in oklab, var(--text) 8%, var(--page)); color: var(--text); box-shadow: none; }
+.button-outline:hover { background: color-mix(in oklab, var(--text) 14%, var(--page)); color: var(--text); }
 
-/* Home page */
-.landing { padding-top: 3.5rem; }
-.eyebrow {
-  margin: 0 0 0.75rem; color: var(--accent);
-  font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-}
-.landing h1 { font-size: 3rem; line-height: 1.08; margin-bottom: 1.1rem; }
-.landing .lead { margin-bottom: 0; }
-.landing .acronym { margin-top: 1.25rem; font-size: 0.9375rem; }
-.home-points {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.875rem;
-  margin: 2.5rem 0 1.5rem;
-}
-.point { border: 1px solid var(--border); border-top: 3px solid var(--navy); padding: 1.1rem 1rem 1rem; }
-.point h2 { font-size: 1.3rem; line-height: 1.2; margin: 0 0 0.45rem; }
-.point p { font-size: 0.9375rem; color: var(--muted); margin: 0; }
-.landing .early-note { margin-top: 0; }
+/* Cards: white on the stone page, one hairline, flat */
+.product, .way-list li, .toc, .point, .rules-code-box, .empty-state, .stage { border-radius: 12px; }
+.product, .way-list li, .point { background: var(--background); border: 1px solid var(--line); box-shadow: none; }
+.product summary { list-style-position: inside; font-weight: 400; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--text); }
+.early-note { border-radius: 12px; }
 
-/* "Runs on your computer · No server · …": three facts with check marks */
-.trust-row {
-  list-style: none; padding: 0; margin: 1.25rem 0 0;
-  display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem;
-  font-size: 0.875rem; color: var(--text);
-}
-.trust-row li { display: inline-flex; align-items: center; gap: 0.45rem; }
-.trust-row li::before {
-  content: ""; width: 1.1rem; height: 1.1rem; flex: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e3a8a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
-}
+/* Labels in sentence case */
+.eyebrow { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.875rem; font-weight: 500; }
 
-/* Footer: deep navy band */
-.site-footer { background: var(--navy-deep); border-top: 0; color: #cbd5e1; }
-.site-footer .footer-links a { color: #e2e8f0; }
-.site-footer .footer-links a:hover { color: #ffffff; }
-.footer-legal { font-size: 0.8125rem; color: #94a3b8; }
+/* Footer: the same stone ground, a hairline above */
+.site-footer { background: var(--page); border-top: 1px solid var(--line); color: var(--muted); }
+.site-footer .footer-links a { color: var(--text); }
+.site-footer .footer-links a:hover { color: var(--accent-dark); }
+.footer-legal { font-size: 0.875rem; color: var(--muted); }
 
-/* The tutorial (P4) keeps one screen: smaller serif titles */
+/* The tutorial (P4) keeps one screen: smaller titles */
 .tutorial-top h1 { font-size: 1.375rem; }
 .step h2 { font-size: 1.5rem; }
 
-@media (max-width: 600px) {
-  .home-points { grid-template-columns: 1fr; }
-  .landing h1 { font-size: 2.125rem; }
+@media (max-width: 760px) {
+  .site-header > .container, .site-footer > .container { width: min(100% - 48px, 1280px); }
 }
 @media (max-height: 700px) {
   .step h2 { font-size: 1.375rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .button, .site-nav .nav-cta { transition: none; }
+  .button:hover { transform: none; }
+}
+
+/* ---------- Draft 24: one left edge, the home page footer, sentence-case labels ----------
+   The text column starts where the header's name starts. Text stays at a comfortable reading
+   width (--max-width), lined up on the left with the header and footer. */
+main.container { max-width: none; width: min(100% - 160px, 1280px); padding: 0; }
+main.container > * { max-width: var(--max-width); }
+/* the data diagram (P6) stays a little wider than the text, now from the same left edge */
+.flow3 { left: auto; transform: none; width: min(58rem, calc(100vw - 160px)); }
+.tutorial { max-width: none; width: min(100% - 160px, 1280px); padding-left: 0; padding-right: 0; }
+.tutorial .step { max-width: 48rem; }
+
+/* Footer: the home page's columns (name and two lines, then Product, Use it, Company), then the legal row */
+.site-footer { margin-top: 6rem; padding: 4rem 0 2rem; font-size: 0.875rem; color: var(--muted); }
+.site-footer > .footer-columns { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+.footer-brand { grid-column: 1 / span 4; display: grid; gap: 1rem; align-content: start; }
+.footer-brand p { margin: 0; font-size: 1rem; color: var(--text); }
+.footer-brand .footer-lede { font-size: 1.25rem; line-height: 1.25; max-width: 30ch; }
+.footer-col { grid-column: span 2; }
+.footer-col:nth-child(2) { grid-column: 7 / span 2; }
+.site-footer h2 { margin: 0 0 1rem; font-size: 0.875rem; line-height: 1.4; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.site-footer ul a { color: var(--text); text-decoration: none; }
+.site-footer a:hover { color: var(--accent-dark); text-decoration: underline; }
+.site-footer > .footer-bottom { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; font-size: 0.8125rem; }
+.footer-bottom p { margin: 0; }
+.footer-bottom a { color: var(--muted); text-decoration: none; margin-left: 0.75rem; }
+
+/* Small labels in sentence case, as on the home page (they were in capitals) */
+.example-box .label, .warning-card .label, .chat-msg .label, .flow-device-label,
+.step-kicker, .intro-tag, .case-card .case-kicker, .rules-columns h3 {
+  text-transform: none; letter-spacing: 0; font-size: 0.875rem; font-weight: 500;
+}
+
+/* the tutorial (P4) on short laptop screens (1280x495): every slide fits without scrolling */
+@media (max-height: 700px) {
+  .step-kicker { font-size: 0.8125rem; line-height: 1.3; }
+  .step > p { margin-bottom: 0.5rem; }
+  .step h2 { margin: 0.1rem 0 0.3rem; }
+  .stage { padding: 0.6rem 0.9rem; }
+}
+
+@media (max-width: 760px) {
+  main.container, .tutorial { width: min(100% - 48px, 1280px); }
+  .flow3 { width: auto; }
+  .footer-brand, .footer-col, .footer-col:nth-child(2) { grid-column: 1 / -1; }
+  .site-footer > .footer-columns { row-gap: 2rem; }
 }

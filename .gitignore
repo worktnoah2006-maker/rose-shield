@@ -8,3 +8,7 @@
 !/extension/
 __pycache__/
 *.pyc
+
+# Taste skill working files (checker history, Chrome profile, screenshots): private
+site/.taste-skill/
+site/shots/
