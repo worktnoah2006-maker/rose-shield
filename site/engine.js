@@ -142,9 +142,11 @@ window.ROSE_ENGINE = (function () {
         return findAll(/\b\d{1,2}:\d{2}-(?:cv|cr|bk|mc|md|ap)-\d{3,6}(?:-[A-Z]{2,4})*\b/gi, t).concat(
           findAll(/\b(?:case|docket|index|matter|file|order|invoice)\s+(?:no\.?\s*|number\s*|#\s*)?[:#]?\s*((?=[A-Z0-9-]{3,}\b)[A-Z0-9][A-Z0-9-]*\d[A-Z0-9-]*)/gi, t, function (m) { return groupSpan(m, 1); }));
       } },
+    // A street address. The full stop after it is kept as text ("18 Elm Street." ends a sentence),
+    // unless a comma or a unit follows ("12 Main St., Apt 4").
     { kind: 'ADDRESS', rule: 'addresses', priority: 2,
       detect: function (t) {
-        return findAll(/\b\d{1,6}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy|Crescent|Cres|Circle|Cir|Trail|Highway|Hwy)\b\.?(?:,?\s+(?:Apt|Suite|Unit|#)\.?\s*\w+)?/g, t);
+        return findAll(/\b\d{1,6}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy|Crescent|Cres|Circle|Cir|Trail|Highway|Hwy)\b(?:\.(?=,|\s+(?:Apt|Suite|Unit|#)))?(?:,?\s+(?:Apt|Suite|Unit|#)\.?\s*\w+)?/g, t);
       } },
     // Canadian postal codes (M5V 2T6).
     { kind: 'POSTAL_CODE', rule: 'addresses', priority: 2,
