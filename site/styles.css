@@ -930,3 +930,50 @@ main.container > * { max-width: var(--max-width); }
   .footer-brand, .footer-col, .footer-col:nth-child(2) { grid-column: 1 / -1; }
   .site-footer > .footer-columns { row-gap: 2rem; }
 }
+
+/* ---------- Draft 26: P10 install pictures and What's new ----------
+   Each install step has a small drawn picture of the browser screen, in the home page's
+   picture style: a white window on the stone page. The part to click has an olive ring. */
+#main > .install-steps { max-width: 52rem; }
+.install-steps { list-style: none; padding: 0; margin: 1.25rem 0; counter-reset: step; display: grid; gap: 0.75rem; }
+.install-steps > li { counter-increment: step; display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; align-items: center;
+  padding: 1rem 1.25rem; background: var(--background); border: 1px solid var(--border); border-radius: 12px; }
+.install-steps > li > p { margin: 0; }
+.install-steps > li > p::before { content: counter(step); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: 0.6rem;
+  border-radius: 999px; background: var(--accent-tint); color: var(--accent-dark); font-weight: 600; font-size: 0.875rem; }
+.pic { background: #ffffff; color: #333231; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 12.5px; line-height: 1.4; }
+.pic__bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--page); border-bottom: 1px solid var(--border); }
+.pic__url { flex: 1; min-width: 0; background: #ffffff; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px;
+  font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic__body { padding: 10px; display: grid; gap: 7px; }
+.pic__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pic__row--start { justify-content: flex-start; }
+.pic__title { font-weight: 600; }
+.pic__muted { color: #625f5b; }
+.pic__btn { border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; background: #ffffff; white-space: nowrap; }
+/* the thing to click */
+.pic .is-target { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.pic__toggle { display: inline-block; width: 28px; height: 15px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+.pic__toggle::after { content: ""; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 999px; background: #ffffff; }
+.pic__folder, .pic__zip { display: inline-block; width: 15px; height: 11px; border-radius: 2px; position: relative; flex: none; margin-right: 6px; vertical-align: -1px; }
+.pic__folder { background: #c9b98f; }
+.pic__folder::before { content: ""; position: absolute; top: -3px; left: 0; width: 7px; height: 4px; border-radius: 2px 2px 0 0; background: #c9b98f; }
+.pic__zip { background: #d3d0cc; }
+.pic__zip::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(#625f5b 0 2px, transparent 2px 4px); }
+.pic__puzzle { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); font-weight: 700; font-size: 11px; flex: none; }
+.pic__menu { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; box-shadow: 0 4px 12px rgba(51, 50, 49, 0.08); display: grid; gap: 4px; }
+.pic__pin { font-size: 11px; color: var(--accent-dark); font-weight: 600; }
+.pic__mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--accent); color: #ffffff; font-size: 10px; font-weight: 700; flex: none; margin-right: 6px; }
+
+/* What's new: newest version first */
+.whats-new { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.5rem; }
+.whats-new li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.whats-new li:first-child { border-top: 0; }
+.whats-new .ver { font-weight: 600; }
+.whats-new .ver small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8125rem; }
+.latest-version { font-size: 1.0625rem; }
+
+@media (max-width: 760px) {
+  .install-steps > li { grid-template-columns: 1fr; }
+  .whats-new li { grid-template-columns: 1fr; gap: 0.15rem; }
+}

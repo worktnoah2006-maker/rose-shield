@@ -73,5 +73,18 @@ window.ROSE_STORE = (function () {
     });
   }
 
-  return { get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
+  // This copy's version, from manifest.json. Shield never looks up the latest version online:
+  // "Check for updates" just opens the website's list of versions.
+  function version() {
+    if (window.chrome && chrome.runtime && chrome.runtime.getManifest) return Promise.resolve(chrome.runtime.getManifest().version);
+    return fetch('manifest.json').then(function (r) { return r.json(); }).then(function (m) { return m.version; }).catch(function () { return ''; });
+  }
+  function showVersion() {
+    version().then(function (v) {
+      document.querySelectorAll('.rose-version').forEach(function (el) { el.textContent = v ? 'Version ' + v : ''; });
+    });
+  }
+  const UPDATES_URL = 'https://worktnoah2006-maker.github.io/rose-shield/use.html#whats-new';
+
+  return { version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
 })();

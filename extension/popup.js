@@ -43,6 +43,7 @@
     });
   }
 
+  STORE.showVersion();
   STORE.get(['settings']).then(function (d) { settings = STORE.settingsFrom(d.settings); render(); });
   document.getElementById('pause').addEventListener('click', function () {
     settings.paused = !settings.paused;

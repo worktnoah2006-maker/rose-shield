@@ -77,6 +77,7 @@
     $('clear-notnames').disabled = list.length === 0;
   }
 
+  STORE.showVersion();
   STORE.get(['settings', 'vault', 'feedback']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
     renderRules();

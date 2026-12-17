@@ -24,7 +24,9 @@ Until R.O.S.E. Shield is listed in the Chrome Web Store, install it from a folde
 5. Pin R.O.S.E. Shield from the puzzle-piece menu, so its button is always visible.
 6. Click the button, then **Settings**. Add the client names and other private terms you want always hidden.
 
-To update to a newer version, replace the folder with the new download and click the reload arrow on R.O.S.E. Shield's card on the extensions page.
+To update to a newer version, replace the folder with the new download and click the reload arrow on R.O.S.E. Shield's card on the extensions page. From version 0.1.8, the toolbar panel and Settings show which version you have, with a **Check for updates** link to the website's "What's new" list. R.O.S.E. Shield never checks for updates by itself.
+
+To report a problem, email **support.roseai@gmail.com** (made-up details only).
 
 ---
 

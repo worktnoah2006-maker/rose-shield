@@ -17,7 +17,7 @@ Download the zip from the website's [Use R.O.S.E. Shield](https://worktnoah2006-
 
 ## Report a problem
 
-Use the [Report a problem form](https://github.com/worktnoah2006-maker/rose-shield/issues/new?template=problem.md). It is a public page, so use made-up details only. You need a free GitHub account.
+Email **support.roseai@gmail.com**, or use "Report a problem" at the bottom of any page on the website. Use made-up details only: never send real client names, numbers, messages or AI answers.
 
 ## What's here
 

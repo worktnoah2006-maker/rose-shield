@@ -38,7 +38,7 @@
     <p class="lead">R.O.S.E. Shield is a browser extension. It works inside the AI chat websites you already use. It hides sensitive details before your message is sent, then puts them back in the answer and flags the parts worth checking.</p>
     <p class="privacy-note">It runs on your computer. R.O.S.E. Shield has no server and never sends your messages or details to us. The AI website receives only the version with details hidden.</p>
 
-    <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 45 KB)</a> <a class="button button-outline" href="#install-h">See the install steps</a></p>
+    <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 46 KB)</a> <a class="button button-outline" href="#install-h">See the install steps</a></p>
 
     <div class="early-note">
       <strong>Early version.</strong> Hiding works on common patterns, such as ID, account and phone numbers, and on your own list of names and terms. It can't spot health information. It asks about names it spots that aren't on your list, such as "Sarah Chen", but it misses many. It doesn't check files you upload. Flags come from simple pattern checks: they will miss things and sometimes flag things that are fine. Always read what you send.
@@ -67,19 +67,69 @@
     <!-- P10.4 Install -->
     <section aria-labelledby="install-h">
       <h2 id="install-h">Install it</h2>
-      <p>For now, R.O.S.E. Shield is installed from a download on this page. A Chrome Web Store listing, for one-click installs, comes next.</p>
-      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 45 KB)</a></p>
-      <ol class="stage-list">
-        <li><strong>Download the zip from this page</strong> and unzip it. Keep the unzipped folder where it is: your browser runs R.O.S.E. Shield from it.</li>
-        <li><strong>Open your browser's extensions page:</strong> type <code>chrome://extensions</code> in Chrome, or <code>edge://extensions</code> in Edge.</li>
-        <li><strong>Turn on Developer mode.</strong></li>
-        <li><strong>Click "Load unpacked"</strong> and choose the <code>rose-shield</code> folder.</li>
-        <li><strong>Pin R.O.S.E. Shield</strong> from the puzzle-piece menu, so its button is always in view.</li>
+      <p>R.O.S.E. Shield is installed from a download on this page.</p>
+      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 46 KB)</a></p>
+      <ol class="install-steps">
+        <li>
+          <p><strong>Download the zip from this page</strong> and unzip it: right-click it and choose "Extract All". Keep the unzipped <code>rose-shield</code> folder where it is: your browser runs R.O.S.E. Shield from it.</p>
+          <div class="pic" role="img" aria-label="A Downloads folder with rose-shield.zip, Extract All selected, and the unzipped rose-shield folder">
+            <div class="pic__bar"><span class="pic__url">Downloads</span></div>
+            <div class="pic__body">
+              <div class="pic__row"><span><span class="pic__zip"></span>rose-shield.zip</span><span class="pic__btn is-target">Extract All</span></div>
+              <div class="pic__row pic__row--start"><span class="pic__folder"></span>rose-shield</div>
+            </div>
+          </div>
+        </li>
+        <li>
+          <p><strong>Open your browser's extensions page:</strong> type <code>chrome://extensions</code> in Chrome's address bar, or <code>edge://extensions</code> in Edge, and press Enter.</p>
+          <div class="pic" role="img" aria-label="A browser address bar with chrome://extensions typed in">
+            <div class="pic__bar"><span class="pic__url is-target">chrome://extensions</span></div>
+            <div class="pic__body"><div class="pic__title">Extensions</div><div class="pic__muted">Your extensions are listed here.</div></div>
+          </div>
+        </li>
+        <li>
+          <p><strong>Turn on Developer mode,</strong> with the switch at the top right of the page (in Edge it's on the left).</p>
+          <div class="pic" role="img" aria-label="The extensions page with the Developer mode switch turned on">
+            <div class="pic__bar"><span class="pic__url">chrome://extensions</span></div>
+            <div class="pic__body"><div class="pic__row"><span class="pic__title">Extensions</span><span class="is-target pic__row">Developer mode <span class="pic__toggle"></span></span></div></div>
+          </div>
+        </li>
+        <li>
+          <p><strong>Click "Load unpacked"</strong> and choose the <code>rose-shield</code> folder you unzipped. R.O.S.E. Shield appears in the list.</p>
+          <div class="pic" role="img" aria-label="The Load unpacked button, and the rose-shield folder being chosen">
+            <div class="pic__bar"><span class="pic__url">chrome://extensions</span></div>
+            <div class="pic__body">
+              <div class="pic__row pic__row--start"><span class="pic__btn is-target">Load unpacked</span><span class="pic__btn">Pack extension</span></div>
+              <div class="pic__row"><span><span class="pic__folder"></span>rose-shield</span><span class="pic__btn">Select Folder</span></div>
+            </div>
+          </div>
+        </li>
+        <li>
+          <p><strong>Pin R.O.S.E. Shield</strong> from the puzzle-piece menu next to the address bar, so its button is always in view.</p>
+          <div class="pic" role="img" aria-label="The puzzle-piece extensions menu, with R.O.S.E. Shield and its pin">
+            <div class="pic__bar"><span class="pic__url">chatgpt.com</span><span class="pic__puzzle is-target">⧉</span></div>
+            <div class="pic__body"><div class="pic__menu"><div class="pic__muted">Extensions</div><div class="pic__row"><span><span class="pic__mark">R</span>R.O.S.E. Shield</span><span class="pic__pin is-target">Pin</span></div></div></div>
+          </div>
+        </li>
       </ol>
       <!-- P10.4a When it isn't working -->
       <h3>If something isn't working</h3>
       <p>If R.O.S.E. Shield can't find the AI site's message box, for example because the site has changed, its button shows a red <strong>!</strong> and a notice says it isn't protecting the page. Don't send private details until it's updated. Click its button at any time to see whether it's protecting the page you're on.</p>
-      <p><a href="https://github.com/worktnoah2006-maker/rose-shield/issues/new?template=problem.md" target="_blank" rel="noopener">Report a problem</a>. You'll need a free GitHub account. The report page is public, so use made-up details only.</p>
+      <p><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a>: this opens an email to support.roseai@gmail.com. Use made-up details only.</p>
+    </section>
+
+    <!-- P10.4b What's new (the extension's "Check for updates" link opens here) -->
+    <section aria-labelledby="whats-new">
+      <h2 id="whats-new">What's new</h2>
+      <p class="latest-version">The latest version is <strong>0.1.8</strong>. To see yours, click R.O.S.E. Shield's button: the version is at the bottom.</p>
+      <p><strong>To update:</strong> download the zip again, unzip it, and replace your old <code>rose-shield</code> folder with the new one. Then click the reload arrow on R.O.S.E. Shield's card on the extensions page, and reload any open ChatGPT or Claude tabs.</p>
+      <ul class="whats-new">
+        <li><span class="ver">0.1.8<small>16 Dec 2026</small></span><span>Shows its version, with a "Check for updates" link. "Report a problem" now opens an email.</span></li>
+        <li><span class="ver">0.1.7<small>16 Dec 2026</small></span><span>Asks before hiding names it spots that aren't on your list, such as "Sarah Chen", and remembers your "Not a name" answers. Keeps the "'s" after a hidden name. Its notice now sits just above the message box.</span></li>
+        <li><span class="ver">0.1.6<small>15 Dec 2026</small></span><span>Keeps the full stop after a hidden address at the end of a sentence.</span></li>
+        <li><span class="ver">0.1.5<small>10 Dec 2026</small></span><span>Hides Canadian Social Insurance Numbers, postal codes and more street types. Asks the AI to keep placeholders as written.</span></li>
+        <li><span class="ver">0.1.4<small>10 Dec 2026</small></span><span>Warns you when it can't protect a page. Hides account numbers written with spaces.</span></li>
+      </ul>
     </section>
 
     <!-- P10.5 Rules -->
@@ -128,7 +178,7 @@
           <li><a href="data.html">Your data</a></li>
           <li><a href="privacy.html">Privacy</a></li>
           <li><a href="terms.html">Terms</a></li>
-          <li><a href="https://github.com/worktnoah2006-maker/rose-shield/issues/new?template=problem.md" target="_blank" rel="noopener">Report a problem</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
         </ul>
       </div>
     </div>
