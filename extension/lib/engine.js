@@ -99,10 +99,70 @@ window.ROSE_ENGINE = (function () {
     AMOUNT:      { label: 'payment amount', plural: 'payment amounts' },
   };
 
+  // One word of a name after a title. An apostrophe inside counts (O'Brien), but not "'s" (Ortiz's).
+  const TITLE_WORD = "[A-Z](?:[a-zA-Z-]|['’](?!s\\b)(?=[A-Za-z]))+";
+  const TITLE_NAME_RE = new RegExp('\\b(?:Mr|Mrs|Ms|Miss|Dr|Judge|Justice)\\.?\\s+' + TITLE_WORD + '(?:\\s+' + TITLE_WORD + ')?', 'g');
+
+  /* Guessed names: a common first name (first-names.js) followed by a capitalized word, such as
+     "Sarah Chen" or "Sarah J. O'Brien". Shield asks before hiding these. */
+  // A surname: Chen, O'Brien, McDonald, Smith-Jones. Letters with accents count.
+  const SURNAME = "(?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+(?:\\p{Lu}\\p{Ll}+)?(?:-\\p{Lu}\\p{Ll}+)?";
+  const GUESS_RE = new RegExp('(?<![\\p{L}\\p{N}\'’.-])(\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)?)' +
+    '((?:[ \\t]+\\p{Lu}\\.)?(?:[ \\t]+' + SURNAME + ')(?:[ \\t]+' + SURNAME + ')?)(?![\\p{L}\\p{N}])', 'gu');
+  // Capitalized words that show it's a place or a body, not a person ("Jordan Valley", "Jackson Memorial Hospital").
+  const PLACE_WORDS = new Set(('street st avenue ave road rd drive boulevard blvd lane court way place crescent ' +
+    'trail highway parkway square park valley mills falls lake river hill hills heights beach bay island point ' +
+    'springs creek harbour harbor county city town township village region province state university college ' +
+    'school academy institute hospital clinic centre center church cathedral museum library gallery hall tower ' +
+    'building mall bank group inc corp ltd company foundation fund trust society association council committee ' +
+    'board act bill law day week month year police department ministry agency report award prize hotel airport ' +
+    'station bridge arena stadium theatre theater league cup series alert memorial').split(' '));
+  // Ordinary capitalized words that can't be a surname ("Sarah Chen Monday" is still "Sarah Chen").
+  const PLAIN_WORDS = new Set(('monday tuesday wednesday thursday friday saturday sunday january february march ' +
+    'april may june july august september october november december ' +
+    'the and or of in on at to for with from by is was are if but so as an my your our their his her its we ' +
+    'you they he she it this that these those there here what when where who why how yes no not please thanks ' +
+    'thank dear hi hello re fwd mr mrs ms dr').split(' '));
+  // A word just before that makes it part of a place name: "Saint John", "Lake Louise".
+  const PLACE_BEFORE = /(?:^|[^\p{L}])(?:St|Ste|Saint|Sainte|Mount|Mt|Fort|Port|Lake|Cape|San|Santa|Los|Las|New|Prince|Lady)\.?[ \t]+$/u;
+  function guessNames(t, o) {
+    const first = window.ROSE_FIRST_NAMES;
+    if (!first || !first.size) return [];
+    const notNames = new Set((o.notNames || []).map(function (s) { return String(s).replace(/\s+/g, ' ').trim().toLowerCase(); }));
+    const low = function (w) { return w.toLowerCase(); };
+    // Where the guessed name ends, or -1 if it isn't one.
+    function guessEnd(m) {
+      if (!first.has(low(m[1].split('-')[0]))) return -1;
+      const words = m[2].trim().split(/[ \t]+/).filter(function (w) { return !/^\p{Lu}\.$/u.test(w); });
+      if (PLACE_WORDS.has(low(words[0])) || PLAIN_WORDS.has(low(words[0]))) return -1;
+      // The capitalized words after the surname, as in "Jackson Memorial Hospital", can show it's a place.
+      const rest = t.slice(m.index + m[0].length).match(/^(?:[ \t]+\p{Lu}[\p{L}'’-]*){1,2}/u);
+      const later = words.slice(1).concat(rest ? rest[0].trim().split(/[ \t]+/) : []);
+      if (later.some(function (w) { return PLACE_WORDS.has(low(w)); })) return -1;
+      if (PLACE_BEFORE.test(t.slice(Math.max(0, m.index - 12), m.index))) return -1;
+      let end = m.index + m[0].length;
+      // "Sarah Chen Monday": stop after the surname.
+      if (words.length > 1 && PLAIN_WORDS.has(low(words[1]))) end = m.index + m[0].lastIndexOf(words[1]) - 1;
+      while (end > m.index && /[ \t]/.test(t[end - 1])) end--;
+      return notNames.has(t.slice(m.index, end).replace(/\s+/g, ' ').toLowerCase()) ? -1 : end;
+    }
+    const out = [];
+    GUESS_RE.lastIndex = 0;
+    let m;
+    while ((m = GUESS_RE.exec(t))) {
+      const end = guessEnd(m);
+      if (end > 0) { out.push({ start: m.index, end: end, text: t.slice(m.index, end) }); GUESS_RE.lastIndex = end; }
+      // Not a name: look again from the next word ("Thanks Sarah Chen").
+      else GUESS_RE.lastIndex = m.index + m[1].length;
+    }
+    return out;
+  }
+
   const OUT = [
     { kind: 'NAME', priority: 3, detect: function (t, o) { return listMatches(o.terms, t); } },
-    { kind: 'NAME', rule: 'names', priority: 1,
-      detect: function (t) { return findAll(/\b(?:Mr|Mrs|Ms|Miss|Dr|Judge|Justice)\.?\s+[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?/g, t); } },
+    { kind: 'NAME', rule: 'names', priority: 1, detect: function (t) { return findAll(TITLE_NAME_RE, t); } },
+    // Lowest priority: anything else found in the same words wins.
+    { kind: 'NAME', rule: 'names', action: 'warn', ask: 'name', priority: 0, detect: guessNames },
     // US Social Security numbers (123-45-6789).
     { kind: 'ID_NUMBER', rule: 'ids', priority: 2, detect: function (t) { return findAll(/\b\d{3}-\d{2}-\d{4}\b/g, t); } },
     // Any nine digits written right after "SIN", "SSN" or "social insurance/security number".
@@ -155,7 +215,7 @@ window.ROSE_ENGINE = (function () {
       detect: function (t) { return findAll(/(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g, t); } },
     { kind: 'EMAIL', rule: 'addresses', priority: 2,
       detect: function (t) { return findAll(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, t); } },
-    { kind: 'AMOUNT', rule: 'payments', action: 'warn', priority: 2,
+    { kind: 'AMOUNT', rule: 'payments', action: 'warn', ask: 'amount', priority: 2,
       detect: function (t) { return findAll(/\$\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:million|billion|thousand)\b|[MmKk]\b)?/g, t); } },
   ];
 
@@ -220,22 +280,30 @@ window.ROSE_ENGINE = (function () {
     return { text: out, count: count, unknown: Array.from(unknown) };
   };
 
-  // options: { rules: [rule ids switched on], terms: [the visitor's own list], vault, amountChoice: 'hide' | 'send' }
+  // options: { rules: [rule ids switched on], terms: [the visitor's own list], vault,
+  //            notNames: [guessed names the visitor said aren't names],
+  //            amountChoice, nameChoice: 'hide' | 'send' (what to do with payment amounts and guessed names) }
+  // Without a choice, it returns { status: 'needs-choice', warned } and each warned finding has ask: 'amount' | 'name'.
   function protect(text, options) {
     const on = function (id) { return options.rules.indexOf(id) !== -1; };
     let findings = [];
     OUT.forEach(function (s) {
       if (s.rule && !on(s.rule)) return;
       s.detect(text, options).forEach(function (f) {
-        findings.push(Object.assign(f, { kind: s.kind, priority: s.priority, action: s.action || 'hide' }));
+        findings.push(Object.assign(f, { kind: s.kind, priority: s.priority, action: s.action || 'hide', ask: s.ask }));
       });
     });
     findings = resolveOverlaps(findings);
+    // A guessed name that was hidden before is hidden again without asking, with the same placeholder.
+    findings.forEach(function (f) {
+      if (f.ask === 'name' && options.vault.byKey.has(options.vault.key(f.kind, f.text))) f.action = 'hide';
+    });
+    const choiceFor = function (f) { return f.ask === 'name' ? options.nameChoice : options.amountChoice; };
 
     const warned = findings.filter(function (f) { return f.action === 'warn'; });
-    if (warned.length && !options.amountChoice) return { status: 'needs-choice', warned: warned };
+    if (warned.some(function (f) { return !choiceFor(f); })) return { status: 'needs-choice', warned: warned };
 
-    const toHide = findings.filter(function (f) { return f.action === 'hide' || options.amountChoice === 'hide'; });
+    const toHide = findings.filter(function (f) { return f.action === 'hide' || choiceFor(f) === 'hide'; });
     const placeholders = toHide.map(function (f) { return options.vault.placeholderFor(f.kind, f.text); });
     let safe = text;
     for (let i = toHide.length - 1; i >= 0; i--) {
@@ -245,7 +313,7 @@ window.ROSE_ENGINE = (function () {
       status: 'ok',
       safeText: safe,
       hidden: toHide.map(function (f, i) { return { kind: f.kind, value: f.text, placeholder: placeholders[i] }; }),
-      sentAsWritten: options.amountChoice === 'send' ? warned.map(function (f) { return { kind: f.kind, value: f.text }; }) : [],
+      sentAsWritten: warned.filter(function (f) { return choiceFor(f) === 'send'; }).map(function (f) { return { kind: f.kind, value: f.text }; }),
     };
   }
 

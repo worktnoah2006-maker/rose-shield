@@ -30,7 +30,7 @@ To update to a newer version, replace the folder with the new download and click
 
 ## What it can't do yet
 
-- **Hiding works by spotting patterns.** It catches ID numbers (Canadian Social Insurance Numbers and US Social Security numbers), account and card numbers, case and file numbers, street addresses, Canadian postal codes, phone numbers, email addresses and payment amounts. It catches names only when they're on your list or follow a title such as Mr. or Dr. It can't spot health information on its own, so add the terms you use to your list.
+- **Hiding works by spotting patterns.** It catches ID numbers (Canadian Social Insurance Numbers and US Social Security numbers), account and card numbers, case and file numbers, street addresses, Canadian postal codes, phone numbers, email addresses and payment amounts. It hides names on your list and names after a title such as Mr. or Dr. From version 0.1.7 it also asks about other names it spots: a common first name followed by a capitalized word, such as "Sarah Chen". Answer "Not a name" and it won't ask about those words again (you can clear that list in Settings). Its list of first names is short and written by hand, so it misses many names: add your clients' names to your list. It can't spot health information on its own, so add the terms you use to your list.
 - **Files and images you upload aren't checked.** Only the text you type or paste into the message box is.
 - **Flags come from pattern checks.** They will miss things, and some will be about things that are fine.
 - **Your details are put back only on your screen.** The AI site's own copy button and its chat history keep the placeholders.

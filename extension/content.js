@@ -4,7 +4,8 @@
  * Going out: when you press Enter or click Send, R.O.S.E. Shield checks your message
  * against your rules. If it finds details to hide, it stops that send, swaps the details
  * for placeholders such as [NAME_1] in the message box, and shows what it hid. Press Enter
- * or Send again to send the safe version. Payment amounts get a choice first.
+ * or Send again to send the safe version. Payment amounts and guessed names (a common first
+ * name followed by a capitalized word, such as "Sarah Chen") get a choice first.
  *
  * Coming back: once a reply has finished, it puts your details back in place of the
  * placeholders (on your screen only), highlights the parts worth checking, and adds a
@@ -122,11 +123,47 @@
       return false;
     }
     if (approved !== null && norm(text) === approved) { hideNotice(); return true; }
-    const r = E.protect(text, { rules: settings.rules, terms: settings.terms, vault: vault });
-    if (r.status === 'needs-choice') { askAboutAmounts(box, r.warned); return false; }
+    const r = protectWith(text, {});
+    if (r.status === 'needs-choice') { askNext(box, r.warned, {}); return false; }
     if (!r.hidden.length) { approved = null; hideNotice(); return true; }
     applySafe(box, r);
     return false;
+  }
+
+  // choices: { name, amount } = 'hide' | 'send', once the visitor has chosen.
+  function protectWith(text, choices) {
+    return E.protect(text, { rules: settings.rules, terms: settings.terms, notNames: settings.notNames, vault: vault,
+      nameChoice: choices.name, amountChoice: choices.amount });
+  }
+  // After a choice: ask the next question, or make the message safe.
+  function decide(box, choices) {
+    const r = protectWith(readText(box), choices);
+    if (r.status === 'needs-choice') { askNext(box, r.warned, choices); return; }
+    if (r.hidden.length) { applySafe(box, r); return; }
+    approved = norm(readText(box));
+    showBar({
+      title: 'Nothing was hidden.',
+      text: (r.sentAsWritten.length ? 'These will be sent as written: ' + r.sentAsWritten.map(function (s) { return s.value; }).join(', ') + '. ' : '') +
+        'Press Enter or Send again to send your message.',
+    });
+    box.focus();
+  }
+  // Guessed names first, then payment amounts.
+  function askNext(box, warned, choices) {
+    const names = warned.filter(function (w) { return w.ask === 'name'; });
+    if (names.length && !choices.name) askAboutNames(box, names, choices);
+    else askAboutAmounts(box, warned.filter(function (w) { return w.ask === 'amount'; }), choices);
+  }
+  function unique(list) {
+    return list.map(function (w) { return w.text; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
+  // "Not a name" is remembered on this computer, so Shield won't ask about it again.
+  function rememberNotNames(values) {
+    const set = settings.notNames.slice();
+    const has = function (v) { return set.some(function (x) { return x.toLowerCase() === v.toLowerCase(); }); };
+    values.forEach(function (v) { if (!has(norm(v))) set.push(norm(v)); });
+    settings = Object.assign({}, settings, { notNames: set });
+    STORE.set({ settings: settings });
   }
 
   // Added once to a message that has placeholders, so the AI keeps them as written
@@ -153,18 +190,34 @@
     });
   }
 
-  function askAboutAmounts(box, warned) {
-    const values = warned.map(function (w) { return w.text; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  function askAboutAmounts(box, warned, choices) {
     showBar({
       title: 'This message has payment amounts.',
-      text: 'Your rules say to ask first: ' + values.join(', ') + '.',
+      text: 'Your rules say to ask first: ' + unique(warned).join(', ') + '.',
       buttons: [['Hide them', 'hide'], ['Send them as written', 'send']],
+      onChoice: function (choice) { decide(box, Object.assign({}, choices, { amount: choice })); },
+    });
+  }
+
+  // Names that aren't on the visitor's list, guessed from common first names.
+  function askAboutNames(box, warned, choices) {
+    let values = unique(warned);
+    const one = values.length === 1;
+    showBar({
+      title: one ? 'This may be a name.' : 'These may be names.',
+      text: (one ? 'It isn’t on your list. Hide it' : 'They aren’t on your list. Hide them') + ' before sending?',
+      names: values,
+      perName: !one,
+      onNotName: function (value) {
+        rememberNotNames([value]);
+        values = values.filter(function (v) { return v !== value; });
+        if (!values.length) decide(box, choices);
+        return values.length;
+      },
+      buttons: [[one ? 'Hide it' : 'Hide them', 'hide'], [one ? 'It’s not a name' : 'None are names', 'send']],
       onChoice: function (choice) {
-        const r = E.protect(readText(box), { rules: settings.rules, terms: settings.terms, vault: vault, amountChoice: choice });
-        if (r.hidden.length) { applySafe(box, r); return; }
-        approved = norm(readText(box));
-        showBar({ title: 'The payment amounts will be sent as written.', text: 'Press Enter or Send again to send your message.' });
-        box.focus();
+        if (choice === 'send') rememberNotNames(values);
+        decide(box, Object.assign({}, choices, { name: 'hide' }));
       },
     });
   }
@@ -493,13 +546,33 @@
   let barHost = null;
   let barKind = null;   // 'warning' while the "Not protecting this page" notice shows
   let barOnClose = null;
+  // Just above the message box, so it never covers where you type, even in a short window.
+  // It scrolls inside itself when there isn't room. With no message box, it sits top right.
+  function placeBar() {
+    if (!barHost || !barHost.isConnected) return;
+    const box = findComposer() || (lastBox && lastBox.isConnected ? lastBox : null);
+    const r = box && box.getClientRects().length ? box.getBoundingClientRect() : null;
+    const s = barHost.style;
+    if (!r || r.top < 120) {
+      s.left = ''; s.right = '24px'; s.top = '72px'; s.bottom = ''; s.width = '360px';
+      s.maxHeight = 'calc(100vh - 96px)';
+      return;
+    }
+    const width = Math.min(420, Math.max(300, r.width), window.innerWidth - 32);
+    const left = Math.max(16, Math.min(r.left, window.innerWidth - width - 16));
+    s.right = ''; s.top = ''; s.left = left + 'px'; s.width = width + 'px';
+    s.bottom = (window.innerHeight - r.top + 12) + 'px';
+    s.maxHeight = Math.max(100, r.top - 20) + 'px';
+  }
+  window.addEventListener('resize', placeBar);
+  setInterval(placeBar, 1000); // the message box grows as you type
+
   function showBar(o) {
     barKind = o.kind || null;
     barOnClose = o.onClose || null;
     if (!barHost || !barHost.isConnected) {
       barHost = document.createElement('rose-shield-bar');
-      // Top right, below the site's header, so it never covers the message box being checked.
-      barHost.style.cssText = 'position:fixed;right:24px;top:72px;width:360px;max-width:calc(100vw - 48px);z-index:2147483647;';
+      barHost.style.cssText = 'position:fixed;display:block;overflow:auto;max-width:calc(100vw - 32px);z-index:2147483647;border-radius:8px;';
       (document.body || document.documentElement).appendChild(barHost);
     }
     const root = shadowFor(barHost);
@@ -520,6 +593,26 @@
       });
       card.appendChild(table);
     }
+    if (o.names && o.names.length) {
+      const table = make('table');
+      o.names.forEach(function (value) {
+        const tr = make('tr');
+        tr.appendChild(make('td', null, value));
+        // With several names, each can be marked "Not a name" on its own.
+        if (o.perName) {
+          const b = make('button', 'choice quiet', 'Not a name');
+          b.type = 'button';
+          b.setAttribute('aria-label', value + ' is not a name');
+          b.addEventListener('click', function () { tr.remove(); o.onNotName(value); });
+          const cell = make('td');
+          cell.appendChild(b);
+          tr.appendChild(cell);
+        }
+        table.appendChild(tr);
+      });
+      card.appendChild(table);
+      card.appendChild(make('p', 'muted', '“Not a name” is remembered on this computer. You can clear the list in Settings.'));
+    }
     if (o.sent && o.sent.length) card.appendChild(make('p', 'muted', 'Sent as written: ' + o.sent.join(', ') + '.'));
     if (o.buttons) {
       const row = make('div', 'row');
@@ -537,6 +630,7 @@
     close.addEventListener('click', function () { const fn = barOnClose; hideBar(); if (fn) fn(); });
     card.appendChild(close);
     root.appendChild(card);
+    placeBar();
   }
   // Hide a "Hid N details" notice, but leave the "Not protecting" warning up.
   // While the page isn't protected, the warning comes back once the notice goes.

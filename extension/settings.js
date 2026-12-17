@@ -7,7 +7,7 @@
 
   // Honest wording where the rule can't do everything its name suggests.
   const HONEST = {
-    names: 'Hide names that follow a title, such as Mr. or Dr. Add client names to your list below.',
+    names: 'Hide names that follow a title, such as Mr. or Dr., and ask about other names it spots, such as "Sarah Chen". It will miss some, so add client names to your list below.',
     health: 'Hide health information. It can’t be spotted automatically yet, so add the terms you use to your list below.',
   };
 
@@ -71,16 +71,33 @@
     box.appendChild(table);
   }
 
+  function renderNotNames() {
+    const list = settings.notNames;
+    $('notnames-list').textContent = list.length ? list.join(', ') : 'The list is empty.';
+    $('clear-notnames').disabled = list.length === 0;
+  }
+
   STORE.get(['settings', 'vault', 'feedback']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
     renderRules();
     $('terms').value = settings.terms.join('\n');
+    renderNotNames();
     renderSaved(d.vault);
     renderFeedback(d.feedback);
   });
   STORE.onChange(function (c) {
+    // "Not a name" answers arrive from the chat page while this page is open.
+    if ('settings' in c) { settings.notNames = STORE.settingsFrom(c.settings).notNames; renderNotNames(); }
     if ('vault' in c) renderSaved(c.vault);
     if ('feedback' in c) renderFeedback(c.feedback);
+  });
+
+  $('clear-notnames').addEventListener('click', function () {
+    settings.notNames = [];
+    STORE.set({ settings: settings }).then(function () {
+      renderNotNames();
+      $('notnames-done').textContent = 'List cleared.';
+    });
   });
 
   $('save-terms').addEventListener('click', function () {

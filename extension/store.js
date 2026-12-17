@@ -1,7 +1,8 @@
 /*
  * Saved settings for the extension, kept on this device only (chrome.storage.local).
  *
- *   settings  { rules: [rule ids switched on], terms: [names and terms to always hide], paused: bool }
+ *   settings  { rules: [rule ids switched on], terms: [names and terms to always hide], paused: bool,
+ *               notNames: [guessed names the visitor said aren't names, as written; matched ignoring case] }
  *   vault     the hidden details and their placeholders, so answers can be restored later
  *   feedback  counts per flag type, e.g. { citation: { useful: 2, notuseful: 0, dismissed: 1 } }
  *
@@ -49,7 +50,7 @@ window.ROSE_STORE = (function () {
   }
 
   // Every rule starts on, as on the website when there is no setup.
-  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false }; }
+  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [] }; }
   function settingsFrom(saved) {
     const d = defaultSettings();
     if (!saved) return d;
@@ -57,6 +58,7 @@ window.ROSE_STORE = (function () {
       rules: Array.isArray(saved.rules) ? saved.rules : d.rules,
       terms: Array.isArray(saved.terms) ? saved.terms : [],
       paused: !!saved.paused,
+      notNames: Array.isArray(saved.notNames) ? saved.notNames : [],
     };
   }
 
