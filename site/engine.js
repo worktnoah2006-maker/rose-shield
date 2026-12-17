@@ -327,10 +327,14 @@ window.ROSE_ENGINE = (function () {
     'B\\.R\\.', 'WL',
   ].join('|');
   const NAME_WORD = "[A-Z][\\w.'&-]*";
+  // Canadian neutral citations: year, court or tribunal code, number ("2025 ONSC 6433", "2016 SCC 27",
+  // "2023 ONLTB 27147", "2020 CanLII 12345"). Provincial codes start with the province ("ON", "BC"…).
+  const NEUTRAL = '(?:19|20)\\d{2}\\s+(?:SCC|FCA|FC|TCC|CMAC|CanLII|HRTO|CHRT|CIRB|(?:ON|BC|AB|SK|MB|QC|NB|NS|PE|NL|YK|NWT|NU)[A-Z]{2,6})\\s+\\d{1,6}\\b(?:\\s*\\([^)]{0,30}\\))?';
+  // "v." or, in Canadian style, "v" ("R v Jordan").
   const CITATION_RE = new RegExp(
-    '(?:' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*\\s+v\\.\\s+' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*,\\s*)?' +
-      '\\b\\d{1,4}\\s+(?:' + REPORTERS + ')\\s+\\d{1,7}(?:,\\s*\\d{1,5})?(?:\\s*\\([^)]{0,40}?\\d{4}\\))?', 'g');
-  const CASE_NAME_RE = /\b[A-Z][A-Za-z.'&-]+(?:\s+[A-Z][A-Za-z.'&-]+)*\s+v\.\s+[A-Z][A-Za-z.'&-]+(?:\s+(?:[A-Z][A-Za-z.'&-]+|&))*/g;
+    '(?:' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*\\s+v\\.?\\s+' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*,\\s*)?' +
+      '(?:\\b\\d{1,4}\\s+(?:' + REPORTERS + ')\\s+\\d{1,7}(?:,\\s*\\d{1,5})?(?:\\s*\\([^)]{0,40}?\\d{4}\\))?|\\b' + NEUTRAL + ')', 'g');
+  const CASE_NAME_RE = /\b[A-Z][A-Za-z.'&-]*(?:\s+[A-Z][A-Za-z.'&-]+)*\s+v\.?\s+[A-Z][A-Za-z.'&-]+(?:\s+(?:[A-Z][A-Za-z.'&-]+|&))*/g;
   const LEADING_WORDS = /^(?:In|As|See|Under|Per|The|And|But|Also|Cf\.|Following|Like)\s+/;
   const NO_SOURCE_RE = /\b(?:studies (?:show|suggest|have shown|found|indicate)|research (?:shows|suggests|has shown|indicates|proves)|experts (?:say|agree|believe)|it is (?:widely|well|generally|commonly) (?:known|accepted|established|understood)|according to (?:many|most|some|several) |scientists (?:say|agree)|data shows|statistics show|courts have (?:consistently |always |repeatedly |generally |uniformly )?(?:held|ruled|found))/gi;
   const CERTAIN_RE = /\b(?:always|never|guaranteed?|definitely|certainly|undoubtedly|without (?:a|any) doubt|without exception|clearly (?:supports|establishes|shows|proves|holds)|beyond (?:any|all) doubt|in all cases|no court would|cannot lose|can't lose)\b|\b100\s?%/gi;
@@ -362,7 +366,8 @@ window.ROSE_ENGINE = (function () {
     citation: function (t) {
       const year = new Date().getFullYear();
       return findAll(CITATION_RE, t, function (m) {
-        const y = +((m[0].match(/\((?:[^)]*?)(\d{4})\)\s*$/) || [])[1] || 0);
+        // The year: in brackets at the end (US style) or at the start of a neutral citation (Canadian style).
+        const y = +((m[0].match(/\((?:[^)]*?)(\d{4})\)\s*$/) || m[0].match(/\b((?:19|20)\d{2})\s+[A-Za-z]{2,6}\s+\d/) || [])[1] || 0);
         const lead = (m[0].match(LEADING_WORDS) || [''])[0]; // "See Mendez v. Clarke…" -> "Mendez v. Clarke…"
         return { start: m.index + lead.length, end: m.index + m[0].length,
           reason: 'it hasn’t been confirmed that this case exists or says what the AI claims' + (y > year ? ', and its year is in the future.' : '.') };
