@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!--
+  TEST ONLY (not in the download zip): runs the second opinion on the 20 made-up answers in
+  ai-test-set.js and scores it against their answer key.
+
+  Serve the extension folder:  python -m http.server 8774 --bind 127.0.0.1 --directory extension
+  Open:  http://127.0.0.1:8774/test/ai-test.html          (the browser's real built-in AI)
+         http://127.0.0.1:8774/test/ai-test.html?fake=1   (a made-up AI, to check this page works)
+
+  How it's scored (decided 2026-12-18, docs/second-opinion-plan.md):
+    - "Missed by Shield": answer-key parts that Shield's own patterns don't already flag with a fitting type.
+    - Found: of those, the parts the second opinion flags with a fitting type (overlapping the part).
+    - Off the key: second-opinion flags that touch no answer-key part at all. They may still be fair,
+      but they count against it. Flags on the 3 "nothing to flag" answers are all off the key.
+    - It passes when it finds at least 40% of what Shield missed AND at most 25% of its flags are off the key.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>R.O.S.E. Shield second opinion: test set</title>
+  <link rel="stylesheet" href="../ui.css">
+  <style>
+    .page { max-width: 64rem; }
+    table { width: 100%; font-size: 14px; }
+    td, th { vertical-align: top; }
+    .hit { color: #2e7d4f; font-weight: 600; }
+    .off { color: #b3261e; font-weight: 600; }
+    .dup { color: #5c5757; }
+    .big { font-size: 1.2rem; }
+    pre { white-space: pre-wrap; background: var(--surface); padding: 0.75rem; border-radius: 0.5rem; font-size: 12px; max-height: 20rem; overflow: auto; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="brand">R.O.S.E. Shield · test only</p>
+    <h1>Second opinion: test set</h1>
+    <p class="muted">20 made-up AI answers with an answer key. Everything runs on this computer with the AI built into this browser. Nothing is sent anywhere.</p>
+    <div id="ai-status" class="status-box"></div>
+    <p class="row"><button type="button" class="button" id="run">Run the test</button> <span id="progress" class="muted" role="status"></span></p>
+    <div id="summary"></div>
+    <div id="detail"></div>
+    <h2>Results as data</h2>
+    <pre id="json">Not run yet.</pre>
+  </main>
+
+  <script src="../lib/first-names.js"></script>
+  <script src="../lib/flags.js"></script>
+  <script src="../lib/rose-setup.js"></script>
+  <script src="../lib/engine.js"></script>
+  <script src="../ai-check.js"></script>
+  <script src="../ai-status.js"></script>
+  <script src="ai-test-set.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const FAKE = /[?&]fake=1/.test(location.search);
+    const ready = FAKE ? new Promise(function (resolve) {
+      const s = document.createElement('script'); s.src = 'fake-ai.js'; s.onload = resolve; document.head.appendChild(s);
+    }) : Promise.resolve();
+    const AI = window.ROSE_AI;
+    const E = window.ROSE_ENGINE;
+    const F = window.ROSE_FLAGS;
+    const SET = window.ROSE_TEST_SET;
+    const $ = function (id) { return document.getElementById(id); };
+    function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+    let status = null;
+    ready.then(function () { status = window.ROSE_AI_STATUS.mount($('ai-status')); });
+
+    function span(a, at) { const s = a.text.indexOf(at); return s < 0 ? null : { start: s, end: s + at.length }; }
+    function overlaps(x, y) { return x.start < y.end && y.start < x.end; }
+
+    function score(a, r) {
+      const pattern = E.check(a.text, { vault: new E.Vault(), userMessage: a.question || '', flagOn: function () { return true; } }).flags;
+      const items = a.expect.map(function (x) {
+        const sp = span(a, x.at);
+        const byShield = pattern.some(function (p) { return p.start >= 0 && overlaps(p, sp) && p.parts.some(function (q) { return x.types.indexOf(q.id) !== -1; }); });
+        const byAI = r.flags.some(function (f) { return overlaps(f, sp) && x.types.indexOf(f.type) !== -1; });
+        return { at: x.at, types: x.types, byShield: byShield, byAI: byAI };
+      });
+      const flags = r.flags.map(function (f) {
+        const onKey = a.expect.some(function (x) { return overlaps(f, span(a, x.at)); });
+        return { type: f.type, quote: f.text, reason: f.reason, onKey: onKey };
+      });
+      return { id: a.id, title: a.title, items: items, flags: flags, dropped: r.dropped, droppedWhy: r.droppedWhy, ms: r.ms, error: r.error || null };
+    }
+
+    function render(results, done) {
+      const missed = [], found = [];
+      let flags = 0, off = 0, cleanFlags = 0, ms = 0, errors = 0;
+      results.forEach(function (r) {
+        r.items.forEach(function (i) { if (!i.byShield) { missed.push(i); if (i.byAI) found.push(i); } });
+        flags += r.flags.length;
+        off += r.flags.filter(function (f) { return !f.onKey; }).length;
+        if (!SET.find(function (a) { return a.id === r.id; }).expect.length) cleanFlags += r.flags.length;
+        ms += r.ms || 0;
+        if (r.error) errors++;
+      });
+      const foundPct = missed.length ? found.length / missed.length : 0;
+      const offPct = flags ? off / flags : 0;
+      const pass = foundPct >= 0.4 && offPct <= 0.25 && errors === 0;
+      const sum = $('summary');
+      sum.textContent = '';
+      sum.appendChild(make('h2', null, done ? (pass ? 'Result: passes' : 'Result: doesn’t pass yet') : 'Running…'));
+      const ul = make('ul');
+      [
+        'Found ' + found.length + ' of the ' + missed.length + ' parts Shield’s own checks missed (' + Math.round(foundPct * 100) + '%; needs at least 40%).',
+        flags + ' second-opinion flags in all; ' + off + ' off the answer key (' + Math.round(offPct * 100) + '%; needs at most 25%).',
+        cleanFlags + ' flags on the 3 answers with nothing to flag.',
+        'Average time per answer: ' + (results.length ? (ms / results.length / 1000).toFixed(1) : '0') + ' seconds.',
+        errors ? errors + ' answers couldn’t be checked (see below).' : 'Every answer was checked.',
+        FAKE ? 'This run used the made-up AI (?fake=1), not the browser’s AI.' : 'This run used the AI built into this browser.',
+      ].forEach(function (t) { ul.appendChild(make('li', 'big', t)); });
+      sum.appendChild(ul);
+
+      const det = $('detail');
+      det.textContent = '';
+      det.appendChild(make('h2', null, 'Each answer'));
+      const table = make('table');
+      const head = table.insertRow();
+      ['#', 'Answer', 'Answer key', 'Second-opinion flags'].forEach(function (t) { const th = make('th', null, t); head.appendChild(th); });
+      results.forEach(function (r) {
+        const row = table.insertRow();
+        row.insertCell().textContent = r.id;
+        row.insertCell().textContent = r.title + (r.ms ? ' (' + (r.ms / 1000).toFixed(1) + ' s)' : '');
+        const k = row.insertCell();
+        if (!r.items.length) k.textContent = 'Nothing to flag';
+        r.items.forEach(function (i) {
+          const p = make('p', i.byShield ? 'dup' : i.byAI ? 'hit' : '', (i.byShield ? 'Shield already: ' : i.byAI ? 'Found: ' : 'Missed: ') + '“' + i.at + '” (' + i.types.join(' or ') + ')');
+          k.appendChild(p);
+        });
+        const c = row.insertCell();
+        if (r.error) c.appendChild(make('p', 'off', 'Error: ' + r.error));
+        r.flags.forEach(function (f) {
+          c.appendChild(make('p', f.onKey ? '' : 'off', (f.onKey ? '' : 'Off the key: ') + F.TYPES[f.type].label + ': “' + f.quote + '” because ' + f.reason));
+        });
+        if (r.dropped) c.appendChild(make('p', 'dup', r.dropped + ' left out by the rules: ' + r.droppedWhy.join(', ') + '.'));
+      });
+      det.appendChild(table);
+      const data = { when: new Date().toISOString(), fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
+      $('json').textContent = JSON.stringify(data, null, 2);
+      window.__roseTestResults = data;
+      if (done) try { localStorage.setItem('rose-ai-test-results' + (FAKE ? '-fake' : ''), JSON.stringify(data)); } catch (e) { /* ignore */ }
+    }
+
+    function runAll() {
+      const results = [];
+      $('run').disabled = true;
+      function next(i) {
+        if (i >= SET.length) { $('progress').textContent = 'Done.'; $('run').disabled = false; render(results, true); return; }
+        const a = SET[i];
+        $('progress').textContent = 'Checking answer ' + (i + 1) + ' of ' + SET.length + '…';
+        AI.check(a.text, { userMessage: a.question || '', flagOn: F.IDS, mode: 'work' })
+          .catch(function (err) { return { flags: [], dropped: 0, droppedWhy: [], ms: 0, error: String(err && err.message || err) }; })
+          .then(function (r) { results.push(score(a, r)); render(results, false); next(i + 1); });
+      }
+      next(0);
+    }
+
+    $('run').addEventListener('click', function () {
+      ready.then(AI.status).then(function (st) {
+        if (st.state === 'available') { runAll(); return; }
+        if (st.state === 'downloadable' || st.state === 'downloading') {
+          $('progress').textContent = 'Downloading the browser’s AI first. This happens once and can take a while…';
+          AI.download(function (f) { $('progress').textContent = 'Downloading the browser’s AI: ' + Math.round(f * 100) + '%…'; })
+            .then(function () { if (status) status.refresh(); runAll(); })
+            .catch(function (err) { $('progress').textContent = 'The download didn’t finish: ' + (err && err.message || err); });
+          return;
+        }
+        $('progress').textContent = AI.SAYS[st.state].title;
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
