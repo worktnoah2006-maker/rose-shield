@@ -194,8 +194,9 @@ window.ROSE_ENGINE = (function () {
       } },
     { kind: 'ACCOUNT', rule: 'accounts', priority: 2,
       // After "account", "card" and so on: digits, with dashes or single spaces between groups.
+      // "account is 1234…" and "account number was 1234…" count too (missed before 0.2.0).
       detect: function (t) {
-        return findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*(\d(?:[\d-]| (?=\d)){5,24}\d)\b/gi, t, function (m) { return groupSpan(m, 1); });
+        return findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?(?:\s+(?:is|was))?\s*[:#=]?\s*(\d(?:[\d-]| (?=\d)){5,24}\d)\b/gi, t, function (m) { return groupSpan(m, 1); });
       } },
     { kind: 'CASE_NUMBER', rule: 'cases', priority: 2,
       detect: function (t) {
