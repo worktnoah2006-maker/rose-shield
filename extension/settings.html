@@ -16,6 +16,23 @@
     <p class="muted">Everything on this page is saved on this computer only. Nothing is sent to us.</p>
     <p class="muted"><span class="rose-version"></span> · <a href="https://worktnoah2006-maker.github.io/rose-shield/use.html#whats-new" target="_blank" rel="noopener">Check for updates</a>. To update, download the new zip, replace your <code>rose-shield</code> folder with it, then click the reload arrow on R.O.S.E. Shield's card at <code>chrome://extensions</code> (or <code>edge://extensions</code>).</p>
 
+    <section aria-labelledby="mode-h">
+      <h2 id="mode-h">What you use AI for</h2>
+      <p class="muted">This sets which flags are on. You can still switch any flag on or off below.</p>
+      <div class="rule-list" role="radiogroup" aria-labelledby="mode-h">
+        <label class="rule"><input type="radio" name="mode" value="everyday"> <span><strong>Everyday</strong>: questions about life, money, health, shopping or news. The legal flags (legal citations and court cases) are off.</span></label>
+        <label class="rule"><input type="radio" name="mode" value="work"> <span><strong>For my work</strong>: client work at a firm, such as law, accounting or advice. Every flag is on.</span></label>
+      </div>
+      <p id="mode-done" class="muted" role="status"></p>
+    </section>
+
+    <section aria-labelledby="ai-h">
+      <h2 id="ai-h">Second opinion</h2>
+      <p class="muted">“Check deeper” under an answer, or right-click any text and choose “Check with R.O.S.E.”. The AI built into your browser reads it on this computer and flags what Shield’s own checks missed. Nothing is sent anywhere.</p>
+      <div id="ai-status" class="status-box"></div>
+      <label class="rule"><input type="checkbox" id="always-check"> <span><strong>Always check.</strong> While the R.O.S.E. side panel is open, check every new answer on ChatGPT and Claude without a click. It makes your computer work harder, so it starts off.</span></label>
+    </section>
+
     <section aria-labelledby="import-h">
       <h2 id="import-h">Import rules from the website</h2>
       <label class="field-label" for="import-code">Paste the rules code from the "Your starting setup" page of the R.O.S.E. website. It switches on the rules you chose there and switches off the rest.</label>
@@ -61,6 +78,8 @@
       <h2 id="fb-h">Your feedback on flags</h2>
       <p class="muted">Counts from your Useful, Not useful and Dismiss clicks. They stay on this computer.</p>
       <div id="feedback"></div>
+      <h3>Second opinion flags</h3>
+      <div id="ai-feedback"></div>
     </section>
   </main>
 
@@ -68,6 +87,8 @@
   <script src="lib/rose-setup.js"></script>
   <script src="lib/engine.js"></script>
   <script src="store.js"></script>
+  <script src="ai-check.js"></script>
+  <script src="ai-status.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

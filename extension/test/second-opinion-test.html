@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!--
+  TEST ONLY (not in the download zip): try the second opinion without installing anything.
+  Left: the local copy of a chat page (harness.html), with Shield loaded. Right: the side panel.
+  They talk through a BroadcastChannel instead of the browser's extension messages.
+  Serve the extension folder: python -m http.server 8774 --bind 127.0.0.1 --directory extension
+  then open http://127.0.0.1:8774/test/second-opinion-test.html
+  By default the side panel uses a made-up AI (?fake=1). Add ?real=1 to this page's address to
+  use the browser's real built-in AI instead.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>R.O.S.E. Shield second opinion: test page</title>
+  <style>
+    html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
+    .wrap { display: grid; grid-template-columns: 1fr 380px; height: 100%; }
+    iframe { width: 100%; height: 100%; border: 0; }
+    .panel { border-left: 1px solid #e2dede; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <iframe src="harness.html" title="Test chat page"></iframe>
+    <iframe class="panel" id="panel" title="R.O.S.E. side panel"></iframe>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const extra = q.get('fakestate') ? '&fakestate=' + encodeURIComponent(q.get('fakestate')) : '';
+    document.getElementById('panel').src = '../sidepanel.html' + (q.get('real') ? '' : '?fake=1' + extra);
+  </script>
+</body>
+</html>

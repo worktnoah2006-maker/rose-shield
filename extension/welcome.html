@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  R.O.S.E. Shield: the welcome page. Opens once, when R.O.S.E. Shield is installed or updated to 0.2.
+  The "Everyday / For my work" choice, and getting the second opinion ready. Saved on this computer only.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Welcome to R.O.S.E. Shield</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <main class="page">
+    <p class="brand">R.O.S.E. Shield</p>
+    <h1 id="title">Welcome to R.O.S.E. Shield</h1>
+    <p id="intro">On ChatGPT and Claude, R.O.S.E. Shield hides private details before your message is sent, puts them back in the answer on your screen, and flags the parts worth checking. Two quick steps to set it up.</p>
+
+    <section aria-labelledby="mode-h">
+      <h2 id="mode-h">1. What do you use AI for?</h2>
+      <div class="choice-cards" role="radiogroup" aria-labelledby="mode-h">
+        <label class="choice-card">
+          <input type="radio" name="mode" value="everyday"><strong>Everyday</strong>
+          <p class="muted">Questions about life, money, health, shopping or news. Flags use plain words, and the legal flags are off.</p>
+        </label>
+        <label class="choice-card">
+          <input type="radio" name="mode" value="work"><strong>For my work</strong>
+          <p class="muted">Client work at a firm, such as law, accounting or advice. Every flag is on, including legal citations and court cases.</p>
+        </label>
+      </div>
+      <p id="mode-done" class="muted" role="status">You can change this any time in Settings.</p>
+    </section>
+
+    <section aria-labelledby="ai-h">
+      <h2 id="ai-h">2. Get the second opinion ready</h2>
+      <p>The second opinion uses the AI built into your browser to look for things Shield’s own checks missed. It runs on this computer: nothing is sent anywhere.</p>
+      <div id="ai-status" class="status-box"></div>
+      <p class="muted small">If your computer can’t run it, everything else in R.O.S.E. Shield still works.</p>
+    </section>
+
+    <section aria-labelledby="next-h">
+      <h2 id="next-h">How to use it</h2>
+      <ol class="steps">
+        <li>Pin R.O.S.E. Shield from the puzzle-piece menu, so its button is always visible.</li>
+        <li>Add your clients’ names, and anything else private, in <a href="settings.html">Settings</a>. Shield hides them every time.</li>
+        <li>Chat on ChatGPT or Claude as usual. Under each answer, press <strong>Check deeper</strong> for a second opinion.</li>
+        <li>On any other page, select text, right-click it and choose <strong>Check with R.O.S.E.</strong></li>
+      </ol>
+    </section>
+  </main>
+
+  <script src="lib/flags.js"></script>
+  <script src="lib/rose-setup.js"></script>
+  <script src="lib/engine.js"></script>
+  <script src="store.js"></script>
+  <script src="ai-check.js"></script>
+  <script src="ai-status.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

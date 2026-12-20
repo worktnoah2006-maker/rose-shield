@@ -2,9 +2,13 @@
  * Saved settings for the extension, kept on this device only (chrome.storage.local).
  *
  *   settings  { rules: [rule ids switched on], terms: [names and terms to always hide], paused: bool,
- *               notNames: [guessed names the visitor said aren't names, as written; matched ignoring case] }
+ *               notNames: [guessed names the visitor said aren't names, as written; matched ignoring case],
+ *               mode: 'work' | 'everyday' (chosen at setup; Everyday switches the legal flags off),
+ *               alwaysCheck: bool (second opinion on every finished answer while the side panel is open; starts off),
+ *               setupDone: bool (the welcome page's choice was made) }
  *   vault     the hidden details and their placeholders, so answers can be restored later
- *   feedback  counts per flag type, e.g. { citation: { useful: 2, notuseful: 0, dismissed: 1 } }
+ *   feedback    counts per flag type, e.g. { citation: { useful: 2, notuseful: 0, dismissed: 1 } }
+ *   aiFeedback  the same counts for flags from the AI second opinion
  *
  * Outside the extension (the test page), it falls back to this page's localStorage.
  */
@@ -50,7 +54,7 @@ window.ROSE_STORE = (function () {
   }
 
   // Every rule starts on, as on the website when there is no setup.
-  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [] }; }
+  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [], mode: 'work', alwaysCheck: false, setupDone: false }; }
   function settingsFrom(saved) {
     const d = defaultSettings();
     if (!saved) return d;
@@ -59,7 +63,19 @@ window.ROSE_STORE = (function () {
       terms: Array.isArray(saved.terms) ? saved.terms : [],
       paused: !!saved.paused,
       notNames: Array.isArray(saved.notNames) ? saved.notNames : [],
+      mode: saved.mode === 'everyday' ? 'everyday' : 'work',
+      alwaysCheck: !!saved.alwaysCheck,
+      setupDone: !!saved.setupDone,
     };
+  }
+
+  // The legal flags, switched off for "Everyday" and on for "For my work".
+  const LEGAL_FLAGS = ['citation', 'casename'];
+  function withMode(s, mode) {
+    const rules = s.rules.filter(function (id) { return LEGAL_FLAGS.indexOf(id) === -1; });
+    if (mode === 'work') LEGAL_FLAGS.forEach(function (id) { rules.push(id); });
+    const order = window.ROSE.RULES.map(function (r) { return r.id; });
+    return Object.assign({}, s, { mode: mode, rules: order.filter(function (id) { return rules.indexOf(id) !== -1; }) });
   }
 
   // One name or term per line (commas also split).
@@ -86,5 +102,5 @@ window.ROSE_STORE = (function () {
   }
   const UPDATES_URL = 'https://worktnoah2006-maker.github.io/rose-shield/use.html#whats-new';
 
-  return { version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
+  return { withMode: withMode, LEGAL_FLAGS: LEGAL_FLAGS, version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
 })();

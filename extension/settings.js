@@ -56,8 +56,8 @@
     $('forget').disabled = n === 0;
   }
 
-  function renderFeedback(counts) {
-    const box = $('feedback');
+  function renderFeedback(counts, id) {
+    const box = $(id || 'feedback');
     box.textContent = '';
     const ids = F.IDS.filter(function (id) { return counts && counts[id]; });
     if (!ids.length) { box.appendChild(Object.assign(document.createElement('p'), { textContent: 'No feedback yet.' })); return; }
@@ -78,8 +78,30 @@
   }
 
   STORE.showVersion();
-  STORE.get(['settings', 'vault', 'feedback']).then(function (d) {
+  function renderMode() {
+    document.querySelectorAll('input[name="mode"]').forEach(function (r) { r.checked = r.value === settings.mode; });
+    $('always-check').checked = settings.alwaysCheck;
+  }
+  document.querySelectorAll('input[name="mode"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (!r.checked) return;
+      settings = Object.assign(STORE.withMode(settings, r.value), { setupDone: true });
+      STORE.set({ settings: settings }).then(function () {
+        renderRules();
+        $('mode-done').textContent = r.value === 'everyday' ? 'Saved: Everyday. The legal flags are off.' : 'Saved: For my work. The legal flags are on.';
+      });
+    });
+  });
+  $('always-check').addEventListener('change', function () {
+    settings.alwaysCheck = $('always-check').checked;
+    STORE.set({ settings: settings });
+  });
+  window.ROSE_AI_STATUS.mount($('ai-status'));
+
+  STORE.get(['settings', 'vault', 'feedback', 'aiFeedback']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
+    renderMode();
+    renderFeedback(d.aiFeedback, 'ai-feedback');
     renderRules();
     $('terms').value = settings.terms.join('\n');
     renderNotNames();
@@ -91,6 +113,7 @@
     if ('settings' in c) { settings.notNames = STORE.settingsFrom(c.settings).notNames; renderNotNames(); }
     if ('vault' in c) renderSaved(c.vault);
     if ('feedback' in c) renderFeedback(c.feedback);
+    if ('aiFeedback' in c) renderFeedback(c.aiFeedback, 'ai-feedback');
   });
 
   $('clear-notnames').addEventListener('click', function () {

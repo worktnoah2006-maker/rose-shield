@@ -50,6 +50,14 @@
     STORE.set({ settings: settings });
     render();
   });
+  // The window is looked up now, so the click can open the panel straight away (the browser only
+  // allows it during the click itself).
+  let windowId = null;
+  if (window.chrome && chrome.windows) chrome.windows.getCurrent().then(function (w) { windowId = w.id; });
+  document.getElementById('open-panel').addEventListener('click', function () {
+    if (!(window.chrome && chrome.sidePanel) || windowId === null) return;
+    chrome.sidePanel.open({ windowId: windowId }).then(function () { window.close(); }).catch(function () {});
+  });
   document.getElementById('open-settings').addEventListener('click', function () {
     if (window.chrome && chrome.runtime && chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
     else window.open('settings.html');
