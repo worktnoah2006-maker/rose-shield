@@ -38,7 +38,7 @@
     <p class="lead">R.O.S.E. Shield is a browser extension. It works inside the AI chat websites you already use. It hides sensitive details before your message is sent, then puts them back in the answer and flags the parts worth checking. It can also ask the AI built into your browser for a second opinion on an answer.</p>
     <p class="privacy-note">It runs on your computer. R.O.S.E. Shield has no server and never sends your messages or details to us. The AI website receives only the version with details hidden. The second opinion runs on your computer too: nothing is sent anywhere for it.</p>
 
-    <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 73 KB)</a> <a class="button button-outline" href="#install-h">See the install steps</a></p>
+    <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 76 KB)</a> <a class="button button-outline" href="#install-h">See the install steps</a></p>
 
     <div class="early-note">
       <strong>Early version.</strong> Hiding works on common patterns, such as ID, account and phone numbers, and on your own list of names and terms. It can't spot health information. It asks about names it spots that aren't on your list, such as "Sarah Chen", but it misses many. It doesn't check files you upload. Flags come from simple pattern checks: they will miss things and sometimes flag things that are fine. The second opinion is new and early too: it uses the small AI built into your browser, so it also misses things. Always read what you send.
@@ -68,6 +68,19 @@
       <p>On any other page, select some text, right-click it and choose <strong>Check with R.O.S.E.</strong> To have every new answer checked without a click, switch on <strong>Always check</strong> in Settings (it works while the side panel is open, and starts off).</p>
     </section>
 
+    <!-- P10.3b How the second opinion did on our test (the published test results) -->
+    <section aria-labelledby="test-h">
+      <h2 id="test-h">How the second opinion did on our test</h2>
+      <p>We tested it on 20 made-up AI answers, with an answer key of 33 parts worth checking. Shield's own checks catch 3 of them, which leaves 30 for the second opinion. It ran on Chrome's built-in AI, on a laptop with 16 GB of memory, in December 2026.</p>
+      <ul>
+        <li><strong>What it found:</strong> between 13 and 20 of the 30 parts Shield's own checks missed (43% to 67%, over three runs).</li>
+        <li><strong>Flags on things the key doesn't mark:</strong> between 8% and 14% of its flags.</li>
+        <li><strong>On 8 more answers we didn't use while improving it:</strong> it found 4 of 8 parts, and 1 of its 9 flags wasn't on the key.</li>
+        <li><strong>Speed:</strong> about 30 seconds per answer, and several minutes when the computer was short of memory.</li>
+      </ul>
+      <p>These are small tests with made-up answers, and we improved it using the 20 answers, so expect it to do less well on real text. The answers and the key are published with the code, in the <code>extension/test</code> folder.</p>
+    </section>
+
     <!-- P10.3a Permissions, in plain words -->
     <section aria-labelledby="perm-h">
       <h2 id="perm-h">What it's allowed to do</h2>
@@ -86,7 +99,7 @@
     <section aria-labelledby="install-h">
       <h2 id="install-h">Install it</h2>
       <p>R.O.S.E. Shield is installed from a download on this page.</p>
-      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 73 KB)</a></p>
+      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 76 KB)</a></p>
       <ol class="install-steps">
         <li>
           <p><strong>Download the zip from this page</strong> and unzip it: right-click it and choose "Extract All". Keep the unzipped <code>rose-shield</code> folder where it is: your browser runs R.O.S.E. Shield from it.</p>

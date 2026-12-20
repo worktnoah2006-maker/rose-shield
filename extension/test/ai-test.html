@@ -49,7 +49,10 @@
   <script src="../lib/engine.js"></script>
   <script src="../ai-check.js"></script>
   <script src="../ai-status.js"></script>
-  <script src="ai-test-set.js"></script>
+  <script>
+    // ?set=holdout runs the held-out set (never used for tuning) instead of the main set.
+    document.write('<script src="' + (/[?&]set=holdout/.test(location.search) ? 'ai-holdout-set.js' : 'ai-test-set.js') + '"><\/script>');
+  </script>
   <script>
   (function () {
     'use strict';
@@ -108,10 +111,11 @@
       [
         'Found ' + found.length + ' of the ' + missed.length + ' parts Shield’s own checks missed (' + Math.round(foundPct * 100) + '%; needs at least 40%).',
         flags + ' second-opinion flags in all; ' + off + ' off the answer key (' + Math.round(offPct * 100) + '%; needs at most 25%).',
-        cleanFlags + ' flags on the 3 answers with nothing to flag.',
+        cleanFlags + ' flags on the answers with nothing to flag.',
         'Average time per answer: ' + (results.length ? (ms / results.length / 1000).toFixed(1) : '0') + ' seconds.',
         errors ? errors + ' answers couldn’t be checked (see below).' : 'Every answer was checked.',
         FAKE ? 'This run used the made-up AI (?fake=1), not the browser’s AI.' : 'This run used the AI built into this browser.',
+        /[?&]set=holdout/.test(location.search) ? 'Set: the held-out set (8 answers never used for tuning).' : 'Set: the main set (20 answers, used for tuning).',
       ].forEach(function (t) { ul.appendChild(make('li', 'big', t)); });
       sum.appendChild(ul);
 
@@ -139,10 +143,10 @@
         if (r.dropped) c.appendChild(make('p', 'dup', r.dropped + ' left out by the rules: ' + r.droppedWhy.join(', ') + '.'));
       });
       det.appendChild(table);
-      const data = { when: new Date().toISOString(), fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
+      const data = { when: new Date().toISOString(), set: /[?&]set=holdout/.test(location.search) ? 'holdout' : 'main', fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
       $('json').textContent = JSON.stringify(data, null, 2);
       window.__roseTestResults = data;
-      if (done) try { localStorage.setItem('rose-ai-test-results' + (FAKE ? '-fake' : ''), JSON.stringify(data)); } catch (e) { /* ignore */ }
+      if (done) try { localStorage.setItem('rose-ai-test-results' + (/[?&]set=holdout/.test(location.search) ? '-holdout' : '') + (FAKE ? '-fake' : ''), JSON.stringify(data)); } catch (e) { /* ignore */ }
     }
 
     function runAll() {

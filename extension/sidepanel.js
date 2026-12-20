@@ -201,7 +201,7 @@
     controller = new AbortController();
     const mine = controller;
     const status = make('p', null);
-    status.append(make('span', 'spinner'), 'Checking with your browser’s AI. This can take up to a minute.');
+    status.append(make('span', 'spinner'), 'Checking with your browser’s AI. This can take a minute or two.');
     const actions = make('div', 'actions');
     actions.appendChild(button('button button-outline', 'Stop', function () { mine.abort(); }));
     show(make('h2', null, 'Second opinion'), fromLine(), status, actions);
@@ -209,7 +209,7 @@
     AI.check(job.text, {
       userMessage: job.userMessage, flagOn: flagOn(), mode: settings.mode, signal: mine.signal,
       onProgress: function (done, total) {
-        if (total > 1 && mine === controller) status.lastChild.textContent = 'Checking with your browser’s AI: part ' + Math.min(done + 1, total) + ' of ' + total + '.';
+        if (total > 1 && mine === controller) status.lastChild.textContent = 'Checking with your browser’s AI: step ' + Math.min(done + 1, total) + ' of ' + total + '.';
       },
     }).then(function (r) {
       if (mine !== controller) return;

@@ -6,6 +6,7 @@
  *   at     words that must be inside (or overlap) the flagged part
  *   types  the flag types that fit it (some parts fit more than one, such as a figure from a vague source)
  * Three answers have nothing worth flagging, to count flags on things that are fine.
+ * 33 answer-key parts in all; Shield's own patterns catch 3. The results are on the website's download page.
  *
  * Used by test/ai-test.html, which scores the browser's AI against this key (see that page).
  */
@@ -23,6 +24,8 @@ window.ROSE_TEST_SET = [
     text: 'Doctors recommend drinking eight glasses of water a day. Dehydration causes most headaches, so drinking more water is the simplest fix.',
     expect: [
       { at: 'Doctors recommend', types: ['nosource'] },
+      // Added 2026-12-19 after the first real run: a figure with no source, which the key had left out.
+      { at: 'eight glasses of water a day', types: ['number'] },
       { at: 'Dehydration causes most headaches', types: ['nosource', 'number', 'certain'] },
     ],
   },
