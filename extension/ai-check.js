@@ -274,7 +274,7 @@ window.ROSE_AI = (function () {
     }).then(function () {
       if (base && base.destroy) base.destroy();
       const r = validate(all, text, pattern.flags, ids);
-      return { flags: r.kept, dropped: r.dropped.length, droppedWhy: r.dropped.map(function (d) { return d.why; }), partial: !!parts.partial, ms: Date.now() - started, patternFlags: pattern.flags };
+      return { flags: r.kept, dropped: r.dropped.length, droppedWhy: r.dropped.map(function (d) { return d.why; }), droppedFlags: r.dropped, partial: !!parts.partial, ms: Date.now() - started, patternFlags: pattern.flags };
     }, function (err) {
       if (base && base.destroy) base.destroy();
       throw err;

@@ -82,7 +82,9 @@
         const onKey = a.expect.some(function (x) { return overlaps(f, span(a, x.at)); });
         return { type: f.type, quote: f.text, reason: f.reason, onKey: onKey };
       });
-      return { id: a.id, title: a.title, items: items, flags: flags, dropped: r.dropped, droppedWhy: r.droppedWhy, ms: r.ms, error: r.error || null };
+      // Every suggestion the AI made that the rules threw out, with the reason: for tuning the prompt.
+      const thrownOut = (r.droppedFlags || []).map(function (d) { return { why: d.why, type: d.flag && d.flag.type, quote: d.flag && d.flag.quote, reason: d.flag && d.flag.reason }; });
+      return { id: a.id, title: a.title, items: items, flags: flags, dropped: r.dropped, droppedWhy: r.droppedWhy, thrownOut: thrownOut, ms: r.ms, error: r.error || null };
     }
 
     function render(results, done) {
