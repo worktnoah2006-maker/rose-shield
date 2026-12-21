@@ -3,6 +3,7 @@ as the browser extension does. Run it after changing any of these files.
 
   site/first-names.js, site/flags.js, site/rose-setup.js, site/engine.js  (hiding and the 11 flag types)
   extension/ai-check.js                                                    (the rules a second opinion's flags must follow)
+  extension/files.js                                                       (reading Word, PDF and text files)
 """
 import shutil
 from pathlib import Path
@@ -15,6 +16,7 @@ FILES = [
     ROOT / 'site' / 'rose-setup.js',
     ROOT / 'site' / 'engine.js',
     ROOT / 'extension' / 'ai-check.js',
+    ROOT / 'extension' / 'files.js',
 ]
 
 out = HERE / 'server' / 'lib'

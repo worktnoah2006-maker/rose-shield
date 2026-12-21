@@ -23,6 +23,8 @@
     .composer { max-width: 46rem; margin: 0 auto; display: flex; gap: 0.5rem; align-items: flex-end; border: 1px solid #ccc; border-radius: 1.25rem; background: #fff; padding: 0.5rem 0.5rem 0.5rem 1rem; }
     #prompt-textarea { flex: 1; min-height: 3rem; max-height: 12rem; overflow: auto; outline: none; }
     #prompt-textarea p { margin: 0; }
+    .attach { cursor: pointer; padding: 0.5rem; color: #555; }
+    #site-uploads { max-width: 46rem; margin: 0 auto 0.5rem; font-size: 14px; color: #3a6b3a; }
     button[data-testid="send-button"] { border: 0; border-radius: 999px; background: #222; color: #fff; padding: 0.5rem 1rem; cursor: pointer; }
   </style>
   <script>window.ROSE_TEST = true;</script>
@@ -37,6 +39,9 @@
   <script src="../bus.js"></script>
   <script src="../highlight.js"></script>
   <script src="../second-opinion.js"></script>
+  <script src="../questions.js"></script>
+  <script src="../files.js"></script>
+  <script src="../uploads.js"></script>
 </head>
 <body>
   <p class="note">Test page for the R.O.S.E. Shield extension. No real AI is connected. <a href="../settings.html" target="_blank">Extension settings</a></p>
@@ -44,6 +49,7 @@
   <form onsubmit="return false">
     <div class="composer">
       <div id="prompt-textarea" contenteditable="true" role="textbox" aria-label="Message"><p><br></p></div>
+      <label class="attach">Attach <input type="file" id="site-file" multiple hidden></label>
       <button type="button" data-testid="send-button" aria-label="Send prompt">Send</button>
     </div>
   </form>
@@ -67,6 +73,18 @@
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
     });
     document.querySelector('[data-testid="send-button"]').addEventListener('click', send);
+
+    // The pretend site's own upload handling: lists what reached it (attach, drop or paste).
+    const got = document.createElement('ul');
+    got.id = 'site-uploads';
+    document.querySelector('.composer').before(got);
+    function receive(files, how) {
+      Array.from(files).forEach(function (f) { const li = document.createElement('li'); li.textContent = 'The site received ' + f.name + ' (' + how + ')'; got.appendChild(li); });
+    }
+    document.getElementById('site-file').addEventListener('change', function (e) { receive(e.target.files, 'attach'); e.target.value = ''; });
+    document.addEventListener('dragover', function (e) { e.preventDefault(); });
+    document.addEventListener('drop', function (e) { e.preventDefault(); receive(e.dataTransfer.files, 'drop'); });
+    document.addEventListener('paste', function (e) { if (e.clipboardData && e.clipboardData.files.length) { e.preventDefault(); receive(e.clipboardData.files, 'paste'); } });
 
     function reply(sent) {
       const phs = sent.match(/\[[A-Z_]+_\d+\]/g) || [];

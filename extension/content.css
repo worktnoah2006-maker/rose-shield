@@ -1,8 +1,10 @@
 /* Flag highlights in AI replies. They colour the text without changing the page.
    The text colour is set too, so the highlights stay readable on dark pages (ChatGPT's dark
    theme draws white text, which would sit on a pale background). */
-::highlight(rose-closer) { background-color: #ffe2cf; color: #1f1d1d; }
-::highlight(rose-check) { background-color: #fff4d6; color: #1f1d1d; }
+::highlight(rose-strong) { background-color: #ffd6cc; color: #1f1d1d; }
+::highlight(rose-clear) { background-color: #ffe2cf; color: #1f1d1d; }
+::highlight(rose-some) { background-color: #fff4d6; color: #1f1d1d; }
+::highlight(rose-faint) { background-color: #ece9e2; color: #1f1d1d; }
 ::highlight(rose-focus) { background-color: #f3c4d3; color: #1f1d1d; }
 /* Highlights from the AI second opinion: a wavy underline on a light blue tint, so they can be
    told apart from Shield's own (coloured) highlights. Bright enough for dark pages too. */

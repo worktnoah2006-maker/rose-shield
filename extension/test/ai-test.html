@@ -50,8 +50,10 @@
   <script src="../ai-check.js"></script>
   <script src="../ai-status.js"></script>
   <script>
-    // ?set=holdout runs the held-out set (never used for tuning) instead of the main set.
-    document.write('<script src="' + (/[?&]set=holdout/.test(location.search) ? 'ai-holdout-set.js' : 'ai-test-set.js') + '"><\/script>');
+    // ?set=holdout runs the held-out set (never used for tuning) instead of the main set;
+    // ?set=quality runs the answer-quality set (0.3.0), which also has one of your own flags.
+    window.ROSE_SET_NAME = (/[?&]set=(holdout|quality)/.exec(location.search) || [0, 'main'])[1];
+    document.write('<script src="' + { main: 'ai-test-set.js', holdout: 'ai-holdout-set.js', quality: 'ai-quality-set.js' }[window.ROSE_SET_NAME] + '"><\/script>');
   </script>
   <script>
   (function () {
@@ -64,6 +66,8 @@
     const E = window.ROSE_ENGINE;
     const F = window.ROSE_FLAGS;
     const SET = window.ROSE_TEST_SET;
+    const SET_NAME = window.ROSE_SET_NAME;
+    if (window.ROSE_TEST_OWN) F.setOwn(window.ROSE_TEST_OWN);
     const $ = function (id) { return document.getElementById(id); };
     function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
@@ -115,7 +119,7 @@
         'Average time per answer: ' + (results.length ? (ms / results.length / 1000).toFixed(1) : '0') + ' seconds.',
         errors ? errors + ' answers couldn’t be checked (see below).' : 'Every answer was checked.',
         FAKE ? 'This run used the made-up AI (?fake=1), not the browser’s AI.' : 'This run used the AI built into this browser.',
-        /[?&]set=holdout/.test(location.search) ? 'Set: the held-out set (8 answers never used for tuning).' : 'Set: the main set (20 answers, used for tuning).',
+        { main: 'Set: the main set (20 answers, used for tuning).', holdout: 'Set: the held-out set (8 answers never used for tuning).', quality: 'Set: the answer-quality set (10 answers, with one of your own flags).' }[SET_NAME],
       ].forEach(function (t) { ul.appendChild(make('li', 'big', t)); });
       sum.appendChild(ul);
 
@@ -143,10 +147,10 @@
         if (r.dropped) c.appendChild(make('p', 'dup', r.dropped + ' left out by the rules: ' + r.droppedWhy.join(', ') + '.'));
       });
       det.appendChild(table);
-      const data = { when: new Date().toISOString(), set: /[?&]set=holdout/.test(location.search) ? 'holdout' : 'main', fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
+      const data = { when: new Date().toISOString(), set: SET_NAME, fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
       $('json').textContent = JSON.stringify(data, null, 2);
       window.__roseTestResults = data;
-      if (done) try { localStorage.setItem('rose-ai-test-results' + (/[?&]set=holdout/.test(location.search) ? '-holdout' : '') + (FAKE ? '-fake' : ''), JSON.stringify(data)); } catch (e) { /* ignore */ }
+      if (done) try { localStorage.setItem('rose-ai-test-results' + (SET_NAME === 'main' ? '' : '-' + SET_NAME) + (FAKE ? '-fake' : ''), JSON.stringify(data)); } catch (e) { /* ignore */ }
     }
 
     function runAll() {
@@ -156,7 +160,7 @@
         if (i >= SET.length) { $('progress').textContent = 'Done.'; $('run').disabled = false; render(results, true); return; }
         const a = SET[i];
         $('progress').textContent = 'Checking answer ' + (i + 1) + ' of ' + SET.length + '…';
-        AI.check(a.text, { userMessage: a.question || '', flagOn: F.IDS, mode: 'work' })
+        AI.check(a.text, { userMessage: a.question || '', flagOn: F.allIds(), mode: 'work' })
           .catch(function (err) { return { flags: [], dropped: 0, droppedWhy: [], ms: 0, error: String(err && err.message || err) }; })
           .then(function (r) { results.push(score(a, r)); render(results, false); next(i + 1); });
       }

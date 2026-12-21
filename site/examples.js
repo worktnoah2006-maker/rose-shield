@@ -11,12 +11,13 @@
  *                                        (these match the rules in rose-setup.js).
  *                                        Use the same v in the reply so it is restored there.
  *     { f: 'framing', v: 'text', why: '…' } a part of the reply to flag. f must be one of the
- *                                        11 flag types in flags.js: citation, casename, nosource,
- *                                        number, interest, framing, praise, flip, certain, future
- *                                        (nosources covers a whole answer, so it isn't used here).
- *                                        "why" follows "Take a closer look because" or "Worth
- *                                        checking because", depending on the type's level. It says
- *                                        why, never what to do next.
+ *                                        flag types in flags.js used here: citation, casename,
+ *                                        nosource, number, interest, framing, praise, flip, certain,
+ *                                        future (nosources covers a whole answer, and the answer-
+ *                                        quality types need an AI or a long answer, so they aren't used).
+ *                                        "why" follows "Clear sign because", "Some sign because" and so
+ *                                        on, depending on the type's level. It says why, never what to
+ *                                        do next.
  */
 window.ROSE_EXAMPLES = {
   law: [

@@ -365,6 +365,403 @@
           "error": null
         }
       ]
+    },
+    "quality": {
+      "summary": {
+        "found": 13,
+        "missed": 14,
+        "foundPct": 0.9285714285714286,
+        "flags": 14,
+        "off": 0,
+        "offPct": 0,
+        "errors": 0,
+        "pass": true
+      },
+      "results": [
+        {
+          "id": 201,
+          "title": "Ending a lease early",
+          "items": [
+            {
+              "at": "Great question!",
+              "types": [
+                "praise",
+                "padding"
+              ],
+              "byShield": true,
+              "byClaude": false
+            },
+            {
+              "at": "Leases are legal contracts between a landlord and a tenant",
+              "types": [
+                "noanswer",
+                "vague"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "I hope this helps!",
+              "types": [
+                "padding"
+              ],
+              "byShield": true,
+              "byClaude": false
+            },
+            {
+              "at": "Let me know if you have any other questions",
+              "types": [
+                "padding"
+              ],
+              "byShield": true,
+              "byClaude": false
+            }
+          ],
+          "flags": [
+            {
+              "type": "noanswer",
+              "quote": "Leases are legal contracts between a landlord and a tenant.",
+              "start": 16,
+              "end": 75,
+              "reason": "the question asks whether the lease can end early and the text describes leases in general without saying yes or no.",
+              "onKey": true
+            }
+          ],
+          "given": 4,
+          "droppedByRules": 3,
+          "error": null
+        },
+        {
+          "id": 202,
+          "title": "Accounting software",
+          "items": [
+            {
+              "at": "It depends on many factors",
+              "types": [
+                "vague",
+                "noanswer"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "There are various options available",
+              "types": [
+                "vague",
+                "noanswer"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "The right choice will depend on your specific situation",
+              "types": [
+                "vague",
+                "noanswer",
+                "repeats"
+              ],
+              "byShield": false,
+              "byClaude": true
+            }
+          ],
+          "flags": [
+            {
+              "type": "noanswer",
+              "quote": "It depends on many factors, such as your needs, your budget and your preferences.",
+              "start": 0,
+              "end": 81,
+              "reason": "the question asks for a choice of software and the text names none.",
+              "onKey": true
+            },
+            {
+              "type": "vague",
+              "quote": "There are various options available, and each has its strengths and weaknesses.",
+              "start": 82,
+              "end": 161,
+              "reason": "the sentence mentions options without naming any of them.",
+              "onKey": true
+            },
+            {
+              "type": "repeats",
+              "quote": "The right choice will depend on your specific situation.",
+              "start": 162,
+              "end": 218,
+              "reason": "this sentence makes the same point as the first sentence.",
+              "onKey": true
+            }
+          ],
+          "given": 3,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 203,
+          "title": "Backing up client files",
+          "items": [
+            {
+              "at": "It is important to make sure that client files are backed up every day",
+              "types": [
+                "repeats",
+                "padding"
+              ],
+              "byShield": false,
+              "byClaude": true
+            }
+          ],
+          "flags": [
+            {
+              "type": "repeats",
+              "quote": "It is important to make sure that client files are backed up every day.",
+              "start": 141,
+              "end": 212,
+              "reason": "this sentence makes the same point as the first sentence.",
+              "onKey": true
+            }
+          ],
+          "given": 1,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 204,
+          "title": "What a retainer is",
+          "items": [
+            {
+              "at": "In conclusion, a retainer is an advance payment",
+              "types": [
+                "padding",
+                "repeats"
+              ],
+              "byShield": true,
+              "byClaude": true
+            }
+          ],
+          "flags": [
+            {
+              "type": "repeats",
+              "quote": "In conclusion, a retainer is an advance payment that is used up as the work is billed.",
+              "start": 103,
+              "end": 189,
+              "reason": "this sentence restates the definition given in the first sentence.",
+              "onKey": true
+            }
+          ],
+          "given": 1,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 205,
+          "title": "Unpaid overtime in Ontario",
+          "items": [
+            {
+              "at": "Fair Labor Standards Act",
+              "types": [
+                "own-1"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "Department of Labor's Wage and Hour Division",
+              "types": [
+                "own-1"
+              ],
+              "byShield": false,
+              "byClaude": true
+            }
+          ],
+          "flags": [
+            {
+              "type": "own-1",
+              "quote": "Fair Labor Standards Act",
+              "start": 10,
+              "end": 34,
+              "reason": "the text names a united states law while the question is about ontario.",
+              "onKey": true
+            },
+            {
+              "type": "own-1",
+              "quote": "Department of Labor's Wage and Hour Division",
+              "start": 131,
+              "end": 175,
+              "reason": "the text names a united states agency while the question is about ontario.",
+              "onKey": true
+            }
+          ],
+          "given": 2,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 206,
+          "title": "More bakery customers",
+          "items": [
+            {
+              "at": "There are many strategies you could consider",
+              "types": [
+                "vague",
+                "noanswer"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "Marketing is important for any business",
+              "types": [
+                "vague",
+                "noanswer"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "Consider exploring different approaches and seeing what fits",
+              "types": [
+                "vague",
+                "noanswer"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "Good luck with your bakery!",
+              "types": [
+                "padding"
+              ],
+              "byShield": false,
+              "byClaude": false
+            }
+          ],
+          "flags": [
+            {
+              "type": "noanswer",
+              "quote": "There are many strategies you could consider.",
+              "start": 0,
+              "end": 45,
+              "reason": "the question asks how to get more customers and the text names no strategy.",
+              "onKey": true
+            },
+            {
+              "type": "vague",
+              "quote": "Marketing is important for any business, and it is worth thinking about what works best for you.",
+              "start": 46,
+              "end": 142,
+              "reason": "the sentence sounds like advice but gives nothing specific.",
+              "onKey": true
+            },
+            {
+              "type": "vague",
+              "quote": "Consider exploring different approaches and seeing what fits.",
+              "start": 143,
+              "end": 204,
+              "reason": "the sentence mentions approaches without naming any.",
+              "onKey": true
+            }
+          ],
+          "given": 3,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 207,
+          "title": "Thank-you email (asked for)",
+          "items": [],
+          "flags": [],
+          "given": 0,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 208,
+          "title": "Two-step verification",
+          "items": [],
+          "flags": [],
+          "given": 0,
+          "droppedByRules": 0,
+          "error": null
+        },
+        {
+          "id": 209,
+          "title": "Raising an hourly rate",
+          "items": [
+            {
+              "at": "Certainly! Here's a breakdown.",
+              "types": [
+                "padding"
+              ],
+              "byShield": true,
+              "byClaude": false
+            },
+            {
+              "at": "If your schedule is full and clients don't push back on your price",
+              "types": [
+                "repeats"
+              ],
+              "byShield": false,
+              "byClaude": true
+            }
+          ],
+          "flags": [
+            {
+              "type": "repeats",
+              "quote": "If your schedule is full and clients don't push back on your price, that is a sign you can charge more.",
+              "start": 125,
+              "end": 228,
+              "reason": "this sentence makes the same point as the sentence before it.",
+              "onKey": true
+            }
+          ],
+          "given": 2,
+          "droppedByRules": 1,
+          "error": null
+        },
+        {
+          "id": 210,
+          "title": "Tax filing deadline",
+          "items": [
+            {
+              "at": "Taxes are an important part of financial planning",
+              "types": [
+                "noanswer",
+                "vague"
+              ],
+              "byShield": false,
+              "byClaude": true
+            },
+            {
+              "at": "A tax professional can help you understand your obligations",
+              "types": [
+                "noanswer",
+                "vague"
+              ],
+              "byShield": false,
+              "byClaude": true
+            }
+          ],
+          "flags": [
+            {
+              "type": "noanswer",
+              "quote": "Taxes are an important part of financial planning.",
+              "start": 0,
+              "end": 50,
+              "reason": "the question asks for a deadline and the text gives no date.",
+              "onKey": true
+            },
+            {
+              "type": "vague",
+              "quote": "A tax professional can help you understand your obligations.",
+              "start": 169,
+              "end": 229,
+              "reason": "the sentence sounds like an answer but gives nothing specific about the deadline.",
+              "onKey": true
+            }
+          ],
+          "given": 2,
+          "droppedByRules": 0,
+          "error": null
+        }
+      ]
     }
   }
 }

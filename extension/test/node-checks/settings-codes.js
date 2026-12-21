@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm');const root=process.argv[2];
+const ctx={console,localStorage:{getItem:()=>null,setItem(){}}};ctx.window=ctx;vm.createContext(ctx);
+for(const f of ['first-names.js','flags.js','rose-setup.js'])vm.runInContext(fs.readFileSync(root+'/site/'+f,'utf8'),ctx);
+const R=ctx.ROSE;let bad=0;const ok=(c,w)=>{console.log((c?'ok   ':'FAIL ')+w);if(!c)bad++;};
+const old=R.readRulesCode('ROSE-RULES-1: names, citation, certain');
+ok(old.includes('padding')&&old.includes('vague')&&old.includes('citation')&&!old.includes('number'),'old code: new types on, the rest as chosen: '+old.join(','));
+const code=R.rulesCode(['names','citation']);ok(code==='ROSE-RULES-2: names, citation','new code: '+code);
+ok(!R.readRulesCode(code).includes('padding'),'new code keeps new types off when switched off');
+ctx.localStorage.getItem=()=>JSON.stringify({rules:['names','citation'],rulesVersion:2});
+ok(R.load().rules.includes('repeats')&&R.load().rulesVersion===3,'version 2 save gets new types');
+ok(R.readRulesCode('hello')===null,'not a code');
+console.log(bad?bad+' FAILED':'all passed');

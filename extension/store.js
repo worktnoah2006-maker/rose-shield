@@ -5,10 +5,18 @@
  *               notNames: [guessed names the visitor said aren't names, as written; matched ignoring case],
  *               mode: 'work' | 'everyday' (chosen at setup; Everyday switches the legal flags off),
  *               alwaysCheck: bool (second opinion on every finished answer while the side panel is open; starts off),
- *               setupDone: bool (the welcome page's choice was made) }
+ *               setupDone: bool (the welcome page's choice was made),
+ *               flagsVersion: 3 (0.3.0 added 4 flag types; older saves get them switched on once),
+ *               own: [{ id: 'own-…', name, description, phrases: [..], level }] (your own flags),
+ *               extra: { type: [words] } (words you added to a built-in flag type),
+ *               leadNote: bool (the before-send note on leading questions; starts on),
+ *               uploads: bool (check files you attach before they upload; starts on) }
  *   vault     the hidden details and their placeholders, so answers can be restored later
  *   feedback    counts per flag type, e.g. { citation: { useful: 2, notuseful: 0, dismissed: 1 } }
  *   aiFeedback  the same counts for flags from the AI second opinion
+ *   learned     { base: { type: { useful, notuseful } } (counts at the last undo or reset),
+ *                 examples: [{ id, type, text, at }] (answer parts you rated useful or chose
+ *                 "Flag things like this" on, with details swapped back to placeholders; at most 30) }
  *
  * Outside the extension (the test page), it falls back to this page's localStorage.
  */
@@ -54,11 +62,11 @@ window.ROSE_STORE = (function () {
   }
 
   // Every rule starts on, as on the website when there is no setup.
-  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [], mode: 'work', alwaysCheck: false, setupDone: false }; }
+  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [], mode: 'work', alwaysCheck: false, setupDone: false, flagsVersion: 3, own: [], extra: {}, leadNote: true, uploads: true }; }
   function settingsFrom(saved) {
     const d = defaultSettings();
-    if (!saved) return d;
-    return {
+    if (!saved) { window.ROSE_FLAGS.setOwn([]); return d; }
+    const out = {
       rules: Array.isArray(saved.rules) ? saved.rules : d.rules,
       terms: Array.isArray(saved.terms) ? saved.terms : [],
       paused: !!saved.paused,
@@ -66,7 +74,62 @@ window.ROSE_STORE = (function () {
       mode: saved.mode === 'everyday' ? 'everyday' : 'work',
       alwaysCheck: !!saved.alwaysCheck,
       setupDone: !!saved.setupDone,
+      flagsVersion: 3,
+      own: Array.isArray(saved.own) ? saved.own : [],
+      extra: saved.extra && typeof saved.extra === 'object' ? saved.extra : {},
+      leadNote: saved.leadNote !== false,
+      uploads: saved.uploads !== false,
     };
+    // 0.3.0: switch the new flag types on once for people who set up an older version.
+    if (saved.flagsVersion !== 3 && Array.isArray(saved.rules)) {
+      const F = window.ROSE_FLAGS;
+      const order = window.ROSE.RULES.map(function (r) { return r.id; });
+      const rules = out.rules.concat(F.NEW_IN_03.filter(function (id) { return out.rules.indexOf(id) === -1; }));
+      out.rules = order.filter(function (id) { return rules.indexOf(id) !== -1; });
+    }
+    window.ROSE_FLAGS.setOwn(out.own);
+    return out;
+  }
+
+  /* ---------- Learning ---------- */
+  const MAX_EXAMPLES = 30;
+  function emptyLearned() { return { base: {}, examples: [] }; }
+  function learnedFrom(saved) {
+    const l = saved && typeof saved === 'object' ? saved : {};
+    return { base: l.base && typeof l.base === 'object' ? l.base : {}, examples: Array.isArray(l.examples) ? l.examples.slice(-MAX_EXAMPLES) : [] };
+  }
+  // Useful / Not useful counts for a type from both Shield's flags and the second opinion's.
+  function combined(d, id) {
+    const a = (d.feedback || {})[id] || {}, b = (d.aiFeedback || {})[id] || {};
+    return { useful: (a.useful || 0) + (b.useful || 0), notuseful: (a.notuseful || 0) + (b.notuseful || 0) };
+  }
+  // d: { feedback, aiFeedback, learned } -> { type: level offset } for the engine.
+  function learnedOffsets(d) {
+    const F = window.ROSE_FLAGS;
+    const l = learnedFrom(d.learned);
+    const out = {};
+    F.allIds().forEach(function (id) { const o = F.offsetFrom(combined(d, id), l.base[id]); if (o) out[id] = o; });
+    return out;
+  }
+  // Undo what learning did to one type: today's counts become its new starting point.
+  function undoLearning(d, id) {
+    const l = learnedFrom(d.learned);
+    l.base[id] = combined(d, id);
+    return l;
+  }
+  function resetLearning(d) {
+    const F = window.ROSE_FLAGS;
+    const l = emptyLearned();
+    F.allIds().forEach(function (id) { l.base[id] = combined(d, id); });
+    return l;
+  }
+  function addExample(learned, type, text) {
+    const l = learnedFrom(learned);
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (t.length < 3 || l.examples.some(function (e) { return e.type === type && e.text === t; })) return l;
+    l.examples.push({ id: 'ex-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: type, text: t, at: new Date().toISOString().slice(0, 10) });
+    l.examples = l.examples.slice(-MAX_EXAMPLES);
+    return l;
   }
 
   // The legal flags, switched off for "Everyday" and on for "For my work".
@@ -102,5 +165,6 @@ window.ROSE_STORE = (function () {
   }
   const UPDATES_URL = 'https://worktnoah2006-maker.github.io/rose-shield/use.html#whats-new';
 
-  return { withMode: withMode, LEGAL_FLAGS: LEGAL_FLAGS, version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
+  return { learnedFrom: learnedFrom, learnedOffsets: learnedOffsets, undoLearning: undoLearning, resetLearning: resetLearning, addExample: addExample, combined: combined,
+    withMode: withMode, LEGAL_FLAGS: LEGAL_FLAGS, version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
 })();

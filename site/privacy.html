@@ -52,13 +52,14 @@
     <h2>What R.O.S.E. Shield does with your text</h2>
     <p>The R.O.S.E. Shield browser extension runs on the AI chat websites it supports. On your computer, it reads the message you are about to send and the AI's answers on those sites, so it can hide details and show flags. It never sends your messages, the answers or your details to us. It has no server. The only place your message goes is the AI website you send it to, with the details it caught replaced by placeholders.</p>
     <p>The second opinion ("Check deeper", or "Check with R.O.S.E." on text you select on any page) uses the AI built into Chrome, made by Google. It runs on your computer: the text it checks isn't sent to us or to anyone else. Your browser downloads that AI once from its maker, under the browser's own terms. On a page you right-click, the extension reads only the text you selected, and underlines what the second opinion flagged.</p>
+    <p>When you attach a text, Word or PDF file on those sites, the extension reads it on your computer to look for details before it uploads. If you choose "Save a safe copy", the copy is made on your computer and saved to your Downloads folder. The file isn't sent to us or to anyone else by the extension: it goes only to the AI website, if you upload it there.</p>
     <p>To put your details back in answers, even after a page reloads, the extension saves each hidden detail with its placeholder in its own storage on your computer. You can delete them at any time with "Forget saved details" in the extension's settings. They are also deleted when you remove the extension.</p>
     <p>The practice demo on the "Try R.O.S.E. Shield" page uses only ready-made examples. Nothing you do there is sent anywhere either.</p>
 
     <!-- P12.4a R.O.S.E. for Claude -->
     <h2>What R.O.S.E. for Claude does with your text</h2>
     <p>R.O.S.E. for Claude is an add-on for Claude's desktop app. It runs on your computer and has no server, so it never sends your files, chats or details to us.</p>
-    <p>When Claude reads a text file through R.O.S.E., the add-on reads that file on your computer and replaces the details its checks and your list catch with placeholders, such as [NAME_1], before Claude receives the text. It doesn't hide what you type in the chat: Claude receives your messages as you write them.</p>
+    <p>When Claude reads a text, Word or PDF file through R.O.S.E., the add-on reads that file on your computer and replaces the details its checks and your list catch with placeholders, such as [NAME_1], before Claude receives the text. It doesn't hide what you type in the chat: Claude receives your messages as you write them.</p>
     <p>After Claude answers, the add-on checks the answer on your computer and shows the R.O.S.E. card under it. The flags marked "Claude's own check" are suggestions Claude made about its own answer, in your chat with Claude.</p>
     <p>The real details behind the placeholders are kept only in the add-on's memory while Claude's app is open. They are shown only in the R.O.S.E. card on your screen, when you ask, and aren't given to Claude. They are gone when Claude's app closes.</p>
 
@@ -71,16 +72,18 @@
     </ul>
     <p>In the browser extension's own storage:</p>
     <ul>
-      <li><strong>Your settings:</strong> the rules you switched on, your list of names and terms, whether R.O.S.E. Shield is paused, "Everyday" or "For my work", and whether "Always check" is on.</li>
+      <li><strong>Your settings:</strong> the rules you switched on, your list of names and terms, your own flags and the words you added to flags, whether R.O.S.E. Shield is paused, "Everyday" or "For my work", and whether "Always check" and the checks on files you attach are on.</li>
       <li><strong>Saved details:</strong> each hidden detail and its placeholder, as described above.</li>
-      <li><strong>Your feedback on flags:</strong> counts per type of flag, such as "Legal citation: useful", kept separately for Shield's own flags and the second opinion's. No text is saved.</li>
+      <li><strong>Your feedback on flags:</strong> counts per type of flag, such as "Legal citation: useful", kept separately for Shield's own flags and the second opinion's.</li>
+      <li><strong>What R.O.S.E. learned:</strong> parts of AI answers you marked useful (up to 30, each up to 300 characters), saved as examples with the details it caught already replaced by placeholders, and the point each kind of flag was reset to. You can see, undo and delete them under "What R.O.S.E. learned" in the extension's settings.</li>
     </ul>
     <p>For R.O.S.E. for Claude:</p>
     <ul>
-      <li><strong>Your settings:</strong> Everyday use, your list of names and terms, and the settings code, if you gave them. Claude's desktop app keeps them with its extension settings.</li>
-      <li><strong>Your feedback on flags:</strong> counts per type of flag, kept separately for R.O.S.E.'s own checks and Claude's own check, in a small file (<code>.rose-for-claude/feedback.json</code> in your user folder). No text is saved.</li>
+      <li><strong>Your settings:</strong> Everyday use, your list of names and terms, the settings code and your own flags, if you gave them. Claude's desktop app keeps them with its extension settings.</li>
+      <li><strong>Your feedback on flags:</strong> counts per type of flag, kept separately for R.O.S.E.'s own checks and Claude's own check, in a small file (<code>.rose-for-claude/feedback.json</code> in your user folder). No text is saved in it.</li>
+      <li><strong>What R.O.S.E. learned:</strong> parts of Claude's answers you marked useful (up to 30, each up to 300 characters, with hidden details still as placeholders), in <code>.rose-for-claude/learned.json</code>. "Reset what R.O.S.E. learned" in the card clears them.</li>
     </ul>
-    <p>We can't see any of this. To delete it, clear this site's data in your browser settings, use "Forget saved details" in the extension, or remove the extension. For R.O.S.E. for Claude, remove the add-on in Claude's settings and delete the <code>.rose-for-claude</code> folder.</p>
+    <p>We can't see any of this. To delete it, clear this site's data in your browser settings, use "Forget saved details" and "Reset learning" in the extension, or remove the extension. For R.O.S.E. for Claude, remove the add-on in Claude's settings and delete the <code>.rose-for-claude</code> folder.</p>
 
     <!-- P12.6 AI providers -->
     <h2>What your AI provider receives</h2>

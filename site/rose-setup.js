@@ -111,15 +111,20 @@ window.ROSE = (function () {
   /* ---------- Saving in this browser ---------- */
 
   // Saves from before the 11 flag types used 4 broad flag rules: switch each to the types it covered.
-  // The two types with no older rule (certain, future) start on.
+  // The two types with no older rule (certain, future) start on. Saves from before 0.3 (version 2)
+  // get the 4 answer-quality types switched on.
   function upgrade(data) {
-    if (!data || !Array.isArray(data.rules) || data.rulesVersion === 2) return data;
+    if (!data || !Array.isArray(data.rules) || data.rulesVersion === 3) return data;
     const next = [];
     function add(id) { if (next.indexOf(id) === -1) next.push(id); }
-    data.rules.forEach(function (id) { (F.OLD_IDS[id] || [id]).forEach(add); });
-    ['certain', 'future'].forEach(add);
+    if (data.rulesVersion === 2) data.rules.forEach(add);
+    else {
+      data.rules.forEach(function (id) { (F.OLD_IDS[id] || [id]).forEach(add); });
+      ['certain', 'future'].forEach(add);
+    }
+    F.NEW_IN_03.forEach(add);
     data.rules = RULES.map(function (r) { return r.id; }).filter(function (id) { return next.indexOf(id) !== -1; });
-    data.rulesVersion = 2;
+    data.rulesVersion = 3;
     return data;
   }
 
@@ -127,7 +132,7 @@ window.ROSE = (function () {
     try { return upgrade(JSON.parse(localStorage.getItem(STORAGE_KEY))) || null; } catch (e) { return null; }
   }
   function save(data) {
-    if (data && Array.isArray(data.rules)) data.rulesVersion = 2;
+    if (data && Array.isArray(data.rules)) data.rulesVersion = 3;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
   }
 
@@ -176,10 +181,13 @@ window.ROSE = (function () {
   function ruleById(id) { return RULES.find(function (r) { return r.id === id; }); }
 
   /* ---------- Rules code: P8 → the extension's settings page ---------- */
-  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-1: names, cases, citation".
+  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-2: names, cases, citation".
   // It holds rule names only, never answers or details. The visitor copies it on P8 and pastes it
   // into the extension's "Import rules from the website" box.
-  const CODE_PREFIX = 'ROSE-RULES-1:';
+  // Version 2 (0.3) knows the answer-quality types. A version 1 code was made before they existed,
+  // so they're switched on when it's read, as they are for everyone else.
+  const CODE_PREFIX = 'ROSE-RULES-2:';
+  const OLD_PREFIX = 'ROSE-RULES-1:';
   function rulesCode(rules) {
     const on = RULES.map(function (r) { return r.id; }).filter(function (id) { return rules.indexOf(id) !== -1; });
     return CODE_PREFIX + ' ' + on.join(', ');
@@ -187,8 +195,11 @@ window.ROSE = (function () {
   // Returns the rule ids in the code, or null if it isn't a rules code.
   function readRulesCode(text) {
     const s = String(text || '').trim();
-    if (s.toUpperCase().indexOf(CODE_PREFIX) !== 0) return null;
-    const ids = s.slice(CODE_PREFIX.length).split(/[\s,]+/).filter(Boolean);
+    const up = s.toUpperCase();
+    const prefix = up.indexOf(CODE_PREFIX) === 0 ? CODE_PREFIX : up.indexOf(OLD_PREFIX) === 0 ? OLD_PREFIX : null;
+    if (!prefix) return null;
+    const ids = s.slice(prefix.length).split(/[\s,]+/).filter(Boolean);
+    if (prefix === OLD_PREFIX) F.NEW_IN_03.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
     return RULES.map(function (r) { return r.id; }).filter(function (id) { return ids.indexOf(id) !== -1; });
   }
 

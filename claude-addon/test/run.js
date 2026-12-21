@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadCore } from '../server/core.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -19,18 +20,23 @@ function ok(cond, what) { console.log((cond ? '  ok  ' : '  FAIL') + ' ' + what)
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [path.join(HERE, '..', 'build', 'server', 'index.mjs')],
-  env: Object.assign({}, process.env, { ROSE_EVERYDAY: 'false', ROSE_NAMES: 'Project Falcon', ROSE_SETTINGS_CODE: '${user_config.settings_code}', ROSE_DATA_DIR: tmp }),
+  env: Object.assign({}, process.env, { ROSE_EVERYDAY: 'false', ROSE_NAMES: 'Project Falcon', ROSE_SETTINGS_CODE: '${user_config.settings_code}', ROSE_DATA_DIR: tmp,
+    ROSE_OWN_FLAGS: 'US law: mentions of United States laws, courts or agencies; Lies: flag anything false' }),
 });
 const client = new Client({ name: 'rose-test', version: '1.0.0' });
 await client.connect(transport);
 
 const info = client.getServerVersion();
-ok(info && info.name === 'rose', 'server says it is "rose" ' + (info && info.version));
+const manifestVersion = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.json'), 'utf8')).version;
+ok(info && info.name === 'rose' && info.version === manifestVersion, 'server says it is "rose" ' + (info && info.version) + ', the manifest\'s version');
 ok(/rose_check_answer/.test(client.getInstructions() || ''), 'server instructions ask Claude to check every answer');
 
 const tools = (await client.listTools()).tools;
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
-ok(['rose_check_answer', 'rose_open_file', 'rose_reveal', 'rose_feedback'].every((n) => byName[n]), 'all four tools are listed');
+ok(['rose_check_answer', 'rose_open_file', 'rose_reveal', 'rose_feedback', 'rose_learning'].every((n) => byName[n]), 'all five tools are listed');
+ok(JSON.stringify(byName.rose_learning._meta.ui.visibility) === '["app"]', 'rose_learning is for the card only');
+ok(/own flag "US law"/.test(byName.rose_check_answer.description) && !/"Lies"/.test(byName.rose_check_answer.description), 'own flag from set-up in the tool description; the verdict one left out');
+ok(/noanswer:/.test(byName.rose_check_answer.description) && /vague:/.test(byName.rose_check_answer.description), 'tool description has the new slop types');
 ok(byName.rose_check_answer._meta.ui.resourceUri.startsWith('ui://rose/'), 'check tool points at the card');
 ok(JSON.stringify(byName.rose_reveal._meta.ui.visibility) === '["app"]', 'rose_reveal is for the card only');
 ok(JSON.stringify(byName.rose_feedback._meta.ui.visibility) === '["app"]', 'rose_feedback is for the card only');
@@ -74,6 +80,53 @@ const noisy = await client.callTool({ name: 'rose_check_answer', arguments: {
   answer: 'Experts almost never agree on this. Words like "always" can mislead. It appears 3 times here. This always works. It always helps. You always win.', flags: [] } });
 const nf = noisy.structuredContent.flags;
 ok(nf.length === 1 && nf[0].quote === 'always' && nf[0].count === 3, 'check: hedged, quoted and count words left alone; repeats merged ("appears 3 times")');
+
+// 0.2.0: levels, faint folded, own flags, Word and PDF files, learning and the floor.
+const slop = await client.callTool({ name: 'rose_check_answer', arguments: {
+  answer: 'The law came into force in 2031 and was published then. I hope this helps!',
+  flags: [{ type: 'own-1', quote: 'The law came into force in 2031', reason: 'it mentions a law without saying which country it is from.' }] } });
+const sf = slop.structuredContent.flags;
+ok(sf.some((f) => f.type === 'future' && f.level === 'strong') && sf.some((f) => f.type === 'padding' && f.folded && f.level === 'faint'), 'check: future date is a strong sign; padding is faint and folded');
+ok(sf.some((f) => f.source === 'claude' && f.type === 'own-1' && f.title === 'US law'), 'check: Claude\'s flag for an own flag kept, with its name');
+
+const FILES = loadCore(path.join(HERE, '..', 'server', 'lib')).FILES;
+const docXml = '<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Lease for Sarah </w:t></w:r><w:r><w:t>Chen at 18 Elm Street.</w:t></w:r></w:p></w:body></w:document>';
+const docx = path.join(tmp, 'lease.docx');
+fs.writeFileSync(docx, FILES.zip([{ name: 'word/document.xml', data: new TextEncoder().encode(docXml) }]));
+const od = await client.callTool({ name: 'rose_open_file', arguments: { path: docx } });
+ok(!od.isError && !/Sarah|18 Elm/.test(od.content[0].text) && /\[NAME_\d\]/.test(od.content[0].text), 'Word file opened with details hidden (name split across pieces)');
+function makePdf(lines) {
+  const content = 'BT /F1 12 Tf 72 720 Td ' + lines.map((l, i) => (i ? '0 -16 Td ' : '') + '(' + l + ') Tj').join(' ') + ' ET';
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>', '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let s = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(s.length); s += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  const x = s.length;
+  s += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF';
+  return s;
+}
+fs.writeFileSync(path.join(tmp, 'deal.pdf'), makePdf(['Agreement with Project Falcon.', 'Account 4417 2231 9087 1123 is closed.']));
+const op = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'deal.pdf') } });
+ok(!op.isError && !/Falcon|4417/.test(op.content[0].text) && /Agreement with/.test(op.content[0].text), 'PDF opened with details hidden');
+fs.writeFileSync(path.join(tmp, 'scan.pdf'), makePdf([]));
+const os2 = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'scan.pdf') } });
+ok(os2.isError && /scanned/.test(os2.content[0].text), 'scanned PDF refused with a plain reason');
+
+for (let i = 0; i < 6; i++) {
+  await client.callTool({ name: 'rose_feedback', arguments: { source: 'pattern', type: 'certain', choice: 'notuseful' } });
+  await client.callTool({ name: 'rose_feedback', arguments: { source: 'pattern', type: 'number', choice: 'notuseful' } });
+}
+const after = (await client.callTool({ name: 'rose_check_answer', arguments: { answer: 'This plan will always work. About 40% of firms do this.', flags: [] } })).structuredContent.flags;
+ok(!after.some((f) => f.type === 'certain') && after.some((f) => f.type === 'number' && f.level === 'some' && /stays at least/.test(f.learned)), 'learning: 6 Not useful quiets "very certain"; the floor keeps "figure" at Some sign');
+await client.callTool({ name: 'rose_learning', arguments: { action: 'undo', type: 'certain' } });
+const undone = (await client.callTool({ name: 'rose_check_answer', arguments: { answer: 'This plan will always work.', flags: [] } })).structuredContent.flags;
+ok(undone.some((f) => f.type === 'certain'), 'learning: undo brings "very certain" back');
+await client.callTool({ name: 'rose_feedback', arguments: { source: 'claude', type: 'vague', choice: 'useful', quote: 'it depends on many factors' } });
+const learnedJson = JSON.parse(fs.readFileSync(path.join(tmp, 'learned.json'), 'utf8'));
+ok(learnedJson.examples.some((e) => e.type === 'vague' && e.text === 'it depends on many factors'), 'learning: a part marked useful is kept as an example');
+const hint = (await client.callTool({ name: 'rose_check_answer', arguments: { answer: 'Fine.', flags: [] } })).content[0].text;
+ok(/it depends on many factors/.test(hint), 'learning: examples go back to Claude for later self-checks');
+await client.callTool({ name: 'rose_learning', arguments: { action: 'reset' } });
+ok(JSON.parse(fs.readFileSync(path.join(tmp, 'learned.json'), 'utf8')).examples.length === 0, 'learning: reset clears the examples');
 
 const shown = await client.callTool({ name: 'rose_reveal', arguments: { placeholders: ['[NAME_1]', '[NAME_99]', 'not a placeholder'] } });
 ok(shown.structuredContent.details['[NAME_1]'] === 'Sarah Chen' && Object.keys(shown.structuredContent.details).length === 1, 'reveal: only known placeholders come back');

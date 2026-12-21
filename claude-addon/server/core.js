@@ -20,5 +20,10 @@ export function loadCore(libDir) {
   if (!sandbox.ROSE_FLAGS || !sandbox.ROSE_ENGINE || !sandbox.ROSE || !sandbox.ROSE_AI) {
     throw new Error('Could not load R.O.S.E.\'s engine from ' + libDir);
   }
-  return { FLAGS: sandbox.ROSE_FLAGS, ENGINE: sandbox.ROSE_ENGINE, SETUP: sandbox.ROSE, AI: sandbox.ROSE_AI };
+  // The file reader (Word, PDF, text) needs Node's own Blob and DecompressionStream, so it runs in
+  // this program's own context rather than the sandbox.
+  const mod = { exports: {} };
+  const filesJs = path.join(libDir, 'files.js');
+  vm.runInThisContext('(function (module) {' + fs.readFileSync(filesJs, 'utf8') + '\n})', { filename: filesJs })(mod);
+  return { FLAGS: sandbox.ROSE_FLAGS, ENGINE: sandbox.ROSE_ENGINE, SETUP: sandbox.ROSE, AI: sandbox.ROSE_AI, FILES: mod.exports };
 }

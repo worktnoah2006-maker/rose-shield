@@ -154,6 +154,9 @@
     return norm(readText(box)).indexOf(norm(text)) !== -1;
   }
 
+  // Shield's own flag panel (content.js) uses this for "Ask the AI for a better answer".
+  window.ROSE_ASK = putInBox;
+
   /* ---------- Messages from the side panel ---------- */
 
   BUS.on(function (msg, sender, reply) {

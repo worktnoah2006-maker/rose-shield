@@ -2,7 +2,7 @@
  * "Why it matters" page (P5): the "See it happen" chat example.
  * When the example scrolls into view: the AI "types", its reply appears,
  * the flagged parts light up, then a mouse pointer glides to each flag
- * and its explanation ("Take a closer look because…" or "Worth checking because…") pops up underneath.
+ * and its explanation ("Clear sign because…", "Some sign because…" and so on) pops up underneath.
  * Afterwards visitors can hover over (or tap) the flags themselves.
  * Speeds: CURSOR_MOVE and TIP_HOLD below. Other timings are in play().
  */

@@ -280,6 +280,16 @@ window.ROSE_ENGINE = (function () {
     });
     return { text: out, count: count, unknown: Array.from(unknown) };
   };
+  // The other way: put the placeholders back in place of details this vault knows. Used before any
+  // text is kept (for example, an answer part saved as an example to learn from).
+  Vault.prototype.hideKnown = function (text) {
+    let out = String(text);
+    this.entries().sort(function (a, b) { return b.value.length - a.value.length; }).forEach(function (e) {
+      if (e.value.length < 2) return;
+      out = out.split(e.value).join(e.placeholder);
+    });
+    return out;
+  };
 
   // options: { rules: [rule ids switched on], terms: [the visitor's own list], vault,
   //            notNames: [guessed names the visitor said aren't names],
@@ -318,7 +328,7 @@ window.ROSE_ENGINE = (function () {
     };
   }
 
-  /* ---------- Incoming: the 11 flag types ---------- */
+  /* ---------- Incoming: the 15 flag types, and your own ---------- */
 
   const REPORTERS = [
     "U\\.\\s?S\\.", 'S\\.\\s?Ct\\.', 'L\\.\\s?Ed\\.(?:\\s?2d)?', 'F\\.\\s?Supp\\.(?:\\s?(?:2d|3d))?',
@@ -373,6 +383,24 @@ window.ROSE_ENGINE = (function () {
   // "3 times" as a count ("it appears 3 times") isn't a statistic; "3 times more likely" or
   // "3 times the risk" is.
   const TIMES_AS_FIGURE_RE = /^\s*(?:more|less|fewer|higher|lower|greater|larger|smaller|bigger|faster|slower|as|the|over|likelier|cheaper|costlier)\b/i;
+
+  // Answer quality (slop). Stock phrases that add no information.
+  const PADDING_RE = /\b(?:I hope (?:this|that) helps|(?:let me know|feel free to (?:ask|reach out)) if you (?:have|need) (?:any )?(?:other |more |further |additional )?(?:questions|help)|I(?:'|\u2019)?d be (?:happy|glad) to help|I would be (?:happy|glad) to help|it(?:'|\u2019)?s (?:important|worth) (?:to note|noting|mentioning) that|it is (?:important|worth) (?:to note|noting|mentioning) that|as an AI(?: language model)?|(?:certainly|sure|absolutely|of course)[!,.]\s+here(?:'|\u2019)?s|there are many factors to consider|this is a (?:complex|nuanced) (?:topic|question|issue))\b/gi;
+  // A summary at the end of a short answer repeats what was just said.
+  const CONCLUSION_RE = /(?:^|\n|[.!?]\s+)(in (?:conclusion|summary)|to (?:sum up|summari[sz]e)|overall)[,:]/gi;
+  // Drafts, letters and emails the person asked for: their sign-offs and summaries belong there.
+  const DRAFT_RE = /^\s*(?:dear\b|hi\b|hello\b|subject:|to:|re:)/im;
+  const STOP_WORDS = new Set('the a an and or but of to in on for with at by from is are was were be been being it its this that these those as if then than so such can could would should will may might must do does did have has had not no you your we our they their he she his her them i me my at into about over under more most very also just only all any each other some'.split(' '));
+  function contentWords(s) {
+    return (s.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []).filter(function (w) { return !STOP_WORDS.has(w); });
+  }
+  function overlap(a, b) {
+    const A = new Set(a), B = new Set(b);
+    let same = 0;
+    A.forEach(function (w) { if (B.has(w)) same++; });
+    return same / Math.min(A.size, B.size);
+  }
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
   // Each reason follows "<level> because" and never says what to do next (docs/flagging-system.md).
   const IN = {
@@ -458,6 +486,33 @@ window.ROSE_ENGINE = (function () {
       });
       return out;
     },
+    padding: function (t) {
+      if (DRAFT_RE.test(t)) return [];
+      const reason = 'it is a stock phrase that adds no information.';
+      const out = findAll(PADDING_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: reason }; });
+      if ((t.match(/\S+/g) || []).length < 300) {
+        findAll(CONCLUSION_RE, t, function (m) {
+          const start = m.index + m[0].indexOf(m[1]);
+          return { start: start, end: start + m[1].length, reason: 'it opens a summary at the end of a short answer, repeating what was just said.' };
+        }).forEach(function (f) { out.push(f); });
+      }
+      return out;
+    },
+    repeats: function (t) {
+      if (DRAFT_RE.test(t)) return [];
+      const out = [];
+      const seen = [];
+      sentences(t).forEach(function (s) {
+        const words = contentWords(s.text);
+        if (words.length < 6) return;
+        const earlier = seen.find(function (w) { return overlap(w, words) >= 0.8; });
+        if (earlier) {
+          const lead = s.text.match(/^\s*/)[0].length;
+          out.push({ start: s.start + lead, end: s.start + s.text.trimEnd().length, reason: 'it makes the same point as an earlier sentence.' });
+        } else seen.push(words);
+      });
+      return out;
+    },
     future: function (t) {
       const out = [];
       const year = new Date().getFullYear();
@@ -472,7 +527,8 @@ window.ROSE_ENGINE = (function () {
     },
   };
 
-  // options: { vault, userMessage (the original, with real details), flagOn: function (type) -> bool }
+  // options: { vault, userMessage (the original, with real details), flagOn: function (type) -> bool,
+  //            learned: { type: level offset } (from ratings), extra: { type: [words you added] } }
   function check(answer, options) {
     const F = window.ROSE_FLAGS;
     const restored = options.vault.restore(answer);
@@ -482,6 +538,28 @@ window.ROSE_ENGINE = (function () {
     Object.keys(IN).forEach(function (type) {
       if (!options.flagOn(type)) return;
       IN[type](text, ctx).forEach(function (f) { found.push(Object.assign(f, { type: type })); });
+    });
+    // Your own flags with example words or phrases (the rest of your own flags need an AI), and
+    // words you added to a built-in type (options.extra: { type: [words] }).
+    function phraseRe(list) { return new RegExp('(?:^|\\b)(?:' + list.map(escapeRe).join('|') + ')(?=\\b|$)', 'gi'); }
+    F.allIds().forEach(function (id) {
+      const t = F.TYPES[id];
+      if (!options.flagOn(id)) return;
+      const own = t.own ? t.phrases : [];
+      const extra = ((options.extra || {})[id] || []).filter(function (w) { return String(w).trim().length > 1; });
+      if (own.length) findAll(phraseRe(own), text).forEach(function (f) {
+        found.push({ start: f.start, end: f.end, type: id, reason: 'it matches your flag “' + t.label + '”.' });
+      });
+      if (extra.length && !t.own) findAll(phraseRe(extra), text).forEach(function (f) {
+        found.push({ start: f.start, end: f.end, type: id, reason: 'it uses words you added to “' + t.label + '”.' });
+      });
+    });
+    // Learning: each type's level after your ratings (offsets), with the floor. null = quieted.
+    const offsets = options.learned || {};
+    const levelFor = {};
+    found = found.filter(function (f) {
+      if (!(f.type in levelFor)) levelFor[f.type] = F.levelOf(f.type, offsets[f.type] || 0);
+      return levelFor[f.type] !== null;
     });
     // A case name inside a full citation is already covered by the citation flag.
     const cites = found.filter(function (f) { return f.type === 'citation'; });
@@ -501,9 +579,9 @@ window.ROSE_ENGINE = (function () {
     const all = whole.map(function (f) { return { start: -1, end: -1, parts: [f] }; }).concat(merged).map(function (g) {
       const seen = {};
       const parts = g.parts.filter(function (p) { if (seen[p.type]) return false; seen[p.type] = true; return true; })
-        .map(function (p) { return { id: p.type, reason: p.reason }; });
-      const level = parts.some(function (p) { return F.TYPES[p.id].level === 'closer'; }) ? 'closer' : 'check';
-      return { start: g.start, end: g.end, text: g.start >= 0 ? text.slice(g.start, g.end) : '', level: level, parts: parts };
+        .map(function (p) { return { id: p.type, reason: p.reason, level: levelFor[p.type] }; });
+      const level = parts.reduce(function (best, p) { return F.LEVELS[p.level].rank > F.LEVELS[best].rank ? p.level : best; }, parts[0].level);
+      return { start: g.start, end: g.end, text: g.start >= 0 ? text.slice(g.start, g.end) : '', level: level, folded: level === 'faint', parts: parts };
     });
     // The same words flagged for the same reasons more than once become one flag: "also" holds the
     // other places (still highlighted) and "count" says how many there are in all.
@@ -519,10 +597,13 @@ window.ROSE_ENGINE = (function () {
       flags.push(f);
     });
     flags.forEach(function (f, i) { f.n = i; });
-    // Order: "Take a closer look" first, then whole-answer flags, then reading order.
+    // Order: strongest sign first, then whole-answer flags, then reading order.
     flags.sort(function (a, b) { return F.LEVELS[b.level].rank - F.LEVELS[a.level].rank || a.start - b.start; });
     return { text: text, restoredCount: restored.count, unknown: restored.unknown, flags: flags };
   }
 
-  return { KINDS: KINDS, Vault: Vault, protect: protect, check: check, MAX_SHOWN: 5 };
+  // Does the person's own message read as a leading question? (The before-send note.)
+  function leadingQuestion(message) { return LEADING_QUESTION_RE.test(String(message || '')); }
+
+  return { KINDS: KINDS, Vault: Vault, protect: protect, check: check, leadingQuestion: leadingQuestion, MAX_SHOWN: 5 };
 })();

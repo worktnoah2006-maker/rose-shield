@@ -34,7 +34,9 @@ const client = new Client({ name: 'rose-claude-set', version: '1.0.0' });
 await client.connect(new StdioClientTransport({
   command: process.execPath,
   args: [path.join(HERE, '..', 'build', 'server', 'index.mjs')],
-  env: Object.assign({}, process.env, { ROSE_EVERYDAY: 'false', ROSE_NAMES: '', ROSE_SETTINGS_CODE: '', ROSE_DATA_DIR: tmp }),
+  env: Object.assign({}, process.env, { ROSE_EVERYDAY: 'false', ROSE_NAMES: '', ROSE_SETTINGS_CODE: '', ROSE_DATA_DIR: tmp,
+    // The quality set's own flag (own-1), the same words as extension/test/ai-quality-set.js.
+    ROSE_OWN_FLAGS: 'Law from the United States: mentions of United States laws, courts, agencies or legal terms, which may not apply where I live' }),
 }));
 
 const overlaps = (x, y) => x.start < y.end && y.start < x.end;
@@ -75,7 +77,7 @@ function sum(name, results) {
 }
 
 const out = { date: new Date().toISOString().slice(0, 10), model: MODEL, sets: {} };
-for (const name of ['main', 'holdout']) {
+for (const name of ['main', 'holdout', 'quality'].filter((n) => SETS[n])) {
   const results = [];
   for (const a of SETS[name]) results.push(await score(a));
   out.sets[name] = { summary: sum(name, results), results };

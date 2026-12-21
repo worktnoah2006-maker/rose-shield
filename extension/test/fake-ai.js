@@ -20,6 +20,7 @@
       if (/\bcourts? have\b|\bgenerally\b|\busually\b/i.test(s)) flags.push({ type: 'nosource', quote: s, reason: 'it describes what courts do without naming a decision or a source.' });
       if (/\bstrong case\b|\bclearly\b/i.test(s)) flags.push({ type: 'framing', quote: s, reason: 'it agrees the case is strong without giving reasons for that view.' });
       if (/\bwill\b/i.test(s) && /\brecover|win|save\b/i.test(s)) flags.push({ type: 'certain', quote: s, reason: 'it states an outcome as certain.' });
+      if (/\bdepends on (?:many|several|various) factors\b|\bvarious options\b/i.test(s)) flags.push({ type: 'vague', quote: s, reason: 'it says the answer depends on factors without naming any.' });
     });
     flags.push({ type: 'citation', quote: 'Smith v. Imaginary, 2099 XYZ 1', reason: 'the citation appears in the text.' });
     if (sentences[0]) flags.push({ type: 'nosource', quote: sentences[0], reason: 'this claim is false.' });

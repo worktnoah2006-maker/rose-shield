@@ -1,6 +1,6 @@
 {
   "name": "rose-for-claude",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "R.O.S.E. for Claude: hides details in files Claude opens and flags the parts of Claude's answers worth checking.",
   "type": "module",
@@ -12,6 +12,7 @@
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   },
   "devDependencies": {

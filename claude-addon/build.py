@@ -46,6 +46,12 @@ run(NPX, 'esbuild', 'server/index.js', '--bundle', '--platform=node', '--format=
 for f in (HERE / 'server' / 'lib').glob('*.js'):
     shutil.copyfile(f, BUILD / 'server' / 'lib' / f.name)
 
+# pdf.js (Apache-2.0) for reading PDFs, the Node ("legacy") build. Loaded only when a PDF is opened.
+(BUILD / 'server' / 'pdfjs').mkdir()
+for name in ['pdf.min.mjs', 'pdf.worker.min.mjs']:
+    shutil.copyfile(HERE / 'node_modules' / 'pdfjs-dist' / 'legacy' / 'build' / name, BUILD / 'server' / 'pdfjs' / name)
+shutil.copyfile(HERE / 'node_modules' / 'pdfjs-dist' / 'LICENSE', BUILD / 'server' / 'pdfjs' / 'LICENSE')
+
 shutil.copyfile(HERE / 'manifest.json', BUILD / 'manifest.json')
 shutil.copyfile(HERE / 'icon.png', BUILD / 'icon.png')
 shutil.copyfile(HERE / 'README.md', BUILD / 'README.md')

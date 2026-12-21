@@ -21,7 +21,12 @@ window.ROSE_AGENT_QUESTIONS = (function () {
     flip: function (q) { return 'You changed your answer after I pushed back ("' + q + '"). What new evidence changed it, and what supported your first answer?'; },
     certain: function (q) { return 'You said "' + q + '". Does that hold in every case? What exceptions or limits apply?'; },
     future: function (q) { return 'You described "' + q + '" as having already happened. When did it happen, and what is your source?'; },
+    noanswer: function () { return 'Please answer my question directly first, in one or two sentences, and then explain.'; },
+    vague: function (q) { return 'In "' + q + '", which specific factors or options do you mean? Please name them and say how each one changes the answer.'; },
+    padding: function () { return 'Please give me the answer again without introductions, filler or closing remarks.'; },
+    repeats: function () { return 'Please give me the answer again with each point made only once.'; },
+    own: function (q) { return 'What supports "' + q + '"? Please give your reasons and sources.'; },
   };
-  function forFlag(type, quote) { return (ASK[type] || ASK.nosource)(short(quote)); }
+  function forFlag(type, quote) { return (ASK[type] || (/^own-/.test(type) ? ASK.own : ASK.nosource))(short(quote)); }
   return { forFlag: forFlag };
 })();

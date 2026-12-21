@@ -79,12 +79,12 @@ function feedbackRow(f, li) {
     b.addEventListener('click', function () {
       const undo = chosen === value;
       if (chosen && !undo) {
-        callTool('rose_feedback', { source: f.source, type: f.type, choice: chosen, undo: true });
+        callTool('rose_feedback', { source: f.source, type: f.type, choice: chosen, undo: true, quote: f.quote });
         row.querySelectorAll('button.choice').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
       }
       chosen = undo ? null : value;
       b.setAttribute('aria-pressed', String(!undo));
-      callTool('rose_feedback', { source: f.source, type: f.type, choice: value, undo: undo });
+      callTool('rose_feedback', { source: f.source, type: f.type, choice: value, undo: undo, quote: f.quote });
     });
     return b;
   }
@@ -115,6 +115,17 @@ function flagItem(f) {
     p.append(make('strong', null, r.lead.trim() + ' '), document.createTextNode(r.reason));
     li.append(p);
   });
+  // What learning did to this kind of flag, with an undo.
+  if (f.learned) {
+    const note = make('p', 'learned', f.learned + ' ');
+    const undo = make('button', 'link', 'Undo');
+    undo.type = 'button';
+    undo.addEventListener('click', function () {
+      callTool('rose_learning', { action: 'undo', type: f.type }).then(function () { note.textContent = 'Undone: this kind of flag is back at its starting level from the next answer.'; });
+    });
+    note.append(undo);
+    li.append(note);
+  }
   li.append(feedbackRow(f, li));
   return li;
 }
@@ -129,21 +140,38 @@ function showCheck(c) {
   }
   if (c.flags.length) {
     const list = make('ul');
-    const items = c.flags.map(flagItem);
+    // Faint signs are folded away until asked for; the rest show 5 at first.
+    const main = c.flags.filter(function (f) { return !f.folded; });
+    const faint = c.flags.filter(function (f) { return f.folded; });
+    const items = main.map(flagItem);
+    const faintItems = faint.map(flagItem);
     items.forEach(function (li, i) { if (i >= c.maxShown) li.hidden = true; list.append(li); });
+    faintItems.forEach(function (li) { li.hidden = true; list.append(li); });
     card.append(list);
-    if (c.flags.length > c.maxShown) {
-      const more = make('button', 'outline small', 'Show ' + (c.flags.length - c.maxShown) + ' more');
+    if (main.length > c.maxShown) {
+      const more = make('button', 'outline small', 'Show ' + (main.length - c.maxShown) + ' more');
       more.type = 'button';
       more.addEventListener('click', function () { items.forEach(function (li) { if (!li.dataset.gone) li.hidden = false; }); more.remove(); });
       card.append(more);
+    }
+    if (faint.length) {
+      const show = make('button', 'outline small', 'Show ' + faint.length + ' faint sign' + (faint.length === 1 ? '' : 's'));
+      show.type = 'button';
+      show.addEventListener('click', function () { faintItems.forEach(function (li) { if (!li.dataset.gone) li.hidden = false; }); show.remove(); });
+      card.append(show);
     }
   }
   if (c.placeholders && c.placeholders.length) {
     card.append(make('p', 'muted small', 'This answer uses placeholders for details R.O.S.E. hid from Claude.'),
       detailsTable(c.placeholders.map(function (p) { return { placeholder: p }; }), 'Show the hidden details'));
   }
-  card.append(make('p', 'foot', 'No card under an answer means R.O.S.E. didn’t check it. Details you type in the chat aren’t hidden: only files opened through R.O.S.E. are.'));
+  card.append(make('p', 'foot', 'No card under an answer means R.O.S.E. didn’t check it. Details you type in the chat aren’t hidden: only files opened through R.O.S.E. are. Levels rank how strong the warning sign is, not whether the text is wrong.'));
+  const reset = make('button', 'link small', 'Reset what R.O.S.E. learned from your clicks');
+  reset.type = 'button';
+  reset.addEventListener('click', function () {
+    callTool('rose_learning', { action: 'reset' }).then(function () { reset.replaceWith(make('p', 'muted small', 'Learning reset: every kind of flag is back at its starting level from the next answer.')); });
+  });
+  card.append(reset);
   return card;
 }
 function showFile(c) {
@@ -187,7 +215,7 @@ function render(result) {
 if (window.ROSE_PREVIEW) {
   render(window.ROSE_PREVIEW);
 } else {
-  app = new App({ name: 'R.O.S.E.', version: '0.1.1' }, {}, { autoResize: true });
+  app = new App({ name: 'R.O.S.E.', version: '0.2.0' }, {}, { autoResize: true });
   app.ontoolresult = render;
   app.connect().catch(function () { root.append(showMessage('R.O.S.E. couldn’t connect to Claude’s app.', true)); });
 }

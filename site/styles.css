@@ -17,10 +17,14 @@
   --navy-deep: #0f2147;     /* header and footer bands */
   --accent: #b0315a;        /* rose: buttons, links, highlights */
   --accent-dark: #8c2547;
-  --flag: #fff4d6;          /* "Worth checking" flags: background */
-  --flag-border: #e0b44c;   /* "Worth checking" flags: underline and edge */
-  --flag-closer: #ffe2cf;   /* "Take a closer look" flags: background */
-  --flag-closer-border: #d2691e;
+  --flag: #fff4d6;          /* "Some sign" flags: background */
+  --flag-border: #e0b44c;   /* "Some sign" flags: underline and edge */
+  --flag-clear: #ffe2cf;    /* "Clear sign" flags: background */
+  --flag-clear-border: #d2691e;
+  --flag-strong: #ffd6cc;   /* "Strong sign" flags: background */
+  --flag-strong-border: #b23a1e;
+  --flag-faint: #f1efe9;    /* "Faint sign" flags: background */
+  --flag-faint-border: #8a8478;
   --max-width: 44rem;       /* comfortable reading width */
 }
 
@@ -208,7 +212,9 @@ p  { margin: 0 0 1rem; }
   background: var(--flag);
   white-space: nowrap;
 }
-.lvl-badge.lvl-closer { border-color: var(--flag-closer-border); background: var(--flag-closer); }
+.lvl-badge.lvl-clear { border-color: var(--flag-clear-border); background: var(--flag-clear); }
+.lvl-badge.lvl-strong { border-color: var(--flag-strong-border); background: var(--flag-strong); }
+.lvl-badge.lvl-faint { border-color: var(--flag-faint-border); background: var(--flag-faint); }
 .level-list { list-style: none; padding: 0; margin: 0.5rem 0 1.5rem; }
 .level-list li { display: flex; gap: 0.75rem; align-items: baseline; margin-bottom: 0.5rem; }
 .level-list .lvl-badge { flex: none; width: 9.5rem; text-align: center; }
@@ -450,11 +456,21 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   box-shadow: inset 0 -2px 0 var(--flag-border);
 }
 .flag-mark.active { background: #fbe2a2; }
-.flag-mark.lvl-closer.on, html:not(.js) .flag-mark.lvl-closer {
-  background: var(--flag-closer);
-  box-shadow: inset 0 -2px 0 var(--flag-closer-border);
+.flag-mark.lvl-clear.on, html:not(.js) .flag-mark.lvl-clear {
+  background: var(--flag-clear);
+  box-shadow: inset 0 -2px 0 var(--flag-clear-border);
 }
-.flag-mark.lvl-closer.active { background: #fcc9a6; }
+.flag-mark.lvl-clear.active { background: #fcc9a6; }
+.flag-mark.lvl-strong.on, html:not(.js) .flag-mark.lvl-strong {
+  background: var(--flag-strong);
+  box-shadow: inset 0 -2px 0 var(--flag-strong-border);
+}
+.flag-mark.lvl-strong.active { background: #fbb9a8; }
+.flag-mark.lvl-faint.on, html:not(.js) .flag-mark.lvl-faint {
+  background: var(--flag-faint);
+  box-shadow: inset 0 -2px 0 var(--flag-faint-border);
+}
+.flag-mark.lvl-faint.active { background: #e2ddd2; }
 .flag-mark:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .flag-tip {
   position: absolute;
@@ -472,7 +488,9 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .flag-tip[hidden] { display: none; }
 .flag-tip .tip-type { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: #e8e2e2; margin-bottom: 0.2rem; }
 .lvl-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; background: var(--flag-border); }
-.lvl-dot.lvl-closer { background: var(--flag-closer-border); }
+.lvl-dot.lvl-clear { background: var(--flag-clear-border); }
+.lvl-dot.lvl-strong { background: var(--flag-strong-border); }
+.lvl-dot.lvl-faint { background: var(--flag-faint-border); }
 
 /* P8: flag rules grouped by family */
 .rule-group { font-size: 1rem; margin: 1rem 0 0; }

@@ -2,9 +2,11 @@
  * R.O.S.E. for Claude: everything except the connection to Claude (that's index.js), so it can be
  * tested on its own.
  *
- *   checkAnswer  Shield's 11 pattern flags on Claude's answer, plus Claude's own flags held to the
- *                same rules as the browser's second opinion (extension/ai-check.js validate).
- *   openFile     reads a text file and hides details with Shield's rules before Claude sees it.
+ *   checkAnswer  Shield's pattern flags (15 types, 4 levels) on Claude's answer, plus Claude's own flags
+ *                held to the same rules as the browser's second opinion (extension/ai-check.js validate).
+ *                Levels follow what was learned from the person's Useful / Not useful clicks.
+ *   openFile     reads a text, Word or PDF file and hides details with Shield's rules before Claude sees it.
+ *   learning     undo or reset what was learned (the card only).
  *   reveal       gives the card (never Claude) the real details behind placeholders.
  *   feedback     Useful / Not useful / Dismiss counts, kept in a small file on this computer.
  *
@@ -14,9 +16,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const LEGAL = ['citation', 'casename'];
-const MAX_FILE_BYTES = 1024 * 1024;     // 1 MB
+const MAX_FILE_BYTES = 1024 * 1024;     // 1 MB for text files
+const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB for Word and PDF files
 const MAX_TEXT_CHARS = 150000;          // what Claude receives from one file
 const TEXT_EXTENSIONS = ['.txt', '.md', '.markdown', '.csv', '.tsv', '.json', '.html', '.htm', '.xml', '.log', '.eml', '.yaml', '.yml', '.ini', '.rtf'];
 // Files and folders that usually hold passwords or keys. R.O.S.E. refuses them, even when asked.
@@ -29,10 +33,79 @@ function clean(v) {
   return s.indexOf('${') === 0 ? '' : s;   // an empty setting can arrive unreplaced
 }
 
+// Own flags from the set-up, one per line or separated by ";": "Name: what to flag".
+function parseOwn(text) {
+  return clean(text).split(/[\n;]+/).map(function (line, i) {
+    const m = /^\s*([^:]{2,40}):\s*(.{4,300})$/.exec(line);
+    return m ? { id: 'own-' + (i + 1), name: m[1].trim(), description: m[2].trim(), phrases: [], level: 'some' } : null;
+  }).filter(Boolean);
+}
+
 export function createRose(core, env, dataDir) {
-  const { FLAGS, ENGINE, SETUP, AI } = core;
+  const { FLAGS, ENGINE, SETUP, AI, FILES } = core;
   const vault = new ENGINE.Vault();
-  const feedbackFile = path.join(dataDir || path.join(os.homedir(), '.rose-for-claude'), 'feedback.json');
+  const dir = dataDir || path.join(os.homedir(), '.rose-for-claude');
+  const feedbackFile = path.join(dir, 'feedback.json');
+  const learnedFile = path.join(dir, 'learned.json');
+  const own = parseOwn(env.ROSE_OWN_FLAGS).filter(function (o) { return !AI.ownFlagProblem(o.description); });
+  FLAGS.setOwn(own);
+
+  // pdf.js, loaded the first time a PDF is opened (build/server/pdfjs, next to index.mjs).
+  let pdfjs = null;
+  function getPdfjs() {
+    if (!pdfjs) {
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      const dirs = [path.join(here, 'pdfjs'), path.join(here, '..', 'node_modules', 'pdfjs-dist', 'legacy', 'build')];
+      const at = dirs.find(function (d) { return fs.existsSync(path.join(d, 'pdf.min.mjs')); });
+      if (!at) return Promise.reject(new Error('no pdf reader'));
+      pdfjs = import(pathToFileURL(path.join(at, 'pdf.min.mjs')).href).then(function (m) {
+        m.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(at, 'pdf.worker.min.mjs')).href;
+        return m;
+      });
+    }
+    return pdfjs;
+  }
+
+  /* ---------- Learning (counts in feedback.json, examples and undo points in learned.json) ---------- */
+
+  function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; } }
+  function writeJson(file, data) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2)); }
+  function readLearned() {
+    const l = readJson(learnedFile, {});
+    return { base: l.base && typeof l.base === 'object' ? l.base : {}, examples: Array.isArray(l.examples) ? l.examples.slice(-30) : [] };
+  }
+  function counts(fb, id) {
+    const a = (fb.pattern || {})[id] || {}, b = (fb.claude || {})[id] || {};
+    return { useful: (a.useful || 0) + (b.useful || 0), notuseful: (a.notuseful || 0) + (b.notuseful || 0) };
+  }
+  function offsets() {
+    const fb = readFeedback();
+    const l = readLearned();
+    const out = {};
+    FLAGS.allIds().forEach(function (id) { const o = FLAGS.offsetFrom(counts(fb, id), l.base[id]); if (o) out[id] = o; });
+    return out;
+  }
+  function learning(input) {
+    const fb = readFeedback();
+    const l = readLearned();
+    if (input.action === 'reset') {
+      l.examples = [];
+      FLAGS.allIds().forEach(function (id) { l.base[id] = counts(fb, id); });
+    } else if (input.action === 'undo' && FLAGS.TYPES[input.type]) {
+      l.base[input.type] = counts(fb, input.type);
+    } else return { ok: false };
+    writeJson(learnedFile, l);
+    return { ok: true };
+  }
+  function addExample(type, quote) {
+    const t = String(quote || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (t.length < 3 || !FLAGS.TYPES[type]) return;
+    const l = readLearned();
+    if (l.examples.some(function (e) { return e.type === type && e.text === t; })) return;
+    l.examples.push({ type: type, text: t, at: new Date().toISOString().slice(0, 10) });
+    l.examples = l.examples.slice(-30);
+    writeJson(learnedFile, l);
+  }
 
   /* ---------- Settings (from the add-on's set-up in Claude's app) ---------- */
 
@@ -41,7 +114,8 @@ export function createRose(core, env, dataDir) {
     const terms = clean(env.ROSE_NAMES).split(/[,;\n]+/).map(function (t) { return t.trim(); }).filter(function (t) { return t.length > 1; });
     const fromCode = SETUP.readRulesCode(clean(env.ROSE_SETTINGS_CODE));
     const rules = fromCode || SETUP.RULES.map(function (r) { return r.id; });  // every rule starts on
-    const flagOn = FLAGS.IDS.filter(function (id) { return rules.indexOf(id) !== -1 && !(everyday && LEGAL.indexOf(id) !== -1); });
+    const flagOn = FLAGS.IDS.filter(function (id) { return rules.indexOf(id) !== -1 && !(everyday && LEGAL.indexOf(id) !== -1); })
+      .concat(own.map(function (o) { return o.id; }));
     return { mode: everyday ? 'everyday' : 'work', terms: terms, rules: rules, flagOn: flagOn, fromCode: !!fromCode };
   }
 
@@ -55,21 +129,22 @@ export function createRose(core, env, dataDir) {
     const question = String(input.question || '');
     // An empty vault: the check runs on the text as Claude wrote it, placeholders and all, so the
     // card's data never holds a real detail. The card asks for the details itself (reveal).
-    const pattern = ENGINE.check(answer, { vault: new ENGINE.Vault(), userMessage: question, flagOn: function (id) { return s.flagOn.indexOf(id) !== -1; } });
-    const mine = AI.validate(Array.isArray(input.flags) ? input.flags : [], pattern.text, pattern.flags, s.flagOn, { hasQuestion: !!question.trim() });
+    const learned = offsets();
+    const pattern = ENGINE.check(answer, { vault: new ENGINE.Vault(), userMessage: question, flagOn: function (id) { return s.flagOn.indexOf(id) !== -1; }, learned: learned });
+    const mine = AI.validate(Array.isArray(input.flags) ? input.flags : [], pattern.text, pattern.flags, s.flagOn, { hasQuestion: !!question.trim(), learned: learned });
 
     const flags = pattern.flags.map(function (f) {
-      const main = (f.parts.find(function (p) { return FLAGS.TYPES[p.id].level === f.level; }) || f.parts[0]).id;
+      const main = (f.parts.find(function (p) { return p.level === f.level; }) || f.parts[0]).id;
       return {
         source: 'pattern', type: main, level: f.level, levelLabel: levelLabel(f.level), title: FLAGS.TYPES[main].label,
-        quote: f.text, start: f.start, count: f.count || 1,
-        reasons: f.parts.map(function (p) { return { title: FLAGS.TYPES[p.id].label, lead: FLAGS.lead(p.id), reason: p.reason }; }),
+        quote: f.text, start: f.start, count: f.count || 1, folded: f.level === 'faint', learned: FLAGS.learnedNote(main, learned[main] || 0),
+        reasons: f.parts.map(function (p) { return { title: FLAGS.TYPES[p.id].label, lead: FLAGS.lead(p.id, p.level), reason: p.reason }; }),
       };
     }).concat(mine.kept.map(function (f) {
       return {
         source: 'claude', type: f.type, level: f.level, levelLabel: levelLabel(f.level), title: FLAGS.TYPES[f.type].label,
-        quote: f.text, start: f.start,
-        reasons: [{ title: FLAGS.TYPES[f.type].label, lead: FLAGS.lead(f.type), reason: f.reason }],
+        quote: f.text, start: f.start, folded: f.level === 'faint', learned: FLAGS.learnedNote(f.type, learned[f.type] || 0),
+        reasons: [{ title: FLAGS.TYPES[f.type].label, lead: FLAGS.lead(f.type, f.level), reason: f.reason }],
       };
     }));
     flags.sort(function (a, b) {
@@ -79,17 +154,20 @@ export function createRose(core, env, dataDir) {
     const card = {
       view: 'check',
       mode: s.mode,
-      summary: flags.length ? FLAGS.countLine(flags.map(function (f) { return f.type; })) : 'Checked: no flags in this answer.',
+      summary: flags.length ? FLAGS.countLine(flags.map(function (f) { return f.level; })) : 'Checked: no flags in this answer.',
       flags: flags,
       maxShown: ENGINE.MAX_SHOWN,
       fromClaude: mine.kept.length,
       droppedFromClaude: mine.dropped.length,
       placeholders: placeholdersIn(answer),
     };
-    const counts = pattern.flags.length + ' from R.O.S.E.\'s own checks, ' + mine.kept.length + ' of yours kept' +
+    const tally = pattern.flags.length + ' from R.O.S.E.\'s own checks, ' + mine.kept.length + ' of yours kept' +
       (mine.dropped.length ? ', ' + mine.dropped.length + ' of yours left out for breaking the flag rules' : '');
-    const text = 'R.O.S.E. checked this answer: ' + (flags.length ? flags.length + ' flag' + (flags.length === 1 ? '' : 's') + ' (' + counts + ')' : 'no flags') +
-      '. They are shown to the person in the R.O.S.E. card below your answer. Don\'t repeat, reword or argue with them.';
+    // Learning: parts this person marked useful before, so later self-checks notice similar parts.
+    const ex = readLearned().examples.slice(-6).filter(function (e) { return s.flagOn.indexOf(e.type) !== -1; });
+    const text = 'R.O.S.E. checked this answer: ' + (flags.length ? flags.length + ' flag' + (flags.length === 1 ? '' : 's') + ' (' + tally + ')' : 'no flags') +
+      '. They are shown to the person in the R.O.S.E. card below your answer. Don\'t repeat, reword or argue with them.' +
+      (ex.length ? ' When you check later answers, the person found flags like these useful before: ' + ex.map(function (e) { return e.type + ' "' + e.text + '"'; }).join('; ') + '.' : '');
     return { card: card, text: text, dropped: mine.dropped };
   }
 
@@ -108,7 +186,11 @@ export function createRose(core, env, dataDir) {
 
   function refuse(why) { const e = new Error(why); e.refused = true; throw e; }
 
+  // Resolves { card, text }; a refusal rejects with e.refused set.
   function openFile(input) {
+    try { return openFileStart(input); } catch (e) { return Promise.reject(e); }
+  }
+  function openFileStart(input) {
     const s = settings();
     const raw = clean(input.path);
     if (!raw) refuse('No file path was given.');
@@ -123,12 +205,22 @@ export function createRose(core, env, dataDir) {
     try { stat = fs.statSync(full); } catch (e) { refuse('There\'s no file at ' + full + '.'); }
     if (!stat.isFile()) refuse(full + ' isn\'t a file.');
     const ext = path.extname(name).toLowerCase();
-    if (TEXT_EXTENSIONS.indexOf(ext) === -1) {
-      refuse('R.O.S.E. can only open plain text files for now (' + TEXT_EXTENSIONS.join(', ') + '). ' +
-        (ext === '.docx' || ext === '.pdf' ? 'Word and PDF files aren\'t supported yet: save it as a .txt file first.' : ''));
+    const doc = ext === '.docx' || ext === '.pdf';
+    if (TEXT_EXTENSIONS.indexOf(ext) === -1 && !doc) {
+      refuse('R.O.S.E. opens text, Word (.docx) and PDF files (' + TEXT_EXTENSIONS.join(', ') + ', .docx, .pdf). ' +
+        (ext === '.doc' ? 'Older Word files (.doc) aren\'t supported: save it as .docx first.' : ''));
     }
-    if (stat.size > MAX_FILE_BYTES) refuse(name + ' is larger than 1 MB, the most R.O.S.E. opens at once.');
-    const text = fs.readFileSync(full, 'utf8');
+    if (!doc && stat.size > MAX_FILE_BYTES) refuse(name + ' is larger than 1 MB, the most R.O.S.E. opens at once.');
+    if (doc && stat.size > MAX_DOC_BYTES) refuse(name + ' is larger than 10 MB, the most R.O.S.E. opens at once.');
+    const bytes = new Uint8Array(fs.readFileSync(full));
+    return (doc ? FILES.read(bytes, name, getPdfjs) : Promise.resolve({ text: new TextDecoder().decode(bytes), scanned: false }))
+      .catch(function () { refuse('R.O.S.E. couldn\'t read ' + name + '. It may be damaged or protected with a password.'); })
+      .then(function (read) { return finishOpen(name, read, s); });
+  }
+
+  function finishOpen(name, read, s) {
+    const text = read.text;
+    if (read.scanned) refuse(name + ' has no text R.O.S.E. can read (it may be a scanned page). R.O.S.E. didn\'t open it, so check it yourself before sharing it.');
     if (text.indexOf('\u0000') !== -1) refuse(name + ' doesn\'t look like a text file.');
 
     // No one can be asked while Claude reads a file, so guessed names are hidden (the safer choice)
@@ -173,6 +265,9 @@ export function createRose(core, env, dataDir) {
     const source = input.source === 'claude' ? 'claude' : 'pattern';
     const choice = ['useful', 'notuseful', 'dismiss'].indexOf(input.choice) !== -1 ? input.choice : null;
     if (!choice || !FLAGS.TYPES[input.type]) return { ok: false };
+    // A part marked useful becomes an example to learn from (the quote is Claude's text, so any
+    // details in it are already placeholders).
+    if (choice === 'useful' && !input.undo && input.quote) addExample(input.type, input.quote);
     const data = readFeedback();
     data[source] = data[source] || {};
     const row = data[source][input.type] = data[source][input.type] || { useful: 0, notuseful: 0, dismiss: 0 };
@@ -193,5 +288,5 @@ export function createRose(core, env, dataDir) {
     return prompt.slice(start, end).replace(/R\.O\.S\.E\. Shield/g, 'R.O.S.E.').trim();
   }
 
-  return { settings: settings, checkAnswer: checkAnswer, openFile: openFile, reveal: reveal, feedback: feedback, flagGuide: flagGuide, vault: vault, feedbackFile: feedbackFile };
+  return { settings: settings, checkAnswer: checkAnswer, openFile: openFile, reveal: reveal, feedback: feedback, learning: learning, offsets: offsets, flagGuide: flagGuide, vault: vault, feedbackFile: feedbackFile, learnedFile: learnedFile };
 }

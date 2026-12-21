@@ -36,7 +36,7 @@
     <section aria-labelledby="import-h">
       <h2 id="import-h">Import rules from the website</h2>
       <label class="field-label" for="import-code">Paste the rules code from the "Your starting setup" page of the R.O.S.E. website. It switches on the rules you chose there and switches off the rest.</label>
-      <textarea id="import-code" rows="2" spellcheck="false" placeholder="ROSE-RULES-1: …"></textarea>
+      <textarea id="import-code" rows="2" spellcheck="false" placeholder="ROSE-RULES-2: …"></textarea>
       <p class="row"><button type="button" class="button" id="import">Import</button> <span id="import-done" class="muted" role="status"></span></p>
     </section>
 
@@ -44,6 +44,10 @@
       <h2 id="out-h">Before you send</h2>
       <p class="muted">R.O.S.E. Shield hides these details before your message reaches the AI, and puts them back in the answer.</p>
       <div id="rules-out" class="rule-list"></div>
+      <h3>Files you attach</h3>
+      <label class="rule"><input type="checkbox" id="uploads"> <span><strong>Check files I attach</strong> (text, Word and PDF files) for these details before they upload to ChatGPT or Claude, and offer a safe copy. Files are read on this computer only. Pictures and scanned pages can’t be read. If a site changes how uploads work, Shield may not see a file, so check what you attach.</span></label>
+      <h3>A note on leading questions</h3>
+      <label class="rule"><input type="checkbox" id="lead-note"> <span><strong>Show a note when my question suggests an answer</strong>, such as “this is fine, right?”. AIs tend to agree with how a question is asked. The note never changes your message, and sending again goes ahead.</span></label>
     </section>
 
     <section aria-labelledby="terms-h">
@@ -62,8 +66,40 @@
 
     <section aria-labelledby="in-h">
       <h2 id="in-h">In the AI's answer</h2>
-      <p class="muted">Every flag type starts on. Switch off any you don't need.</p>
+      <p class="muted">Every flag type starts on. Switch off any you don't need. Each flag shows how strong a sign it is: Strong, Clear, Some or Faint. The levels rank the warning sign, not whether the text is wrong. Faint signs are folded away under the answer until you open them. “Doesn’t answer the question” and “Vague, no specifics” need the second opinion (the AI built into Chrome).</p>
       <div id="rules-in"></div>
+      <p id="in-done" class="muted" role="status"></p>
+    </section>
+
+    <section aria-labelledby="own-h">
+      <h2 id="own-h">Your own flags</h2>
+      <p class="muted">Describe something you want flagged, in your own words. Example words are matched on any computer. The description itself is checked by the second opinion (the AI built into Chrome). Your own flags point to kinds of text: they can’t decide what is true or false.</p>
+      <div id="own-list"></div>
+      <h3>Add a flag</h3>
+      <div class="field"><label class="field-label" for="own-name">Name</label><input type="text" id="own-name" maxlength="40" placeholder="For example: US law"></div>
+      <div class="field"><label class="field-label" for="own-desc">What to flag</label><textarea id="own-desc" rows="2" placeholder="For example: mentions of United States laws, courts or agencies"></textarea></div>
+      <div class="field"><label class="field-label" for="own-words">Example words or phrases (optional, one per line)</label><textarea id="own-words" rows="3" spellcheck="false"></textarea></div>
+      <div class="field"><label class="field-label" for="own-level">How strong a sign</label><select id="own-level"></select></div>
+      <p class="row"><button type="button" class="button" id="own-check">Check it</button> <span id="own-msg" class="muted" role="status"></span></p>
+      <div id="own-readback" class="readback" hidden></div>
+      <p class="muted">Ready-made: <button type="button" class="link" id="own-us">Law from the United States</button>, for people outside the US.</p>
+    </section>
+
+    <section aria-labelledby="extra-h">
+      <h2 id="extra-h">Words to add to a flag</h2>
+      <p class="muted">Add your own words to one of the built-in flags. For example, add “insiders say” to “No source to check”.</p>
+      <div class="field"><label class="field-label" for="extra-type">Flag</label><select id="extra-type"></select></div>
+      <div class="field"><label class="field-label" for="extra-words">Words or phrases, one per line</label><textarea id="extra-words" rows="3" spellcheck="false"></textarea></div>
+      <p class="row"><button type="button" class="button" id="save-extra">Save the words</button> <span id="extra-done" class="muted" role="status"></span></p>
+    </section>
+
+    <section aria-labelledby="learned-h">
+      <h2 id="learned-h">What R.O.S.E. learned</h2>
+      <p class="muted">Your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Legal citations, cases with no citation, future dates, figures and the three agreement flags never drop below “Some sign” from clicks: only switching them off above does that. Parts you marked useful are kept as examples for the second opinion, with your saved details swapped for placeholders. All of this stays on this computer.</p>
+      <div id="learned-levels"></div>
+      <h3>Examples it learns from</h3>
+      <div id="learned-examples"></div>
+      <p class="row"><button type="button" class="button button-outline" id="reset-learning">Reset learning</button> <span id="learned-done" class="muted" role="status"></span></p>
     </section>
 
     <section aria-labelledby="saved-h">

@@ -18,10 +18,13 @@ import { z } from 'zod';
 import { loadCore } from './core.js';
 import { createRose } from './rose.js';
 
-const VERSION = '0.1.0';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+// The version (and the card's address, so Claude's app never shows an old card) comes from manifest.json.
+const VERSION = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.json'), 'utf8')).version;
 const CARD_URI = 'ui://rose/card-' + VERSION + '.html';
 
+// stdout carries the conversation with Claude's app: anything a library prints goes to stderr.
+console.log = console.info = console.warn = console.error;
 const core = loadCore(path.join(HERE, 'lib'));
 const rose = createRose(core, process.env, process.env.ROSE_DATA_DIR || null);
 
@@ -67,13 +70,13 @@ registerAppTool(server, 'rose_check_answer', {
 
 registerAppTool(server, 'rose_open_file', {
   title: 'R.O.S.E.: open a file with details hidden',
-  description: 'Reads a plain text file (.txt, .md, .csv, .json, .html and similar, up to 1 MB) and hides private details (names, addresses, ID, account and case numbers, and the person\'s own list of names) before you see it. Use it whenever the person asks you to read a file. Give the full path.',
+  description: 'Reads a text file (.txt, .md, .csv, .json, .html and similar, up to 1 MB), a Word file (.docx) or a PDF with text in it (up to 10 MB), and hides private details (names, addresses, ID, account and case numbers, and the person\'s own list of names) before you see it. Use it whenever the person asks you to read a file. Give the full path.',
   inputSchema: { path: z.string().describe('Full path of the file on this computer.') },
   annotations: { readOnlyHint: true, openWorldHint: false },
   _meta: { ui: { resourceUri: CARD_URI } },
 }, async function (args) {
   try {
-    const r = rose.openFile(args);
+    const r = await rose.openFile(args);
     return { content: [{ type: 'text', text: r.text }], structuredContent: r.card };
   } catch (e) {
     const message = e && e.refused ? e.message : 'R.O.S.E. couldn\'t open that file.';
@@ -99,11 +102,22 @@ registerAppTool(server, 'rose_feedback', {
     type: z.string(),
     choice: z.enum(['useful', 'notuseful', 'dismiss']),
     undo: z.boolean().optional(),
+    quote: z.string().max(400).optional(),
   },
   _meta: { ui: { resourceUri: CARD_URI, visibility: ['app'] } },
 }, async function (args) {
   const r = rose.feedback(args);
   return { content: [{ type: 'text', text: r.ok ? 'Saved.' : 'Not saved.' }], structuredContent: r };
+});
+
+registerAppTool(server, 'rose_learning', {
+  title: 'R.O.S.E.: undo or reset what was learned',
+  description: 'Used by the R.O.S.E. card only.',
+  inputSchema: { action: z.enum(['undo', 'reset']), type: z.string().optional() },
+  _meta: { ui: { resourceUri: CARD_URI, visibility: ['app'] } },
+}, async function (args) {
+  const r = rose.learning(args);
+  return { content: [{ type: 'text', text: r.ok ? 'Done.' : 'Nothing changed.' }], structuredContent: r };
 });
 
 registerAppResource(server, 'R.O.S.E. card', CARD_URI, { description: 'The R.O.S.E. card: flags and hidden details.' }, async function () {

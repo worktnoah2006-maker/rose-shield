@@ -113,13 +113,17 @@
       <h2 id="flags-h"><span class="step-number">5.</span>It flags what's worth checking</h2>
       <p>R.O.S.E. Shield reads the AI's answer and marks the parts worth a second look. Each flag names what it found and gives a reason. It never changes the answer.</p>
 
-      <h3>Two levels</h3>
+      <h3>Four levels</h3>
+      <p>Each flag says how strong a warning sign it is. A level ranks the sign, never whether the text is wrong.</p>
       <ul class="level-list">
-        <li><span class="lvl-badge lvl-closer">Take a closer look</span> The part could put a client or a piece of work at real risk if it is relied on unchecked.</li>
-        <li><span class="lvl-badge lvl-check">Worth checking</span> A weaker sign that still deserves a second look.</li>
+        <li><span class="lvl-badge lvl-strong">Strong sign</span> Something that is very rarely right as written, such as a past event dated in the future.</li>
+        <li><span class="lvl-badge lvl-clear">Clear sign</span> A sign that could put a client or a piece of work at real risk if it is relied on unchecked.</li>
+        <li><span class="lvl-badge lvl-some">Some sign</span> A weaker sign that still deserves a second look.</li>
+        <li><span class="lvl-badge lvl-faint">Faint sign</span> A small sign, such as padding. Faint signs are folded away until you ask to see them.</li>
       </ul>
+      <p>Your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Legal citations, cases, figures, future dates and the three agreement flags never drop below Some sign, however they're rated. See <a href="use.html#learning-h">what R.O.S.E. learns</a>.</p>
 
-      <h3>Eleven kinds of flag</h3>
+      <h3>Fifteen kinds of flag</h3>
       <table class="flag-table">
         <thead>
           <tr><th scope="col">Flag</th><th scope="col">Level</th><th scope="col">Example, and the reason given</th></tr>
@@ -128,32 +132,32 @@
           <tr class="flag-family"><th scope="rowgroup" colspan="3">Sources <span>Where a claim comes from, and whether it can be traced.</span></th></tr>
           <tr>
             <th scope="row">Legal citation</th>
-            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td><span class="lvl-badge lvl-clear">Clear sign</span></td>
             <td>"Mendez v. Clarke, 214 F.3d 1187 (9th Cir. 2000)" <span class="flag-why">Because it hasn't been confirmed that this case exists or says what the AI claims.</span></td>
           </tr>
           <tr>
             <th scope="row">Case with no citation</th>
-            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td><span class="lvl-badge lvl-clear">Clear sign</span></td>
             <td>"As held in Porter v. Lakeside Freight…" <span class="flag-why">Because the case is named with no citation, so it can't be looked up as written.</span></td>
           </tr>
           <tr>
             <th scope="row">No source to check</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-some">Some sign</span></td>
             <td>"Studies show…" or "A study by the Westfield Institute…" <span class="flag-why">Because the source is unnamed, or given without an author, date or link.</span></td>
           </tr>
           <tr>
             <th scope="row">Statistic with no source</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-some">Some sign</span></td>
             <td>"87% of customers switch within six months." <span class="flag-why">Because the number is given with no source.</span></td>
           </tr>
           <tr>
             <th scope="row">No sources at all</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-faint">Faint sign</span></td>
             <td>A long answer full of claims, with no sources anywhere. <span class="flag-why">Because the whole answer makes claims without a single source.</span></td>
           </tr>
           <tr>
             <th scope="row">Source may have an interest</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-clear">Clear sign</span></td>
             <td>"According to a white paper by BrightPath Software…" <span class="flag-why">Because the source sells what it is praising, so it may benefit from the claim.</span></td>
           </tr>
         </tbody>
@@ -161,17 +165,17 @@
           <tr class="flag-family"><th scope="rowgroup" colspan="3">Agreement <span>The AI going along with you instead of giving reasons.</span></th></tr>
           <tr>
             <th scope="row">Agreed with your framing</th>
-            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td><span class="lvl-badge lvl-clear">Clear sign</span></td>
             <td>You ask "Doesn't this clearly support our plan?" and the AI replies "Yes, it clearly does." <span class="flag-why">Because the question assumed the answer, and the AI simply agreed.</span></td>
           </tr>
           <tr>
             <th scope="row">Praise instead of substance</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-some">Some sign</span></td>
             <td>"Great question! You're absolutely right…" <span class="flag-why">Because the answer offers praise in place of reasons.</span></td>
           </tr>
           <tr>
             <th scope="row">Changed position after pushback</th>
-            <td><span class="lvl-badge lvl-closer">Take a closer look</span></td>
+            <td><span class="lvl-badge lvl-strong">Strong sign</span></td>
             <td>You ask "Are you sure?" and the AI replies "You're right, I apologise…" <span class="flag-why">Because the AI changed its answer after pushback, without any new evidence.</span></td>
           </tr>
         </tbody>
@@ -179,16 +183,41 @@
           <tr class="flag-family"><th scope="rowgroup" colspan="3">Wording <span>How a claim is stated.</span></th></tr>
           <tr>
             <th scope="row">Very certain wording</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-some">Some sign</span></td>
             <td>"This will definitely succeed." <span class="flag-why">Because few questions have absolute answers, yet this is stated as certain.</span></td>
           </tr>
           <tr>
             <th scope="row">Date in the future</th>
-            <td><span class="lvl-badge lvl-check">Worth checking</span></td>
+            <td><span class="lvl-badge lvl-strong">Strong sign</span></td>
             <td>"The limit was raised in 2031." <span class="flag-why">Because it describes a past event, but the year hasn't happened yet.</span></td>
           </tr>
         </tbody>
+        <tbody>
+          <tr class="flag-family"><th scope="rowgroup" colspan="3">Answer quality <span>Answers that are padded, repeat themselves, stay vague or talk around the question.</span></th></tr>
+          <tr>
+            <th scope="row">Doesn’t answer the question</th>
+            <td><span class="lvl-badge lvl-clear">Clear sign</span></td>
+            <td>You ask "Can I end the lease early?" and the AI explains what a lease is. <span class="flag-why">Because the answer talks around what was asked. Found by an AI (Chrome's built-in AI, or Claude in R.O.S.E. for Claude).</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Vague, no specifics</th>
+            <td><span class="lvl-badge lvl-some">Some sign</span></td>
+            <td>"It depends on many factors." <span class="flag-why">Because it gives nothing specific to act on or check. Found by an AI, like the flag above.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Padding</th>
+            <td><span class="lvl-badge lvl-faint">Faint sign</span></td>
+            <td>"I hope this helps! Let me know if you have any other questions." <span class="flag-why">Because it is a stock phrase that adds no information.</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Repeats itself</th>
+            <td><span class="lvl-badge lvl-faint">Faint sign</span></td>
+            <td>The same point, made twice in nearly the same words. <span class="flag-why">Because it makes the same point as an earlier sentence.</span></td>
+          </tr>
+        </tbody>
       </table>
+      <p>Padding and repeats aren't flagged in letters, emails and other drafts you asked for.</p>
+      <p>You can also add <strong>your own flags</strong>, in plain English, and add your own words to a built-in flag. See <a href="use.html#own-h">your own flags</a>.</p>
       <p>When R.O.S.E. Shield can't give an accurate reason for a flag, it stays silent rather than guess.</p>
       <p>A flag is not a verdict. It doesn't mean the AI is wrong. It shows you where to look before you rely on the answer or share it.</p>
     </section>

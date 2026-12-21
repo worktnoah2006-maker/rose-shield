@@ -31,15 +31,29 @@
   // The message text the visitor has already seen protected. Sending it goes straight through.
   let approved = null;
 
-  STORE.get(['settings', 'vault']).then(function (d) {
+  // Learning (0.3.0): rating counts and what was learned, turned into a level offset per type.
+  let learn = { feedback: {}, aiFeedback: {}, learned: null };
+  let offsets = {};
+  function updateOffsets() { offsets = STORE.learnedOffsets(learn); }
+
+  STORE.get(['settings', 'vault', 'feedback', 'aiFeedback', 'learned']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
     vault = E.Vault.fromJSON(d.vault);
+    learn = { feedback: d.feedback || {}, aiFeedback: d.aiFeedback || {}, learned: d.learned || null };
+    updateOffsets();
     ready = true;
     scheduleScan(0);
   });
   STORE.onChange(function (c) {
     let changed = false;
     if ('settings' in c) { settings = STORE.settingsFrom(c.settings); changed = true; }
+    ['feedback', 'aiFeedback', 'learned'].forEach(function (k) {
+      if (!(k in c)) return;
+      const before = JSON.stringify(offsets);
+      learn[k] = c[k] || (k === 'learned' ? null : {});
+      updateOffsets();
+      if (JSON.stringify(offsets) !== before) changed = true;
+    });
     if ('vault' in c && JSON.stringify(c.vault || null) !== JSON.stringify(vault.toJSON())) {
       vault = E.Vault.fromJSON(c.vault);
       changed = true;
@@ -47,7 +61,10 @@
     if (changed) refreshAll();
   });
 
-  function on(id) { return settings.rules.indexOf(id) !== -1; }
+  function on(id) {
+    if (/^own-/.test(id)) return settings.own.some(function (o) { return o.id === id && !o.off; });
+    return settings.rules.indexOf(id) !== -1;
+  }
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
   function isOurs(node) {
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
@@ -113,6 +130,15 @@
     box.dispatchEvent(new InputEvent('input', { bubbles: true }));
   }
 
+  let leadSeen = null;
+  // Sends the message as if the person pressed Enter (used by "Send as written").
+  function pressSend(box) {
+    const btn = document.querySelector(SITE.sendButton);
+    box.focus();
+    if (btn && !btn.disabled) btn.click();
+    else box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+  }
+
   // true = let the send go ahead.
   function guard(box) {
     if (settings.paused) return true;
@@ -123,6 +149,24 @@
       return false;
     }
     if (approved !== null && norm(text) === approved) { hideNotice(); return true; }
+    // A leading question gets a quiet note once. Sending the same message again goes ahead.
+    if (settings.leadNote && E.leadingQuestion(text) && leadSeen !== norm(text)) {
+      leadSeen = norm(text);
+      showBar({
+        kind: 'lead',
+        title: 'Your question suggests an answer.',
+        text: 'AIs tend to agree with how a question is asked. Asking it neutrally (for example, “What are the reasons for and against…?”) can get a more balanced answer. Press Enter or Send again to send it as written.',
+        buttons: [['Send as written', 'send'], ['Don’t show this note again', 'off']],
+        onChoice: function (choice) {
+          hideBar();
+          if (choice === 'off') STORE.get(['settings']).then(function (d) {
+            STORE.set({ settings: Object.assign(STORE.settingsFrom(d.settings), { leadNote: false }) });
+          });
+          if (choice === 'send') pressSend(box);
+        },
+      });
+      return false;
+    }
     const r = protectWith(text, {});
     if (r.status === 'needs-choice') { askNext(box, r.warned, {}); return false; }
     if (!r.hidden.length) { approved = null; hideNotice(); return true; }
@@ -413,8 +457,8 @@
     s.restored += restored.count + restoreFields(el);
     restored.unknown.forEach(function (u) { if (s.unknown.indexOf(u) === -1) s.unknown.push(u); });
     const map = textMap(root);
-    const result = E.check(map.text, { vault: vault, userMessage: previousUserText(el), flagOn: on });
-    if (s.text !== map.text) { s.dismissed = {}; s.rated = {}; s.showAll = false; s.text = map.text; }
+    const result = E.check(map.text, { vault: vault, userMessage: previousUserText(el), flagOn: on, learned: offsets, extra: settings.extra });
+    if (s.text !== map.text) { s.dismissed = {}; s.rated = {}; s.showAll = false; s.showFaint = false; s.text = map.text; }
     s.flags = result.flags.map(function (f) {
       return Object.assign({}, f, {
         range: f.start >= 0 ? rangeFor(map, f.start, f.end) : null,
@@ -428,17 +472,20 @@
   }
 
   function visibleFlags(s) { return (s.flags || []).filter(function (f) { return !s.dismissed[f.n]; }); }
+  // Faint signs are folded away until "Show N faint signs" is pressed.
+  function faintFlags(s) { return visibleFlags(s).filter(function (f) { return f.folded; }); }
   function shownFlags(s) {
-    const v = visibleFlags(s);
-    return s.showAll ? v : v.slice(0, E.MAX_SHOWN);
+    const v = visibleFlags(s).filter(function (f) { return !f.folded; });
+    const main = s.showAll ? v : v.slice(0, E.MAX_SHOWN);
+    return s.showFaint ? main.concat(faintFlags(s)) : main;
   }
 
   // Highlights colour the flagged text without changing the page (CSS Custom Highlight API).
   const CAN_HIGHLIGHT = typeof Highlight === 'function' && window.CSS && CSS.highlights;
   function paintHighlights() {
     if (!CAN_HIGHLIGHT) return;
-    const closer = new Highlight();
-    const check = new Highlight();
+    const marks = {};
+    F.ORDER.forEach(function (k) { marks[k] = new Highlight(); });
     if (!settings.paused) {
       replies.forEach(function (el) {
         if (!el.isConnected) { replies.delete(el); return; }
@@ -446,13 +493,12 @@
         if (!s) return;
         shownFlags(s).forEach(function (f) {
           [f.range].concat(f.moreRanges || []).forEach(function (r) {
-            if (r && r.startContainer.isConnected) (f.level === 'closer' ? closer : check).add(r);
+            if (r && r.startContainer.isConnected) marks[f.level].add(r);
           });
         });
       });
     }
-    CSS.highlights.set('rose-closer', closer);
-    CSS.highlights.set('rose-check', check);
+    F.ORDER.forEach(function (k) { CSS.highlights.set('rose-' + k, marks[k]); });
   }
   let focusTimer = null;
   function focusFlag(f) {
@@ -495,8 +541,19 @@
     const before = s.rated[f.n];
     if (before) record(f, before, -1);
     if (before === choice) delete s.rated[f.n];
-    else { s.rated[f.n] = choice; record(f, choice, 1); }
+    else {
+      s.rated[f.n] = choice;
+      record(f, choice, 1);
+      // A part marked useful becomes an example the second opinion learns from, with the person's
+      // details swapped back to placeholders first.
+      if (choice === 'useful' && f.start >= 0) saveExample(flagIdForLevel(f), vault.hideKnown(f.text));
+    }
     renderPanel(el, s);
+  }
+  function saveExample(type, text) {
+    saving = saving.then(function () { return STORE.get(['learned']); }).then(function (d) {
+      return STORE.set({ learned: STORE.addExample(d.learned, type, text) });
+    });
   }
 
   /* ---------- What R.O.S.E. Shield adds to the page ---------- */
@@ -512,8 +569,11 @@
     'ul { list-style: none; margin: 8px 0 0; padding: 0; }',
     'li { border-top: 1px solid #eee; padding: 8px 0; }',
     '.badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }',
-    '.lvl-closer { background: #ffe2cf; border: 1px solid #d2691e; }',
-    '.lvl-check { background: #fff4d6; border: 1px solid #e0b44c; }',
+    '.lvl-strong { background: #ffd6cc; border: 1px solid #b23a1e; }',
+    '.lvl-clear { background: #ffe2cf; border: 1px solid #d2691e; }',
+    '.lvl-some { background: #fff4d6; border: 1px solid #e0b44c; }',
+    '.lvl-faint { background: #f1efe9; border: 1px solid #b9b2a6; }',
+    '.learned { font-size: 12px; color: #5c5757; font-style: italic; }',
     '.quote { background: none; border: 0; padding: 0; font: inherit; color: #5c5757; font-style: italic; text-align: left; cursor: pointer; text-decoration: underline dotted; }',
     '.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }',
     'button.choice { font: inherit; font-size: 13px; border: 1px solid #c9c3c3; background: #fff; color: #1f1d1d; border-radius: 6px; padding: 2px 10px; cursor: pointer; }',
@@ -652,7 +712,7 @@
   }
 
   function flagIdForLevel(f) {
-    return (f.parts.find(function (p) { return F.TYPES[p.id].level === f.level; }) || f.parts[0]).id;
+    return (f.parts.find(function (p) { return p.level === f.level; }) || f.parts[0]).id;
   }
 
   // The flag panel under a reply.
@@ -673,7 +733,7 @@
     details.addEventListener('toggle', function () { s.open = details.open; });
     const summary = make('summary');
     summary.append(make('span', 'brand', 'R.O.S.E. Shield'), ' ');
-    summary.append(visible.length ? F.countLine(visible.map(flagIdForLevel)) : 'No flags in this answer.');
+    summary.append(visible.length ? F.countLine(visible.map(function (f) { return f.level; })) : 'No flags in this answer.');
     details.appendChild(summary);
 
     if (s.restored) details.appendChild(make('p', 'muted', 'Your details were put back in this answer (' + s.restored + (s.restored === 1 ? ' place).' : ' places).')));
@@ -702,9 +762,12 @@
         }
         f.parts.forEach(function (part) {
           const why = make('p');
-          why.append(make('strong', null, F.lead(part.id)), part.reason);
+          why.append(make('strong', null, F.lead(part.id, part.level)), part.reason);
           item.appendChild(why);
         });
+        const main = flagIdForLevel(f);
+        const note = F.learnedNote(main, offsets[main] || 0);
+        if (note) item.appendChild(make('p', 'learned', note));
         const row = make('div', 'row');
         [['useful', 'Useful'], ['notuseful', 'Not useful']].forEach(function (pair) {
           const b = make('button', 'choice', pair[1]);
@@ -722,13 +785,31 @@
           paintHighlights();
         });
         row.appendChild(dismiss);
+        // Answer quality: offer a follow-up question asking for a better answer. Never sent for you.
+        if (F.TYPES[main].family === 'quality' && window.ROSE_ASK) {
+          const ask = make('button', 'choice', 'Ask the AI for a better answer');
+          ask.type = 'button';
+          ask.title = 'Puts a follow-up question in the chat box. You press Send.';
+          ask.addEventListener('click', function () { window.ROSE_ASK(window.ROSE_AGENT_QUESTIONS.forFlag(main, f.text)); });
+          row.appendChild(ask);
+        }
         item.appendChild(row);
         list.appendChild(item);
       });
       details.appendChild(list);
     }
-    if (visible.length > shown.length) {
-      const more = make('button', 'outline', 'Show ' + (visible.length - shown.length) + ' more flag' + (visible.length - shown.length === 1 ? '' : 's'));
+    const faint = faintFlags(s);
+    const hiddenMain = visible.length - faint.length - shown.filter(function (f) { return !f.folded; }).length;
+    if (faint.length && !s.showFaint) {
+      const b = make('button', 'outline', 'Show ' + faint.length + ' faint sign' + (faint.length === 1 ? '' : 's'));
+      b.type = 'button';
+      b.addEventListener('click', function () { s.showFaint = true; renderPanel(el, s); paintHighlights(); });
+      const p = make('p');
+      p.appendChild(b);
+      details.appendChild(p);
+    }
+    if (hiddenMain > 0) {
+      const more = make('button', 'outline', 'Show ' + hiddenMain + ' more flag' + (hiddenMain === 1 ? '' : 's'));
       more.type = 'button';
       more.addEventListener('click', function () { s.showAll = true; renderPanel(el, s); paintHighlights(); });
       const p = make('p');

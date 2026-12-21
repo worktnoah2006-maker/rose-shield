@@ -30,8 +30,17 @@
   }) : Promise.resolve();
 
   let settings = STORE.defaultSettings();
-  const loaded = STORE.get(['settings']).then(function (d) { settings = STORE.settingsFrom(d.settings); });
-  STORE.onChange(function (c) { if ('settings' in c) settings = STORE.settingsFrom(c.settings); });
+  // Learning (0.3.0): rating counts, what was learned and the saved details (to swap them back to
+  // placeholders before a part is kept as an example).
+  let learn = { feedback: {}, aiFeedback: {}, learned: null, vault: null };
+  const loaded = STORE.get(['settings', 'feedback', 'aiFeedback', 'learned', 'vault']).then(function (d) {
+    settings = STORE.settingsFrom(d.settings);
+    learn = { feedback: d.feedback || {}, aiFeedback: d.aiFeedback || {}, learned: d.learned || null, vault: d.vault || null };
+  });
+  STORE.onChange(function (c) {
+    if ('settings' in c) settings = STORE.settingsFrom(c.settings);
+    ['feedback', 'aiFeedback', 'learned', 'vault'].forEach(function (k) { if (k in c) learn[k] = c[k]; });
+  });
 
   let job = null;      // { id, kind, source, host, tabId, text, userMessage, auto }
   let result = null;   // from AI.check
@@ -68,7 +77,10 @@
     const where = job.source === 'page' && job.host ? ' on ' + job.host : '';
     return make('p', 'muted', 'From ' + FROM[job.source] + where + (job.auto ? ' (checked automatically: “Always check” is on).' : '.'));
   }
-  function flagOn() { return F.IDS.filter(function (id) { return settings.rules.indexOf(id) !== -1; }); }
+  function flagOn() {
+    return F.IDS.filter(function (id) { return settings.rules.indexOf(id) !== -1; })
+      .concat(settings.own.filter(function (o) { return !o.off; }).map(function (o) { return o.id; }));
+  }
 
   /* ---------- The browser's AI: can it run here? ---------- */
 
@@ -208,6 +220,7 @@
 
     AI.check(job.text, {
       userMessage: job.userMessage, flagOn: flagOn(), mode: settings.mode, signal: mine.signal,
+      learned: STORE.learnedOffsets(learn), extra: settings.extra, examples: STORE.learnedFrom(learn.learned).examples,
       onProgress: function (done, total) {
         if (total > 1 && mine === controller) status.lastChild.textContent = 'Checking with your browser’s AI: step ' + Math.min(done + 1, total) + ' of ' + total + '.';
       },
@@ -250,7 +263,7 @@
   function renderResults() {
     const parts = [make('h2', null, 'Second opinion'), fromLine()];
     const shown = visible();
-    parts.push(make('p', null, shown.length ? F.countLine(shown.map(function (f) { return f.type; })) : 'The second opinion found nothing more to flag.'));
+    parts.push(make('p', null, shown.length ? F.countLine(shown.map(function (f) { return f.level; })) : 'The second opinion found nothing more to flag.'));
     if (result.partial) parts.push(make('p', 'note', 'This text is long, so only its first part was checked. To check the rest, select it, right-click and choose “Check with R.O.S.E.”.'));
     if (result.dropped) {
       parts.push(make('p', 'muted small', result.dropped + (result.dropped === 1 ? ' suggestion' : ' suggestions') + ' from the AI left out because ' + (result.dropped === 1 ? 'it' : 'they') + ' broke Shield’s flag rules.'));
@@ -279,7 +292,7 @@
     qp.appendChild(quote);
     item.appendChild(qp);
     const why = make('p');
-    why.append(make('strong', null, F.lead(f.type)), f.reason);
+    why.append(make('strong', null, F.lead(f.type, f.level)), f.reason);
     item.appendChild(why);
 
     const row = make('div', 'row');
@@ -295,7 +308,7 @@
       renderResults();
     }));
     if (CHAT.indexOf(job.source) !== -1) {
-      row.appendChild(button('ask', 'Ask the AI', function () { ask(f, i); }));
+      row.appendChild(button('ask', F.TYPES[f.type].family === 'quality' ? 'Ask the AI for a better answer' : 'Ask the AI', function () { ask(f, i); }));
     }
     item.appendChild(row);
     if (marks.asked[i]) item.appendChild(make('p', 'small-status', marks.asked[i]));
@@ -317,7 +330,18 @@
     const before = marks.rated[i];
     if (before) record(f.type, before, -1);
     if (before === choice) delete marks.rated[i];
-    else { marks.rated[i] = choice; record(f.type, choice, 1); }
+    else {
+      marks.rated[i] = choice;
+      record(f.type, choice, 1);
+      // A part marked useful becomes an example to learn from, with saved details swapped back to
+      // placeholders first.
+      if (choice === 'useful') {
+        const safe = window.ROSE_ENGINE.Vault.fromJSON(learn.vault).hideKnown(f.text);
+        saving = saving.then(function () { return STORE.get(['learned']); }).then(function (d) {
+          return STORE.set({ learned: STORE.addExample(d.learned, f.type, safe) });
+        });
+      }
+    }
     renderResults();
   }
 

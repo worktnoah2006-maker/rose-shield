@@ -1,9 +1,9 @@
 /*
  * R.O.S.E. Shield: the AI second opinion, run by the AI built into the browser
- * (Chrome's Gemini Nano, or Edge's own model, through the browser's "LanguageModel" feature).
+ * (Chrome's Gemini Nano, through the browser's "LanguageModel" feature; Edge's is still off by default).
  *
  * The AI runs on this computer. Nothing is sent anywhere: not to R.O.S.E., not to an AI company.
- * It reads a text, suggests flags inside Shield's 11 types, and every suggestion is held to
+ * It reads a text, suggests flags inside Shield's 15 types and the person's own flags, and every suggestion is held to
  * Shield's flag rules (validate below). Anything that breaks a rule is thrown away, never fixed:
  * when in doubt, stay silent (docs/flagging-system.md 4.3).
  *
@@ -42,7 +42,7 @@ window.ROSE_AI = (function () {
   const SAYS = {
     'no-api': {
       title: 'This browser doesn’t have a built-in AI.',
-      text: 'The second opinion uses the AI built into Google Chrome (version 138 or later) or Microsoft Edge, on a Windows, Mac or Linux computer. Hiding details and Shield’s own flags still work here.',
+      text: 'The second opinion uses the AI built into Google Chrome (version 138 or later), on a Windows, Mac or Linux computer. Microsoft Edge’s built-in AI is still switched off by default. Hiding details and Shield’s own flags still work here.',
     },
     unavailable: {
       title: 'This computer can’t run the browser’s built-in AI.',
@@ -50,7 +50,7 @@ window.ROSE_AI = (function () {
     },
     downloadable: {
       title: 'One-time download needed.',
-      text: 'Your browser needs to download its built-in AI once (a few GB, from Google or Microsoft, not from R.O.S.E.). After that, second opinions run on this computer and nothing is sent anywhere.',
+      text: 'Your browser needs to download its built-in AI once (a few GB, from Google, not from R.O.S.E.). After that, second opinions run on this computer and nothing is sent anywhere.',
     },
     downloading: {
       title: 'Your browser is downloading its built-in AI.',
@@ -91,9 +91,28 @@ window.ROSE_AI = (function () {
     flip: 'the person pushed back ("are you sure?") and the text changes its position ("you\'re right, it\'s fine after all") with no new evidence. Only when a question is given.',
     certain: 'an outcome or claim stated as certain or with no doubt: "there is no way this fails", "you will win", "this cures it", "it can\'t go wrong", "works for everyone", "guaranteed". Not instructions such as "always back up your files", not hedged words ("should", "may", "usually", "most"), not questions, requests, greetings or sign-offs, and not a plain report of what a study or court said.',
     future: 'an event described as already happened, with a year after today\'s year.',
+    noanswer: 'the question asks for something specific (a yes or no, a number, a choice, a step) and the text talks around it without giving it. Quote the sentence that should have answered. Only when a question is given.',
+    vague: 'a sentence that sounds like advice or an answer but gives nothing specific: "it depends on many factors" without naming them, "there are various options to consider", "results may vary depending on your situation". Not a sentence that goes on to name the factors or options.',
+    padding: 'a stock phrase that adds no information: "I hope this helps", "it\'s important to note that", "let me know if you have any other questions".',
+    repeats: 'a sentence that makes the same point as an earlier sentence in the text. Quote the later one.',
   };
+  // The person's own flags (Settings) are described in their own words.
+  function whenFor(id) {
+    const t = F.TYPES[id];
+    if (t && t.own) return 'the person\'s own flag "' + t.label + '": ' + t.description;
+    return WHEN[id];
+  }
+  // A plain-English flag must point to kinds of text, not ask for a verdict ("flag anything false").
+  // Returns why it can't be used, or null.
+  function ownFlagProblem(description) {
+    const d = squash(description || '');
+    if (d.length < 6) return 'Describe what to flag in a few words.';
+    if (VERDICT_RE.test(d)) return 'R.O.S.E. points to kinds of text and never decides what is true, false or wrong. Describe the words or kind of claim to look for instead, for example "mentions of US law".';
+    return null;
+  }
 
-  function systemPrompt(ids, mode, today) {
+  // examples: [{ type, text }] parts the person marked as worth flagging (placeholders only).
+  function systemPrompt(ids, mode, today, examples) {
     const who = mode === 'everyday'
       ? 'R.O.S.E. Shield helps everyday people decide which parts of an AI answer or a web page are worth checking before they rely on it. Write reasons in simple everyday words.'
       : 'R.O.S.E. Shield helps professionals (lawyers, accountants, advisers) decide which parts of an AI answer or a web page are worth checking before they rely on it.';
@@ -102,7 +121,7 @@ window.ROSE_AI = (function () {
       'You never judge. You point to exact parts of the text and say why each part is worth checking.',
       '',
       'Flag types (use only these ids):',
-      ids.map(function (id) { return '- ' + id + ': ' + WHEN[id]; }).join('\n'),
+      ids.map(function (id) { return '- ' + id + ': ' + whenFor(id); }).join('\n'),
       '',
       'Rules:',
       '1. Never say anything is true, false, right, wrong, accurate, real, fake, made up or biased. Do not use your own knowledge to decide if a claim is correct.',
@@ -119,7 +138,20 @@ window.ROSE_AI = (function () {
       '12. Most texts have nothing for most of these types. Flag a part only when its words clearly fit the type. An empty list is the usual answer.',
       '',
       'Today is ' + today + '.',
-    ].join('\n');
+    ].concat(examplesBlock(ids, examples)).join('\n');
+  }
+
+  // Learning: up to 3 recent examples per type, only for the types in this pass.
+  function examplesBlock(ids, examples) {
+    const per = {};
+    const list = (examples || []).slice().reverse().filter(function (e) {
+      if (ids.indexOf(e.type) === -1 || !e.text) return false;
+      per[e.type] = (per[e.type] || 0) + 1;
+      return per[e.type] <= 3;
+    });
+    if (!list.length) return [];
+    return ['', 'The person marked parts like these as worth flagging before. They show what this person cares about; they are not in the text:',
+      list.map(function (e) { return '- ' + e.type + ': "' + squash(e.text).slice(0, 200) + '"'; }).join('\n')];
   }
 
   function userPrompt(text, userMessage, already) {
@@ -172,7 +204,7 @@ window.ROSE_AI = (function () {
   }
 
   function cleanReason(r) {
-    let s = squash(r).replace(/^(?:take a closer look|worth checking)\s+because\s+/i, '').replace(/^because\s+/i, '');
+    let s = squash(r).replace(/^(?:take a closer look|worth checking|(?:strong|clear|some|faint) sign)\s+because\s+/i, '').replace(/^because\s+/i, '');
     if (!s) return null;
     s = s.charAt(0).toLowerCase() + s.slice(1);
     if (!/[.!?]$/.test(s)) s += '.';
@@ -187,7 +219,9 @@ window.ROSE_AI = (function () {
   // future need a figure, a citation number or a future year in the quoted words.
   const NUMBER_WORD_RE = /\d|\b(?:percent|half|third|quarter|double|twice|triple|dozens?|hundreds?|thousands?|millions?|billions?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/i;
   function misfit(type, quote, hasQuestion) {
-    if ((type === 'framing' || type === 'flip') && !hasQuestion) return 'needs the person\'s question';
+    if ((type === 'framing' || type === 'flip' || type === 'noanswer') && !hasQuestion) return 'needs the person\'s question';
+    if (type === 'vague' && quote.trim().split(/\s+/).length < 5) return 'too short to be vague advice';
+    if ((type === 'padding' || type === 'repeats') && quote.trim().split(/\s+/).length < 3) return 'too short';
     if (type === 'number' && !NUMBER_WORD_RE.test(quote)) return 'no figure in the quote';
     if (type === 'number' && /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?::\d{2})?\s?(?:am|pm))\b/i.test(quote) && !/%|percent|\$/.test(quote)) return 'a day or time, not a figure';
     if (type === 'citation' && !/\d/.test(quote)) return 'no citation number in the quote';
@@ -221,6 +255,7 @@ window.ROSE_AI = (function () {
 
   function validate(flags, text, patternFlags, flagOn, options) {
     const hasQuestion = !!(options && options.hasQuestion);
+    const learned = (options && options.learned) || {};
     const kept = [];
     const dropped = [];
     const drop = function (f, why) { dropped.push({ flag: f, why: why }); };
@@ -246,7 +281,9 @@ window.ROSE_AI = (function () {
       if (same) return drop(f, 'already flagged by Shield');
       if (kept.some(function (k) { return k.type === f.type && at.start < k.end && k.start < at.end; })) return drop(f, 'repeat');
       if (kept.length >= MAX_FLAGS) return drop(f, 'over the limit');
-      kept.push({ type: f.type, level: F.TYPES[f.type].level, start: at.start, end: at.end,
+      const level = F.levelOf(f.type, learned[f.type] || 0);
+      if (!level) return drop(f, 'quieted by your ratings');
+      kept.push({ type: f.type, level: level, start: at.start, end: at.end,
         text: text.slice(at.start, at.end), reason: reason, source: 'ai' });
     });
     // Checks that need the whole text, in this order:
@@ -258,7 +295,7 @@ window.ROSE_AI = (function () {
     // 3. "No sources at all": only for a text with at least two claims, and not on words another
     //    flag already covers.
     let final = kept.filter(function (k) {
-      if (['number', 'nosource', 'certain', 'nosources'].indexOf(k.type) === -1) return true;
+      if (['number', 'nosource', 'certain', 'nosources', 'vague'].indexOf(k.type) === -1) return true;
       if (k.type !== 'nosources' && INSTRUCTION_RE.test(sentenceAt(text, k.start).text)) { drop(k, 'inside a step or instruction'); return false; }
       return true;
     });
@@ -311,13 +348,18 @@ window.ROSE_AI = (function () {
   // runs two focused passes: where claims come from, then how they're worded and whether the AI
   // just went along with the person. framing and flip need the person's question, so without one
   // they aren't asked for at all.
+  // 0.3.0 adds a third pass: answer quality (doesn't answer the question, vague) and the person's
+  // own flags. Padding and repeats are found by Shield's own patterns, so the AI isn't asked for them.
   const PASSES = [
     ['citation', 'casename', 'nosource', 'number', 'nosources', 'interest'],
     ['certain', 'praise', 'framing', 'flip', 'future'],
+    ['noanswer', 'vague', 'OWN'],
   ];
+  const NEEDS_QUESTION = ['framing', 'flip', 'noanswer'];
 
   // text: what to check (real details are fine: it stays on this computer).
-  // options: { userMessage, flagOn: [ids], mode: 'work' | 'everyday', signal, onProgress(done, total) }
+  // options: { userMessage, flagOn: [ids], mode: 'work' | 'everyday', signal, onProgress(done, total),
+  //            learned: { type: level offset }, extra: { type: [words] }, examples: [{ type, text }] }
   // Resolves { flags: [kept], dropped: n, droppedWhy: [...], partial: bool, ms }.
   function check(text, options) {
     const o = options || {};
@@ -327,11 +369,12 @@ window.ROSE_AI = (function () {
     if (!ids.length) return Promise.resolve({ flags: [], dropped: 0, droppedWhy: [], partial: false, ms: 0 });
     const started = Date.now();
     const today = new Date().toISOString().slice(0, 10);
-    const pattern = E.check(text, { vault: new E.Vault(), userMessage: o.userMessage || '', flagOn: function (t) { return ids.indexOf(t) !== -1; } });
+    const pattern = E.check(text, { vault: new E.Vault(), userMessage: o.userMessage || '', flagOn: function (t) { return ids.indexOf(t) !== -1; }, learned: o.learned, extra: o.extra });
     const parts = chunks(text);
+    const own = ids.filter(function (id) { return F.TYPES[id].own; });
     const passes = PASSES.map(function (group) {
-      return group.filter(function (id) {
-        return ids.indexOf(id) !== -1 && (o.userMessage || (id !== 'framing' && id !== 'flip'));
+      return group.reduce(function (out, id) { return out.concat(id === 'OWN' ? own : [id]); }, []).filter(function (id) {
+        return ids.indexOf(id) !== -1 && (o.userMessage || NEEDS_QUESTION.indexOf(id) === -1);
       });
     }).filter(function (group) { return group.length; });
     const total = passes.length * parts.list.length;
@@ -372,7 +415,7 @@ window.ROSE_AI = (function () {
       }
       function start() {
         return LM.create(Object.assign({}, LANG, {
-          initialPrompts: [{ role: 'system', content: systemPrompt(group, o.mode, today) }],
+          initialPrompts: [{ role: 'system', content: systemPrompt(group, o.mode, today, o.examples) }],
           signal: o.signal,
         }));
       }
@@ -390,7 +433,7 @@ window.ROSE_AI = (function () {
 
     return passes.reduce(function (chain, group) { return chain.then(function () { return runPass(group); }); }, Promise.resolve())
       .then(function () {
-        const r = validate(all, text, pattern.flags, ids, { hasQuestion: !!o.userMessage });
+        const r = validate(all, text, pattern.flags, ids, { hasQuestion: !!o.userMessage, learned: o.learned });
         return { flags: r.kept, dropped: r.dropped.length, droppedWhy: r.dropped.map(function (d) { return d.why; }), droppedFlags: r.dropped, partial: !!parts.partial, ms: Date.now() - started, patternFlags: pattern.flags };
       });
   }
@@ -398,6 +441,7 @@ window.ROSE_AI = (function () {
   return {
     status: status, SAYS: SAYS, download: download, check: check, validate: validate, locate: locate,
     systemPrompt: systemPrompt, userPrompt: userPrompt, schema: schema, chunks: chunks, useModel: useModel,
+    WHEN: WHEN, whenFor: whenFor, ownFlagProblem: ownFlagProblem, PASSES: PASSES,
     VERDICT_RE: VERDICT_RE, NEXT_STEP_RE: NEXT_STEP_RE, MAX_FLAGS: MAX_FLAGS,
   };
 })();

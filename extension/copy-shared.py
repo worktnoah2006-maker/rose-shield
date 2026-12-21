@@ -21,3 +21,15 @@ lib.mkdir(exist_ok=True)
 for name in SHARED:
     shutil.copyfile(ROOT / "site" / name, lib / name)
     print("copied site/" + name + " -> extension/lib/" + name)
+
+# pdf.js (Apache-2.0), for reading PDFs you attach (upload checks, 0.3.0). It comes from the
+# add-on's npm packages: run "npm install" in claude-addon/ first.
+PDFJS = ROOT / "claude-addon" / "node_modules" / "pdfjs-dist"
+out = lib / "pdfjs"
+out.mkdir(exist_ok=True)
+for name in ["build/pdf.min.mjs", "build/pdf.worker.min.mjs", "LICENSE"]:
+    src = PDFJS / name
+    if not src.exists():
+        raise SystemExit("missing " + str(src) + ": run npm install in claude-addon/")
+    shutil.copyfile(src, out / pathlib.Path(name).name)
+    print("copied pdfjs-dist/" + name + " -> extension/lib/pdfjs/" + pathlib.Path(name).name)

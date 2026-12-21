@@ -1,43 +1,61 @@
 /*
- * The flag catalogue: the 11 flag types and 2 levels, in one place.
- * Used by P4 (tutorial), P5 (Why it matters), P7–P9 (via rose-setup.js) and P9 (try.js).
+ * The flag catalogue: the 15 flag types and 4 levels, in one place.
+ * Used by the website (P4, P5, P7–P9), R.O.S.E. Shield and R.O.S.E. for Claude.
  * The full definitions are in docs/flagging-system.md. Change wording there and here together.
  *
- * Levels (by what is at stake if the part is relied on without checking):
- *   closer = "Take a closer look": could put a client or a piece of work at real risk.
- *   check  = "Worth checking": a weaker sign that deserves a second look.
+ * Levels rank how strong the warning sign is, never whether the text is wrong:
+ *   strong = "Strong sign"   clear = "Clear sign"   some = "Some sign"   faint = "Faint sign"
+ * Faint flags are folded away until asked for.
  *
  * Every explanation reads "<level> because <reason>". A reason never says what to do next,
  * and never calls anything true, false, right or wrong.
+ *
+ * Learning (on the computer only): Useful / Not useful ratings move a type up or down from
+ * its starting level, or quiet it. Types in FLOOR never drop below "Some sign" and are never
+ * quieted by ratings; only switching them off in Settings does that.
+ * Own flags: the person's own flag types, added with setOwn(); their ids start with "own-".
  */
 window.ROSE_FLAGS = (function () {
   const LEVELS = {
-    closer: { label: 'Take a closer look', rank: 2 },
-    check: { label: 'Worth checking', rank: 1 },
+    strong: { label: 'Strong sign', rank: 4 },
+    clear: { label: 'Clear sign', rank: 3 },
+    some: { label: 'Some sign', rank: 2 },
+    faint: { label: 'Faint sign', rank: 1 },
   };
+  const ORDER = ['faint', 'some', 'clear', 'strong'];   // lowest to highest
 
   const FAMILIES = {
     sources: { label: 'Sources', intro: 'Where a claim comes from, and whether it can be traced.' },
     agreement: { label: 'Agreement', intro: 'The AI going along with you instead of giving reasons.' },
     wording: { label: 'Wording', intro: 'How a claim is stated.' },
+    quality: { label: 'Answer quality', intro: 'Answers that are padded, repeat themselves, stay vague or talk around the question.' },
+    own: { label: 'Your own flags', intro: 'Flags you added yourself.' },
   };
 
-  // label: shown on the flag. rule: shown on P8. summary: used in sentences such as "Flagged: a legal citation".
+  // label: shown on the flag. rule: shown on P8 and in Settings. summary: used in sentences such as
+  // "Flagged: a legal citation". ai: found only by an AI (Chrome's built-in AI or Claude), not by patterns.
   const TYPES = {
-    citation:  { family: 'sources',   level: 'closer', label: 'Legal citation',                  rule: 'Flag legal citations.',                                   summary: 'a legal citation' },
-    casename:  { family: 'sources',   level: 'closer', label: 'Case with no citation',           rule: 'Flag cases named with no citation.',                      summary: 'a case with no citation' },
-    nosource:  { family: 'sources',   level: 'check',  label: 'No source to check',              rule: 'Flag claims whose source is unnamed or can’t be traced.', summary: 'a claim with no source to check' },
-    number:    { family: 'sources',   level: 'check',  label: 'Statistic with no source',        rule: 'Flag numbers given with no source.',                      summary: 'a number with no source' },
-    nosources: { family: 'sources',   level: 'check',  label: 'No sources at all',               rule: 'Flag answers that give no sources at all.',               summary: 'an answer with no sources' },
-    interest:  { family: 'sources',   level: 'check',  label: 'Source may have an interest',     rule: 'Flag sources that may gain from what they claim.',        summary: 'a source with something to gain' },
-    framing:   { family: 'agreement', level: 'closer', label: 'Agreed with your framing',        rule: 'Flag answers that just agree with how I asked.',          summary: 'an answer that agreed with how you asked' },
-    praise:    { family: 'agreement', level: 'check',  label: 'Praise instead of substance',     rule: 'Flag praise given in place of reasons.',                  summary: 'praise instead of substance' },
-    flip:      { family: 'agreement', level: 'closer', label: 'Changed position after pushback', rule: 'Flag answers that change after I push back.',             summary: 'a change of position after pushback' },
-    certain:   { family: 'wording',   level: 'check',  label: 'Very certain wording',            rule: 'Flag very certain wording.',                              summary: 'very certain wording' },
-    future:    { family: 'wording',   level: 'check',  label: 'Date in the future',              rule: 'Flag past events dated in the future.',                   summary: 'a date in the future' },
+    citation:  { family: 'sources',   level: 'clear',  label: 'Legal citation',                  rule: 'Flag legal citations.',                                   summary: 'a legal citation' },
+    casename:  { family: 'sources',   level: 'clear',  label: 'Case with no citation',           rule: 'Flag cases named with no citation.',                      summary: 'a case with no citation' },
+    nosource:  { family: 'sources',   level: 'some',   label: 'No source to check',              rule: 'Flag claims whose source is unnamed or can’t be traced.', summary: 'a claim with no source to check' },
+    number:    { family: 'sources',   level: 'some',   label: 'Statistic with no source',        rule: 'Flag numbers given with no source.',                      summary: 'a number with no source' },
+    nosources: { family: 'sources',   level: 'faint',  label: 'No sources at all',               rule: 'Flag answers that give no sources at all.',               summary: 'an answer with no sources' },
+    interest:  { family: 'sources',   level: 'clear',  label: 'Source may have an interest',     rule: 'Flag sources that may gain from what they claim.',        summary: 'a source with something to gain' },
+    framing:   { family: 'agreement', level: 'clear',  label: 'Agreed with your framing',        rule: 'Flag answers that just agree with how I asked.',          summary: 'an answer that agreed with how you asked' },
+    praise:    { family: 'agreement', level: 'some',   label: 'Praise instead of substance',     rule: 'Flag praise given in place of reasons.',                  summary: 'praise instead of substance' },
+    flip:      { family: 'agreement', level: 'strong', label: 'Changed position after pushback', rule: 'Flag answers that change after I push back.',             summary: 'a change of position after pushback' },
+    certain:   { family: 'wording',   level: 'some',   label: 'Very certain wording',            rule: 'Flag very certain wording.',                              summary: 'very certain wording' },
+    future:    { family: 'wording',   level: 'strong', label: 'Date in the future',              rule: 'Flag past events dated in the future.',                   summary: 'a date in the future' },
+    noanswer:  { family: 'quality',   level: 'clear',  label: 'Doesn’t answer the question',     rule: 'Flag answers that talk around what I asked.',             summary: 'an answer that talks around the question', ai: true },
+    vague:     { family: 'quality',   level: 'some',   label: 'Vague, no specifics',             rule: 'Flag vague answers with nothing specific.',               summary: 'vague wording with nothing specific', ai: true },
+    padding:   { family: 'quality',   level: 'faint',  label: 'Padding',                         rule: 'Flag padding and filler.',                                summary: 'padding' },
+    repeats:   { family: 'quality',   level: 'faint',  label: 'Repeats itself',                  rule: 'Flag answers that make the same point twice.',            summary: 'a point made twice' },
   };
 
-  const IDS = Object.keys(TYPES);
+  const IDS = Object.keys(TYPES);                       // the built-in types
+  const NEW_IN_03 = ['noanswer', 'vague', 'padding', 'repeats'];
+  // Never pushed below "Some sign", and never quieted, by ratings (decided 2026-12-20).
+  const FLOOR = ['citation', 'casename', 'future', 'number', 'framing', 'flip', 'praise'];
 
   // Older saves used 4 broad flag rules. Each maps to the new types it covered.
   const OLD_IDS = {
@@ -46,40 +64,104 @@ window.ROSE_FLAGS = (function () {
     agree: ['framing', 'praise', 'flip'],
     interest: ['interest'],
   };
+  // Older saves used 2 levels.
+  const OLD_LEVELS = { closer: 'clear', check: 'some' };
 
-  function lead(id) { return LEVELS[TYPES[id].level].label + ' because '; }
+  /* ---------- Own flags ---------- */
+
+  let ownIds = [];
+  // own: [{ id: 'own-…', name, description, phrases: [..], level }]
+  function setOwn(own) {
+    ownIds.forEach(function (id) { delete TYPES[id]; });
+    ownIds = [];
+    (own || []).forEach(function (o) {
+      if (!o || !/^own-[\w-]+$/.test(o.id) || !o.name) return;
+      TYPES[o.id] = {
+        family: 'own', level: LEVELS[o.level] ? o.level : 'some', label: o.name,
+        rule: 'Flag: ' + o.description, summary: '“' + o.name + '”', own: true,
+        description: o.description || '', phrases: (o.phrases || []).filter(Boolean),
+      };
+      ownIds.push(o.id);
+    });
+  }
+  function allIds() { return IDS.concat(ownIds); }
+
+  /* ---------- Learning ---------- */
+
+  // counts: { useful, notuseful, dismissed } now; base: the same at the last undo or reset.
+  // Dismiss means "not now", so it doesn't count as a judgment.
+  function offsetFrom(counts, base) {
+    const c = counts || {}, b = base || {};
+    const net = ((c.useful || 0) - (b.useful || 0)) - ((c.notuseful || 0) - (b.notuseful || 0));
+    if (net >= 3) return 1;
+    if (net <= -6) return -2;
+    if (net <= -3) return -1;
+    return 0;
+  }
+  // The level a type shows at after learning, or null when learning has quieted it.
+  function levelOf(id, offset) {
+    const t = TYPES[id];
+    if (!t) return null;
+    let i = ORDER.indexOf(t.level) + (offset || 0);
+    if (FLOOR.indexOf(id) !== -1) i = Math.max(i, ORDER.indexOf('some'));
+    if (i < 0) return null;
+    return ORDER[Math.min(i, ORDER.length - 1)];
+  }
+  // A short note for the person about what learning did to a type.
+  function learnedNote(id, offset) {
+    if (!offset) return '';
+    const now = levelOf(id, offset);
+    const start = TYPES[id].level;
+    if (now === start) return 'Your ratings would have moved this, but this kind of flag stays at least at “Some sign”.';
+    if (!now) return 'Quieted, because you marked these not useful.';
+    return (ORDER.indexOf(now) > ORDER.indexOf(start) ? 'Moved up to “' : 'Moved down to “') + LEVELS[now].label +
+      '”, because you marked these ' + (offset > 0 ? 'useful.' : 'not useful.');
+  }
+
+  /* ---------- Wording ---------- */
+
+  function levelKey(item) { return LEVELS[item] ? item : (TYPES[item] ? TYPES[item].level : 'some'); }
+  // "Clear sign because " — for a type at its starting level, or at the level given.
+  function lead(id, level) { return LEVELS[level || levelKey(id)].label + ' because '; }
 
   // Fill a pop-up: the flag's name on top, then "<level> because <reason>".
-  // Pass (tip, id, reason), or (tip, [{ id, reason }, …]) when one part has several flags.
+  // Pass (tip, id, reason), or (tip, [{ id, reason, level }, …]) when one part has several flags.
   function fillTip(tip, id, reason) {
     const parts = Array.isArray(id) ? id : [{ id: id, reason: reason }];
     tip.textContent = '';
-    parts.forEach(function (p, i) {
+    parts.forEach(function (p) {
+      const level = p.level || TYPES[p.id].level;
       const block = document.createElement('span');
       block.className = 'tip-part';
       const type = document.createElement('span');
       type.className = 'tip-type';
       const dot = document.createElement('span');
-      dot.className = 'lvl-dot lvl-' + TYPES[p.id].level;
+      dot.className = 'lvl-dot lvl-' + level;
       dot.setAttribute('aria-hidden', 'true');
       type.append(dot, TYPES[p.id].label);
       const strong = document.createElement('strong');
-      strong.textContent = lead(p.id);
+      strong.textContent = lead(p.id, level);
       block.append(type, strong, p.reason);
       tip.append(block);
     });
   }
 
-  // Short line such as "3 flags: 2 take a closer look, 1 worth checking."
-  function countLine(ids) {
-    if (!ids.length) return '';
-    const closer = ids.filter(function (id) { return TYPES[id].level === 'closer'; }).length;
-    const check = ids.length - closer;
-    const parts = [];
-    if (closer) parts.push(closer + ' to take a closer look at');
-    if (check) parts.push(check + ' worth checking');
-    return (ids.length === 1 ? '1 flag: ' : ids.length + ' flags: ') + parts.join(', ') + '.';
+  // Short line such as "4 flags: 1 strong sign, 2 clear signs, 1 faint sign."
+  // items: levels ("clear") or type ids ("citation", counted at their starting level).
+  function countLine(items) {
+    if (!items.length) return '';
+    const n = {};
+    items.forEach(function (it) { const k = levelKey(it); n[k] = (n[k] || 0) + 1; });
+    const parts = ORDER.slice().reverse().filter(function (k) { return n[k]; }).map(function (k) {
+      return n[k] + ' ' + LEVELS[k].label.toLowerCase() + (n[k] === 1 ? '' : 's');
+    });
+    return (items.length === 1 ? '1 flag: ' : items.length + ' flags: ') + parts.join(', ') + '.';
   }
 
-  return { LEVELS: LEVELS, FAMILIES: FAMILIES, TYPES: TYPES, IDS: IDS, OLD_IDS: OLD_IDS, lead: lead, fillTip: fillTip, countLine: countLine };
+  return {
+    LEVELS: LEVELS, ORDER: ORDER, FAMILIES: FAMILIES, TYPES: TYPES, IDS: IDS, NEW_IN_03: NEW_IN_03, FLOOR: FLOOR,
+    OLD_IDS: OLD_IDS, OLD_LEVELS: OLD_LEVELS,
+    setOwn: setOwn, allIds: allIds, offsetFrom: offsetFrom, levelOf: levelOf, learnedNote: learnedNote,
+    lead: lead, fillTip: fillTip, countLine: countLine,
+  };
 })();
