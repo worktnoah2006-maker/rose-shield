@@ -10,7 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Use R.O.S.E. Shield</title>
-  <meta name="description" content="Download R.O.S.E. Shield for Chrome and Edge, and see how to install it.">
+  <meta name="description" content="Download R.O.S.E. Shield for Chrome and Edge, and R.O.S.E. for Claude's desktop app, and see how to install them.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
@@ -38,11 +38,12 @@
     <p class="lead">R.O.S.E. Shield is a browser extension. It works inside the AI chat websites you already use. It hides sensitive details before your message is sent, then puts them back in the answer and flags the parts worth checking. It can also ask the AI built into your browser for a second opinion on an answer.</p>
     <p class="privacy-note">It runs on your computer. R.O.S.E. Shield has no server and never sends your messages or details to us. The AI website receives only the version with details hidden. The second opinion runs on your computer too: nothing is sent anywhere for it.</p>
 
-    <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 76 KB)</a> <a class="button button-outline" href="#install-h">See the install steps</a></p>
+    <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 77 KB)</a> <a class="button button-outline" href="#install-h">See the install steps</a></p>
 
     <div class="early-note">
       <strong>Early version.</strong> Hiding works on common patterns, such as ID, account and phone numbers, and on your own list of names and terms. It can't spot health information. It asks about names it spots that aren't on your list, such as "Sarah Chen", but it misses many. It doesn't check files you upload. Flags come from simple pattern checks: they will miss things and sometimes flag things that are fine. The second opinion is new and early too: it uses the small AI built into your browser, so it also misses things. Always read what you send.
     </div>
+    <p>Use Claude's desktop app? <a href="#claude-h">R.O.S.E. for Claude</a> adds the same flags there.</p>
 
     <!-- P10.2 Where it works -->
     <section aria-labelledby="where-h">
@@ -50,7 +51,8 @@
       <ul>
         <li><strong>AI websites:</strong> ChatGPT and Claude.</li>
         <li><strong>Browsers:</strong> Google Chrome and Microsoft Edge, on a computer.</li>
-        <li><strong>Second opinion:</strong> needs the AI built into Chrome (version 138 or later) or Edge, and a computer with about 16 GB of memory and 22 GB of free space. The browser downloads its AI once, from Google or Microsoft. On other computers, everything else still works.</li>
+        <li><strong>Second opinion:</strong> needs the AI built into Chrome (version 138 or later), and a computer with about 16 GB of memory and 22 GB of free space. Chrome downloads its AI once, from Google. On other computers, everything else still works.</li>
+        <li><strong>In Edge:</strong> hiding and flags work, but Edge's built-in AI is still switched off unless you change a setting, so the second opinion needs Chrome for now.</li>
         <li><strong>"Check with R.O.S.E.":</strong> on any page, for text you select and right-click.</li>
       </ul>
     </section>
@@ -99,7 +101,7 @@
     <section aria-labelledby="install-h">
       <h2 id="install-h">Install it</h2>
       <p>R.O.S.E. Shield is installed from a download on this page.</p>
-      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 76 KB)</a></p>
+      <p><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 77 KB)</a></p>
       <ol class="install-steps">
         <li>
           <p><strong>Download the zip from this page</strong> and unzip it: right-click it and choose "Extract All". Keep the unzipped <code>rose-shield</code> folder where it is: your browser runs R.O.S.E. Shield from it.</p>
@@ -155,9 +157,10 @@
     <!-- P10.4b What's new (the extension's "Check for updates" link opens here) -->
     <section aria-labelledby="whats-new">
       <h2 id="whats-new">What's new</h2>
-      <p class="latest-version">The latest version is <strong>0.2.0</strong>. To see yours, click R.O.S.E. Shield's button: the version is at the bottom.</p>
+      <p class="latest-version">The latest version is <strong>0.2.1</strong>. To see yours, click R.O.S.E. Shield's button: the version is at the bottom.</p>
       <p><strong>To update:</strong> download the zip again, unzip it, and replace your old <code>rose-shield</code> folder with the new one. Then click the reload arrow on R.O.S.E. Shield's card on the extensions page, and reload any open ChatGPT or Claude tabs.</p>
       <ul class="whats-new">
+        <li><span class="ver">0.2.1<small>20 Dec 2026</small></span><span>Fewer flags on things that are fine: no "very certain wording" flag after "almost" or "nearly" ("almost never"), or on words inside quotation marks, and counts such as "3 times" aren't treated as figures. The same words flagged more than once now show as one flag ("appears 3 times"), with every place still highlighted.</span></li>
         <li><span class="ver">0.2.0<small>19 Dec 2026</small></span><span>A second opinion: press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into your browser looks for what Shield's own checks missed, on your computer. A welcome page lets you choose "Everyday" or "For my work". Account numbers written after "is" or "was" ("my account is 4417…") are now hidden. New permissions, explained under <a href="#perm-h">What it's allowed to do</a>.</span></li>
         <li><span class="ver">0.1.9<small>16 Dec 2026</small></span><span>Highlights stay readable on dark pages, such as ChatGPT's dark theme. Flags Canadian case citations, such as "R v Jordan, 2016 SCC 27", as citations to check (it had missed some, and called others "no citation").</span></li>
         <li><span class="ver">0.1.8<small>16 Dec 2026</small></span><span>Shows its version, with a "Check for updates" link. "Report a problem" now opens an email.</span></li>
@@ -173,6 +176,46 @@
       <h2 id="rules-h">Choose your rules</h2>
       <p>Click R.O.S.E. Shield's button, then <strong>Settings</strong>. Every rule starts on. Switch off what you don't need, and add the client names and other private terms you always want hidden. Everything you choose is saved on your computer only.</p>
       <p>Not sure which rules you need? <a href="get-started.html">Answer a few questions</a> and we'll suggest a set. The setup page gives you a short code to paste into the extension's settings, so it uses the same rules.</p>
+    </section>
+
+    <!-- P10.7 R.O.S.E. for Claude (the add-on for Claude's desktop app) -->
+    <section aria-labelledby="claude-h">
+      <h2 id="claude-h">R.O.S.E. for Claude</h2>
+      <p>An add-on for Claude's desktop app, on Windows and Mac. After each answer, Claude checks it with R.O.S.E., and a R.O.S.E. card under the answer points to the parts worth checking, with the same 11 kinds of flag as R.O.S.E. Shield. Each flag has Useful, Not useful and Dismiss.</p>
+      <p>When Claude reads a text file through R.O.S.E., names, addresses, ID numbers, account numbers and case numbers are swapped for placeholders such as [NAME_1] first. The card can show you the real details. Claude never sees them.</p>
+      <p class="privacy-note">It runs on your computer. There is no R.O.S.E. server, and nothing is sent to us.</p>
+      <p><a class="button" href="downloads/rose-for-claude.mcpb" download>Download R.O.S.E. for Claude (.mcpb, 398 KB)</a></p>
+
+      <h3>Two checks on each answer</h3>
+      <ul>
+        <li><strong>R.O.S.E.'s own checks:</strong> the same pattern checks as R.O.S.E. Shield.</li>
+        <li><strong>Claude's own check:</strong> Claude reviews its own answer. Its flags must follow R.O.S.E.'s rules (only the 11 kinds, the exact words quoted, a short reason, no verdicts), or they're left out. They come from the same company's AI that wrote the answer, so they aren't an independent second opinion, and the card says so.</li>
+      </ul>
+
+      <h3>What it can't do</h3>
+      <ul>
+        <li><strong>What you type isn't hidden.</strong> Claude reads your message before R.O.S.E. can act. Only files opened through R.O.S.E. are hidden. For typed messages on claude.ai, use R.O.S.E. Shield.</li>
+        <li><strong>Claude can skip a check.</strong> It's asked to check every answer, and it usually does. No card under an answer means R.O.S.E. didn't check it.</li>
+        <li><strong>Plain text files only</strong> for now (such as .txt, .md and .csv, up to 1 MB), not Word or PDF.</li>
+        <li>Real details are kept only while Claude's app is open. After a restart, older placeholders can't be shown.</li>
+      </ul>
+
+      <h3>Install it</h3>
+      <ol class="stage-list">
+        <li><strong>Download the file</strong> from this page.</li>
+        <li><strong>Double-click it,</strong> or in Claude's desktop app open <strong>Settings &gt; Extensions &gt; Advanced settings &gt; Install Extension…</strong> and choose it.</li>
+        <li><strong>Answer the set-up</strong> (all optional): Everyday use (switches off the legal flags), names to always hide, and the settings code from <a href="get-started.html">the setup page</a>.</li>
+      </ol>
+      <p>Desktop extensions are available on every Claude plan, including Free.</p>
+
+      <h3>How it did on our test</h3>
+      <p>We used 5 made-up AI answers from R.O.S.E. Shield's test, plus 4 of the answers we keep back for checking. Claude (Opus 5.5) reviewed each one without seeing the answer key, and R.O.S.E.'s rules decided which of its flags to keep. December 2026. No changes were needed: these are the first run's results.</p>
+      <ul>
+        <li><strong>What it found:</strong> 7 of the 10 parts R.O.S.E.'s own checks missed (70%).</li>
+        <li><strong>Flags on things the key doesn't mark:</strong> 0 of its 7 flags.</li>
+        <li><strong>On the 4 answers kept back:</strong> it found 2 of 3 parts, and 0 of its 2 flags were off the key.</li>
+      </ul>
+      <p>These are very small tests with made-up answers: one flag more or less changes the percentages a lot. Other Claude models may do better or worse. The answers, the key and Claude's flags are published with the code, in the <code>claude-addon/test</code> folder.</p>
     </section>
 
     <!-- P10.6 Buttons -->

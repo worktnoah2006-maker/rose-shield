@@ -6,6 +6,10 @@
 !/.github/
 !/site/
 !/extension/
+!/claude-addon/
+/claude-addon/node_modules/
+/claude-addon/build/
+/claude-addon/dist/
 __pycache__/
 *.pyc
 

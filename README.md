@@ -6,11 +6,15 @@ R.O.S.E. Shield is a browser extension for Chrome and Edge. It works inside Chat
 
 - **Before you send,** it hides sensitive details (names on your list, ID and account numbers, addresses and postal codes, phone numbers and more) by swapping them for placeholders such as `[NAME_1]`.
 - **In the answer,** it puts your details back on your screen and flags the parts worth checking.
-- **Second opinion (from 0.2.0):** press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into your browser (Chrome or Edge) looks for what Shield's own checks missed, on your computer.
+- **Second opinion (from 0.2.0):** press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into Chrome looks for what Shield's own checks missed, on your computer. (In Edge, hiding and flags work, but Edge's built-in AI is still off by default, so the second opinion needs Chrome for now.)
 
 It runs on your computer. It has no server and never sends your messages or details to us: the AI website receives only the version with details hidden, and the second opinion runs on the browser's own built-in AI. Its permissions, and what each is for, are listed on the website's [download page](https://worktnoah2006-maker.github.io/rose-shield/use.html#perm-h).
 
 **This is an early version for testers.**
+
+## R.O.S.E. for Claude
+
+An add-on for Claude's desktop app (Windows and Mac), in [`claude-addon/`](claude-addon/README.md). After each answer, a R.O.S.E. card under it points to the parts worth checking, with the same 11 kinds of flag as Shield. Claude's review of its own answer is held to R.O.S.E.'s rules and marked as coming from the same company's AI. Files Claude reads through R.O.S.E. get their details swapped for placeholders first. What you type isn't hidden. Download the `.mcpb` file from the website's [download page](https://worktnoah2006-maker.github.io/rose-shield/use.html#claude-h).
 
 ## Install
 
@@ -25,6 +29,7 @@ Email **support.roseai@gmail.com**, or use "Report a problem" at the bottom of a
 | Folder | What it is |
 |---|---|
 | `extension/` | The browser extension |
+| `claude-addon/` | R.O.S.E. for Claude, the add-on for Claude's desktop app (`npm install`, then `python build.py` and `npm test`) |
 | `site/` | The website, published with GitHub Pages |
 
 Copyright © 2026. All rights reserved. The code is published so it can be read and checked; no license to reuse it is granted yet.

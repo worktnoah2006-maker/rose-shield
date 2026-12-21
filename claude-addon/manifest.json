@@ -1,0 +1,62 @@
+{
+  "manifest_version": "0.3",
+  "name": "rose",
+  "display_name": "R.O.S.E.",
+  "version": "0.1.1",
+  "description": "Flags the parts of Claude's answers worth checking, and hides private details in files before Claude reads them.",
+  "long_description": "R.O.S.E. adds a card under Claude's answers that points to the parts worth checking: legal citations, figures with no source, unnamed sources, very certain wording, agreement with how you asked, and more (11 kinds of flag). It never says anything is true or false: it flags, and gives a reason.\n\nTwo checks feed the card: R.O.S.E.'s own pattern checks (the same as the R.O.S.E. Shield browser extension), and Claude's review of its own answer. Claude's flags are held to R.O.S.E.'s rules and marked \"Claude's own check\", because they come from the same company's AI.\n\nWhen Claude reads a text file through R.O.S.E., names, addresses, ID numbers, account numbers and case numbers are swapped for placeholders such as [NAME_1] first. The card can show you the real details; Claude never sees them.\n\nLimits: details you type into the chat aren't hidden (Claude reads them before R.O.S.E. can). Claude usually checks every answer but can skip one: no card means that answer wasn't checked. Only plain text files for now.\n\nEverything runs on your computer. There is no R.O.S.E. server, and nothing is sent to R.O.S.E.",
+  "author": {
+    "name": "R.O.S.E.",
+    "email": "support.roseai@gmail.com",
+    "url": "https://worktnoah2006-maker.github.io/rose-shield/"
+  },
+  "homepage": "https://worktnoah2006-maker.github.io/rose-shield/",
+  "support": "mailto:support.roseai@gmail.com",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.mjs"],
+      "env": {
+        "ROSE_EVERYDAY": "${user_config.everyday}",
+        "ROSE_NAMES": "${user_config.names}",
+        "ROSE_SETTINGS_CODE": "${user_config.settings_code}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "rose_check_answer", "description": "Flags the parts of an answer worth checking and shows them in the R.O.S.E. card." },
+    { "name": "rose_open_file", "description": "Reads a plain text file with private details hidden." }
+  ],
+  "user_config": {
+    "everyday": {
+      "type": "boolean",
+      "title": "Everyday use",
+      "description": "Switch on if you don't use AI for legal work: the legal flags (citations, case names) are switched off. Leave off for work.",
+      "default": false,
+      "required": false
+    },
+    "names": {
+      "type": "string",
+      "title": "Names and terms to always hide",
+      "description": "Separated by commas, for example client names or project names. Used when Claude reads files through R.O.S.E.",
+      "default": "",
+      "required": false
+    },
+    "settings_code": {
+      "type": "string",
+      "title": "Settings code from R.O.S.E. Shield (optional)",
+      "description": "Paste the code that starts with ROSE-RULES-1 from the R.O.S.E. website or the Shield extension to use the same rules. Leave empty to use every rule.",
+      "default": "",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32", "darwin"],
+    "runtimes": { "node": ">=18.0.0" }
+  },
+  "keywords": ["privacy", "flags", "fact-checking", "placeholders"],
+  "license": "MIT"
+}

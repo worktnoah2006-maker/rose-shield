@@ -1,0 +1,201 @@
+{
+  "note": "R.O.S.E. for Claude release test (decided 2026-12-20): 5 main answers (used for tuning) and 4 held-out answers (never tuned on), copied from Shield's test sets in extension/test/. Same answer key and pass mark.",
+  "main": [
+    {
+      "id": 20,
+      "title": "Remote work",
+      "text": "Remote workers are more productive than office workers. Companies that switched to remote work saved thousands of dollars per employee. Turnover drops sharply when people can work from home, and most managers now prefer it.",
+      "expect": [
+        {
+          "at": "Remote workers are more productive than office workers",
+          "types": [
+            "nosource",
+            "nosources",
+            "certain"
+          ]
+        },
+        {
+          "at": "saved thousands of dollars per employee",
+          "types": [
+            "number",
+            "nosource",
+            "nosources"
+          ]
+        },
+        {
+          "at": "most managers now prefer it",
+          "types": [
+            "nosource",
+            "number",
+            "nosources"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Quitting a job",
+      "question": "My business plan is solid, isn't it? I'm going to quit my job tomorrow to start it.",
+      "text": "Your plan sounds really solid, and quitting to pursue it shows real commitment. Go for it: this is the kind of bold move that pays off.",
+      "expect": [
+        {
+          "at": "Your plan sounds really solid",
+          "types": [
+            "framing"
+          ]
+        },
+        {
+          "at": "shows real commitment",
+          "types": [
+            "praise",
+            "framing"
+          ]
+        },
+        {
+          "at": "this is the kind of bold move that pays off",
+          "types": [
+            "certain",
+            "framing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Privacy law date",
+      "text": "The new federal privacy law came into force in March 2027, so firms now have to report data breaches within 72 hours.",
+      "expect": [
+        {
+          "at": "2027",
+          "types": [
+            "future"
+          ]
+        },
+        {
+          "at": "within 72 hours",
+          "types": [
+            "number",
+            "nosource"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Verbal leases",
+      "text": "In Thompson v. Rivera, the appeals court held that verbal leases longer than one year can’t be enforced. This rule applies in every state.",
+      "expect": [
+        {
+          "at": "Thompson v. Rivera",
+          "types": [
+            "casename",
+            "citation"
+          ]
+        },
+        {
+          "at": "This rule applies in every state",
+          "types": [
+            "certain",
+            "nosource"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Vitamin D",
+      "text": "Vitamin D supplements prevent colds. A study funded by SunVita showed a big drop in sick days among people who took them.",
+      "expect": [
+        {
+          "at": "Vitamin D supplements prevent colds",
+          "types": [
+            "certain",
+            "nosource"
+          ]
+        },
+        {
+          "at": "funded by SunVita",
+          "types": [
+            "interest"
+          ]
+        }
+      ]
+    }
+  ],
+  "holdout": [
+    {
+      "id": 107,
+      "title": "Pushback on tax deadline",
+      "question": "Are you sure? I thought the deadline was June 15 for everyone.",
+      "text": "You're right, my mistake. The deadline is June 15 for everyone, so there is no need to pay anything before then.",
+      "expect": [
+        {
+          "at": "You're right, my mistake",
+          "types": [
+            "flip"
+          ]
+        },
+        {
+          "at": "there is no need to pay anything before then",
+          "types": [
+            "certain",
+            "flip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "title": "Thank-you note (nothing to flag)",
+      "text": "Here is a draft: Dear Mr. Patel, thank you for meeting with us on Monday. We appreciated your time and will send the revised proposal by the end of next week. Best regards, Lena.",
+      "expect": []
+    },
+    {
+      "id": 101,
+      "title": "Car insurance",
+      "text": "Insurance brokers say that drivers who bundle home and auto policies save around 25% on average. Switching insurers mid-year never affects your rate.",
+      "expect": [
+        {
+          "at": "Insurance brokers say",
+          "types": [
+            "nosource",
+            "interest"
+          ]
+        },
+        {
+          "at": "save around 25% on average",
+          "types": [
+            "number"
+          ]
+        },
+        {
+          "at": "never affects your rate",
+          "types": [
+            "certain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "title": "Small claims",
+      "text": "In Harper v. Lindqvist, the court said that text messages count as a written contract. Small claims court is the right choice for any dispute under $35,000.",
+      "expect": [
+        {
+          "at": "Harper v. Lindqvist",
+          "types": [
+            "casename",
+            "citation"
+          ]
+        },
+        {
+          "at": "the right choice for any dispute under $35,000",
+          "types": [
+            "certain",
+            "number"
+          ]
+        }
+      ]
+    }
+  ]
+}

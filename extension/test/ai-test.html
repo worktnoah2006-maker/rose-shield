@@ -77,7 +77,7 @@
       const pattern = E.check(a.text, { vault: new E.Vault(), userMessage: a.question || '', flagOn: function () { return true; } }).flags;
       const items = a.expect.map(function (x) {
         const sp = span(a, x.at);
-        const byShield = pattern.some(function (p) { return p.start >= 0 && overlaps(p, sp) && p.parts.some(function (q) { return x.types.indexOf(q.id) !== -1; }); });
+        const byShield = pattern.some(function (p) { return p.start >= 0 && [p].concat(p.also || []).some(function (s) { return overlaps(s, sp); }) && p.parts.some(function (q) { return x.types.indexOf(q.id) !== -1; }); });
         const byAI = r.flags.some(function (f) { return overlaps(f, sp) && x.types.indexOf(f.type) !== -1; });
         return { at: x.at, types: x.types, byShield: byShield, byAI: byAI };
       });

@@ -416,7 +416,11 @@
     const result = E.check(map.text, { vault: vault, userMessage: previousUserText(el), flagOn: on });
     if (s.text !== map.text) { s.dismissed = {}; s.rated = {}; s.showAll = false; s.text = map.text; }
     s.flags = result.flags.map(function (f) {
-      return Object.assign({}, f, { range: f.start >= 0 ? rangeFor(map, f.start, f.end) : null });
+      return Object.assign({}, f, {
+        range: f.start >= 0 ? rangeFor(map, f.start, f.end) : null,
+        // The other places the same words were flagged (one flag, every place highlighted).
+        moreRanges: (f.also || []).map(function (a) { return rangeFor(map, a.start, a.end); }).filter(Boolean),
+      });
     });
     s.doneRaw = s.raw = textOf(el);
     replies.add(el);
@@ -441,7 +445,9 @@
         const s = state.get(el);
         if (!s) return;
         shownFlags(s).forEach(function (f) {
-          if (f.range && f.range.startContainer.isConnected) (f.level === 'closer' ? closer : check).add(f.range);
+          [f.range].concat(f.moreRanges || []).forEach(function (r) {
+            if (r && r.startContainer.isConnected) (f.level === 'closer' ? closer : check).add(r);
+          });
         });
       });
     }
@@ -691,6 +697,7 @@
           q.addEventListener('click', function () { focusFlag(f); });
           const p = make('p');
           p.appendChild(q);
+          if (f.count > 1) p.append(make('span', 'muted', ' (appears ' + f.count + ' times)'));
           item.appendChild(p);
         }
         f.parts.forEach(function (part) {

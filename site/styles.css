@@ -859,6 +859,7 @@ h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .product, .way-list li, .point { background: var(--background); border: 1px solid var(--line); box-shadow: none; }
 .product summary { list-style-position: inside; font-weight: 400; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--text); }
 .early-note { border-radius: 12px; }
+.early-note + p { margin-top: 16px; }
 
 /* Labels in sentence case */
 .eyebrow { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.875rem; font-weight: 500; }

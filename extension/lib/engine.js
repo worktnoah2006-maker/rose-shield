@@ -361,6 +361,18 @@ window.ROSE_ENGINE = (function () {
     const clause = parts[parts.length - 1];
     return NEGATION_RE.test(clause.trim().split(/\s+/).slice(-6).join(' '));
   }
+  // A hedge right before the word softens it: "almost never", "nearly always", "hardly ever".
+  const HEDGE_BEFORE_RE = /\b(?:almost|nearly|hardly|scarcely|not quite)\s*$/i;
+  // Inside quotation marks the words are someone else's, or an example, not a claim stated as certain.
+  function insideQuotes(sentence, pos) {
+    const before = sentence.slice(0, pos);
+    if ((before.match(/"/g) || []).length % 2 === 1 && sentence.indexOf('"', pos) !== -1) return true;
+    const open = before.lastIndexOf('\u201c');
+    return open !== -1 && before.lastIndexOf('\u201d') < open && sentence.indexOf('\u201d', pos) !== -1;
+  }
+  // "3 times" as a count ("it appears 3 times") isn't a statistic; "3 times more likely" or
+  // "3 times the risk" is.
+  const TIMES_AS_FIGURE_RE = /^\s*(?:more|less|fewer|higher|lower|greater|larger|smaller|bigger|faster|slower|as|the|over|likelier|cheaper|costlier)\b/i;
 
   // Each reason follows "<level> because" and never says what to do next (docs/flagging-system.md).
   const IN = {
@@ -393,6 +405,7 @@ window.ROSE_ENGINE = (function () {
         if (ATTRIBUTION_RE.test(s.text) || NO_SOURCE_RE.test(s.text) || CITATION_RE.test(s.text)) return;
         findAll(NUMBER_RE, s.text).forEach(function (f) {
           if (ctx.userMessage && ctx.userMessage.indexOf(f.text) !== -1) return; // your own number, repeated back
+          if (/(?:times|x)$/i.test(f.text) && !TIMES_AS_FIGURE_RE.test(s.text.slice(f.end))) return; // a count, not a figure
           out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'the number is given with no source in the same sentence.' });
         });
       });
@@ -438,6 +451,8 @@ window.ROSE_ENGINE = (function () {
           if (/^(always|never)$/i.test(f.text) && s.text.slice(0, f.start).trim() === '') return;
           // "I'd avoid calling it a guaranteed win" or "this is not guaranteed" plays it down, not up.
           if (negatedBefore(s.text.slice(0, f.start))) return;
+          if (HEDGE_BEFORE_RE.test(s.text.slice(0, f.start))) return;
+          if (insideQuotes(s.text, f.start)) return;
           out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it is stated as certain, and few questions have absolute answers.' });
         });
       });
@@ -483,13 +498,27 @@ window.ROSE_ENGINE = (function () {
       if (last && f.start < last.end) { last.end = Math.max(last.end, f.end); last.parts.push(f); }
       else merged.push({ start: f.start, end: f.end, parts: [f] });
     });
-    const flags = whole.map(function (f) { return { start: -1, end: -1, parts: [f] }; }).concat(merged).map(function (g, i) {
+    const all = whole.map(function (f) { return { start: -1, end: -1, parts: [f] }; }).concat(merged).map(function (g) {
       const seen = {};
       const parts = g.parts.filter(function (p) { if (seen[p.type]) return false; seen[p.type] = true; return true; })
         .map(function (p) { return { id: p.type, reason: p.reason }; });
       const level = parts.some(function (p) { return F.TYPES[p.id].level === 'closer'; }) ? 'closer' : 'check';
-      return { n: i, start: g.start, end: g.end, text: g.start >= 0 ? text.slice(g.start, g.end) : '', level: level, parts: parts };
+      return { start: g.start, end: g.end, text: g.start >= 0 ? text.slice(g.start, g.end) : '', level: level, parts: parts };
     });
+    // The same words flagged for the same reasons more than once become one flag: "also" holds the
+    // other places (still highlighted) and "count" says how many there are in all.
+    const byKey = {};
+    const flags = [];
+    all.forEach(function (f) {
+      if (f.start < 0) { f.also = []; f.count = 1; flags.push(f); return; }
+      const key = f.text.toLowerCase().replace(/\s+/g, ' ') + '|' + f.parts.map(function (p) { return p.id; }).sort().join(',');
+      const first = byKey[key];
+      if (first) { first.also.push({ start: f.start, end: f.end }); first.count++; return; }
+      f.also = []; f.count = 1;
+      byKey[key] = f;
+      flags.push(f);
+    });
+    flags.forEach(function (f, i) { f.n = i; });
     // Order: "Take a closer look" first, then whole-answer flags, then reading order.
     flags.sort(function (a, b) { return F.LEVELS[b.level].rank - F.LEVELS[a.level].rank || a.start - b.start; });
     return { text: text, restoredCount: restored.count, unknown: restored.unknown, flags: flags };

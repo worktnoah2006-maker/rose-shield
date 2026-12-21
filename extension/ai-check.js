@@ -239,7 +239,9 @@ window.ROSE_AI = (function () {
       const bad = misfit(f.type, text.slice(at.start, at.end), hasQuestion);
       if (bad) return drop(f, bad);
       const same = patternFlags.some(function (p) {
-        return p.start >= 0 && p.parts.some(function (x) { return x.id === f.type; }) && at.start < p.end && p.start < at.end;
+        // A repeated flag covers every place it appears ("also").
+        return p.start >= 0 && p.parts.some(function (x) { return x.id === f.type; }) &&
+          [p].concat(p.also || []).some(function (s) { return at.start < s.end && s.start < at.end; });
       });
       if (same) return drop(f, 'already flagged by Shield');
       if (kept.some(function (k) { return k.type === f.type && at.start < k.end && k.start < at.end; })) return drop(f, 'repeat');

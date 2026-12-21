@@ -1,0 +1,24 @@
+"""Copies Shield's shared brain into the add-on, so R.O.S.E. for Claude hides and flags exactly
+as the browser extension does. Run it after changing any of these files.
+
+  site/first-names.js, site/flags.js, site/rose-setup.js, site/engine.js  (hiding and the 11 flag types)
+  extension/ai-check.js                                                    (the rules a second opinion's flags must follow)
+"""
+import shutil
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+FILES = [
+    ROOT / 'site' / 'first-names.js',
+    ROOT / 'site' / 'flags.js',
+    ROOT / 'site' / 'rose-setup.js',
+    ROOT / 'site' / 'engine.js',
+    ROOT / 'extension' / 'ai-check.js',
+]
+
+out = HERE / 'server' / 'lib'
+out.mkdir(parents=True, exist_ok=True)
+for f in FILES:
+    shutil.copyfile(f, out / f.name)
+    print('copied', f.relative_to(ROOT).as_posix(), '->', (out / f.name).relative_to(HERE).as_posix())

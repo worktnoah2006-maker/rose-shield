@@ -1,0 +1,21 @@
+{
+  "name": "rose-for-claude",
+  "version": "0.1.1",
+  "private": true,
+  "description": "R.O.S.E. for Claude: hides details in files Claude opens and flags the parts of Claude's answers worth checking.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "test": "node test/run.js",
+    "build": "python build.py"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "esbuild": "^0.28.2"
+  }
+}
