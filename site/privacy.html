@@ -10,7 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy policy: R.O.S.E.</title>
-  <meta name="description" content="The R.O.S.E. Shield privacy policy.">
+  <meta name="description" content="The R.O.S.E. privacy policy, for R.O.S.E. Shield and R.O.S.E. for Claude.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -34,26 +34,33 @@
   <main id="main" class="container page-intro legal">
     <!-- P12.1 Heading -->
     <h1>Privacy policy</h1>
-    <p class="draft-note">Draft, not yet reviewed by a lawyer. Last updated 16 December 2026.</p>
+    <p class="draft-note">Draft, not yet reviewed by a lawyer. Last updated 20 December 2026.</p>
 
     <!-- P12.2 Short version -->
     <h2>The short version</h2>
     <ul>
-      <li>We don't receive your messages, the AI's answers or the details R.O.S.E. Shield hides. The browser extension works entirely on your computer.</li>
+      <li>We don't receive your messages, your files, the AI's answers or the details our tools hide. R.O.S.E. Shield (the browser extension) and R.O.S.E. for Claude (the add-on for Claude's desktop app) both work entirely on your computer.</li>
       <li>There are no accounts, cookies, analytics or advertising trackers on this site.</li>
       <li>The little that is saved, such as your rules, stays on your own computer, and you can delete it at any time.</li>
     </ul>
 
     <!-- P12.3 Who we are -->
     <h2>Who we are</h2>
-    <p>This website and R.O.S.E. Shield are run by Rose, based in Ontario, Canada. You can reach us at <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a>.</p>
+    <p>This website, R.O.S.E. Shield and R.O.S.E. for Claude are run by Rose, based in Ontario, Canada. You can reach us at <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a>.</p>
 
     <!-- P12.4 The tool -->
     <h2>What R.O.S.E. Shield does with your text</h2>
     <p>The R.O.S.E. Shield browser extension runs on the AI chat websites it supports. On your computer, it reads the message you are about to send and the AI's answers on those sites, so it can hide details and show flags. It never sends your messages, the answers or your details to us. It has no server. The only place your message goes is the AI website you send it to, with the details it caught replaced by placeholders.</p>
-    <p>The second opinion ("Check deeper", or "Check with R.O.S.E." on text you select on any page) uses the AI built into your browser, made by Google (Chrome) or Microsoft (Edge). It runs on your computer: the text it checks isn't sent to us or to anyone else. Your browser downloads that AI once from its maker, under the browser's own terms. On a page you right-click, the extension reads only the text you selected, and underlines what the second opinion flagged.</p>
+    <p>The second opinion ("Check deeper", or "Check with R.O.S.E." on text you select on any page) uses the AI built into Chrome, made by Google. It runs on your computer: the text it checks isn't sent to us or to anyone else. Your browser downloads that AI once from its maker, under the browser's own terms. On a page you right-click, the extension reads only the text you selected, and underlines what the second opinion flagged.</p>
     <p>To put your details back in answers, even after a page reloads, the extension saves each hidden detail with its placeholder in its own storage on your computer. You can delete them at any time with "Forget saved details" in the extension's settings. They are also deleted when you remove the extension.</p>
     <p>The practice demo on the "Try R.O.S.E. Shield" page uses only ready-made examples. Nothing you do there is sent anywhere either.</p>
+
+    <!-- P12.4a R.O.S.E. for Claude -->
+    <h2>What R.O.S.E. for Claude does with your text</h2>
+    <p>R.O.S.E. for Claude is an add-on for Claude's desktop app. It runs on your computer and has no server, so it never sends your files, chats or details to us.</p>
+    <p>When Claude reads a text file through R.O.S.E., the add-on reads that file on your computer and replaces the details its checks and your list catch with placeholders, such as [NAME_1], before Claude receives the text. It doesn't hide what you type in the chat: Claude receives your messages as you write them.</p>
+    <p>After Claude answers, the add-on checks the answer on your computer and shows the R.O.S.E. card under it. The flags marked "Claude's own check" are suggestions Claude made about its own answer, in your chat with Claude.</p>
+    <p>The real details behind the placeholders are kept only in the add-on's memory while Claude's app is open. They are shown only in the R.O.S.E. card on your screen, when you ask, and aren't given to Claude. They are gone when Claude's app closes.</p>
 
     <!-- P12.5 Saved in your browser -->
     <h2>What is saved on your computer</h2>
@@ -68,28 +75,34 @@
       <li><strong>Saved details:</strong> each hidden detail and its placeholder, as described above.</li>
       <li><strong>Your feedback on flags:</strong> counts per type of flag, such as "Legal citation: useful", kept separately for Shield's own flags and the second opinion's. No text is saved.</li>
     </ul>
-    <p>We can't see any of this. To delete it, clear this site's data in your browser settings, use "Forget saved details" in the extension, or remove the extension.</p>
+    <p>For R.O.S.E. for Claude:</p>
+    <ul>
+      <li><strong>Your settings:</strong> Everyday use, your list of names and terms, and the settings code, if you gave them. Claude's desktop app keeps them with its extension settings.</li>
+      <li><strong>Your feedback on flags:</strong> counts per type of flag, kept separately for R.O.S.E.'s own checks and Claude's own check, in a small file (<code>.rose-for-claude/feedback.json</code> in your user folder). No text is saved.</li>
+    </ul>
+    <p>We can't see any of this. To delete it, clear this site's data in your browser settings, use "Forget saved details" in the extension, or remove the extension. For R.O.S.E. for Claude, remove the add-on in Claude's settings and delete the <code>.rose-for-claude</code> folder.</p>
 
     <!-- P12.6 AI providers -->
     <h2>What your AI provider receives</h2>
     <p>You choose which AI website to use. When you send a message, that provider receives it, and its own privacy policy applies. R.O.S.E. Shield replaces the details covered by your rules and your list with placeholders first, but it can miss things. Always check what it hid before you send.</p>
+    <p>With R.O.S.E. for Claude, Anthropic, which runs Claude, receives your chat as usual, including the text of files opened through R.O.S.E. with the details it caught replaced. Anthropic's own privacy policy applies. R.O.S.E. for Claude isn't made by, or affiliated with, Anthropic.</p>
 
     <!-- P12.7 Server -->
     <h2>Our web server</h2>
-    <p>This website is hosted on GitHub Pages, run by GitHub, Inc. When you load it, GitHub records standard technical information such as your IP address, browser type and the pages requested, for security. GitHub decides how long it keeps these logs, under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">privacy statement</a>. We don't receive these logs or use them to identify you, and your messages never reach GitHub through R.O.S.E. Shield.</p>
+    <p>This website is hosted on GitHub Pages, run by GitHub, Inc. When you load it, GitHub records standard technical information such as your IP address, browser type and the pages requested, for security. GitHub decides how long it keeps these logs, under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">privacy statement</a>. We don't receive these logs or use them to identify you, and your messages never reach GitHub through our tools.</p>
 
     <!-- P12.7a Problem reports -->
     <h2>If you report a problem</h2>
-    <p>"Report a problem" opens an email to <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a> in your own email app. We receive what you write and your email address, and we use them only to reply to you and to fix R.O.S.E. Shield. We delete them when they're no longer needed. This mailbox is a Gmail account, so Google also holds these emails under its own terms. Use made-up details only, and never send real client names, numbers, messages or AI answers.</p>
+    <p>"Report a problem" opens an email to <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a> in your own email app. We receive what you write and your email address, and we use them only to reply to you and to fix our tools. We delete them when they're no longer needed. This mailbox is a Gmail account, so Google also holds these emails under its own terms. Use made-up details only, and never send real client names, numbers, messages or AI answers.</p>
 
     <!-- P12.8 Rights -->
     <h2>Your choices and rights</h2>
-    <p>Because we don't hold your text or your settings, there is nothing for us to look up, correct or delete. You stay in control of what's saved in your browser.</p>
+    <p>Because we don't hold your text or your settings, there is nothing for us to look up, correct or delete. You stay in control of what's saved on your computer.</p>
     <p>Canada's federal privacy law for businesses (PIPEDA) applies to us. Under it, you can ask us what personal information we hold about you, ask us to correct it, and withdraw your consent. If you aren't satisfied with our answer, you can complain to the <a href="https://www.priv.gc.ca/" target="_blank" rel="noopener">Office of the Privacy Commissioner of Canada</a>.</p>
 
     <!-- P12.9 Other -->
     <h2>Children</h2>
-    <p>R.O.S.E. Shield is a tool for businesses and is not aimed at children.</p>
+    <p>Our tools are not aimed at children.</p>
 
     <h2>Changes to this policy</h2>
     <p>If this policy changes, we'll update it here and change the date at the top.</p>
