@@ -13,6 +13,7 @@
   <title>How R.O.S.E. Shield works</title>
   <meta name="description" content="How R.O.S.E. Shield hides sensitive details on the way out and flags answers worth checking on the way back.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -33,21 +34,10 @@
   </header>
 
   <main id="main" class="container page-intro">
-    <h1>How R.O.S.E. Shield works</h1>
-    <p class="lead">R.O.S.E. Shield is a safeguard between your business and the AI chatbots you use. It protects your data in both directions: the data going out to the AI, and the data coming back.</p>
-
-    <!-- Page contents: links jump down the page -->
-    <nav class="toc" aria-label="On this page">
-      <p>On this page</p>
-      <ol>
-        <li><a href="#rules">You choose the rules</a></li>
-        <li><a href="#hide">It hides sensitive details before you send</a></li>
-        <li><a href="#pause">It asks before sending sensitive details</a></li>
-        <li><a href="#restore">It puts the real details back in the answer</a></li>
-        <li><a href="#flags">It flags what's worth checking</a></li>
-        <li><a href="#does-not">What R.O.S.E. Shield does not do</a></li>
-      </ol>
-    </nav>
+    <div class="page-head">
+      <h1>How R.O.S.E. Shield works</h1>
+      <p class="lead">R.O.S.E. Shield is a safeguard between your business and the AI chatbots you use. It protects your data in both directions: the data going out to the AI, and the data coming back.</p>
+    </div>
 
     <!-- P3.1 Rules -->
     <section id="rules" aria-labelledby="rules-h">
@@ -113,21 +103,9 @@
       <h2 id="flags-h"><span class="step-number">5.</span>It flags what's worth checking</h2>
       <p>R.O.S.E. Shield reads the AI's answer and marks the parts worth a second look. Each flag names what it found and gives a reason. It never changes the answer.</p>
 
-      <h3>Four levels</h3>
-      <p>Each flag says how strong a warning sign it is. A level ranks the sign, never whether the text is wrong.</p>
-      <ul class="level-list">
-        <li><span class="lvl-badge lvl-strong">Strong sign</span> Something that is very rarely right as written, such as a past event dated in the future.</li>
-        <li><span class="lvl-badge lvl-clear">Clear sign</span> A sign that could put a client or a piece of work at real risk if it is relied on unchecked.</li>
-        <li><span class="lvl-badge lvl-some">Some sign</span> A weaker sign that still deserves a second look.</li>
-        <li><span class="lvl-badge lvl-faint">Faint sign</span> A small sign, such as padding. Faint signs are folded away until you ask to see them.</li>
-      </ul>
-      <p>Your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Legal citations, cases, figures, future dates and the three agreement flags never drop below Some sign, however they're rated. See <a href="guide-flags.html#learning-h">what your clicks change</a>.</p>
-
-      <h3>What you see</h3>
       <p>A panel under the answer counts the flags, maps where they are and lists them, so you can tick each one off as you check it. Try it on this made-up answer:</p>
       <div id="example"><p>This example needs JavaScript.</p></div>
       <p>There are 15 kinds of flag: about sources, agreement, wording and answer quality. You can add your own. See <a href="guide-flags.html">Reading the flags</a>.</p>
-      <p>When R.O.S.E. Shield can't give an accurate reason for a flag, it stays silent rather than guess.</p>
       <p>A flag is not a verdict. It doesn't mean the AI is wrong. It shows you where to look before you rely on the answer or share it.</p>
     </section>
 
@@ -155,7 +133,6 @@
       <div class="footer-brand">
         <a class="logo" href="index.html">R.O.S.E.</a>
         <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
-        <p>It has no server: nothing you type comes to us.</p>
       </div>
       <div class="footer-col">
         <h2>Product</h2>
@@ -188,7 +165,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>&copy; 2026 Rose, Ontario, Canada</p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

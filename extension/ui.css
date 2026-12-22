@@ -2,10 +2,10 @@
 :root {
   --text: #333231;
   --muted: #5f5c58;
-  --surface: #f4f3f0;
-  --border: #dcd9d4;
-  --accent: #5c6b54;
-  --accent-dark: #47533f;
+  --surface: #eff5f4;
+  --border: #d5e0de;
+  --accent: #0b5f66;
+  --accent-dark: #07454b;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: #fff; }

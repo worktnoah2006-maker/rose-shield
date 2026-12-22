@@ -13,6 +13,7 @@
   <title>Get started: R.O.S.E. Shield</title>
   <meta name="description" content="Answer a few questions and get suggested R.O.S.E. Shield rules for your firm.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -35,12 +36,13 @@
 
   <main id="main" class="container page-intro">
     <!-- P7.1 Heading and P7.2 intro -->
-    <h1>Let's set up R.O.S.E. Shield for you</h1>
-    <p class="lead">Answer a few quick questions. We'll suggest a starting set of rules for your business, then let you try R.O.S.E. Shield with examples that fit. It takes about two minutes.</p>
-    <p class="privacy-note">Your answers turn into suggested rules on the next page. You can try them in the practice demo, and copy them into the browser extension with a short code.</p>
-    <p class="privacy-note">Your answers are saved only in this browser. Nothing is sent to us.</p>
-    <!-- P7.2b All questions are required -->
-    <p class="all-required">All 7 questions must be answered before you can continue.</p>
+    <div class="page-head">
+      <h1>Let's set up R.O.S.E. Shield for you</h1>
+      <p class="lead">Answer a few quick questions. We'll suggest a starting set of rules for your business, then let you try R.O.S.E. Shield with examples that fit. It takes about two minutes.</p>
+      <p class="privacy-note">Your answers are saved only in this browser. Nothing is sent to us.</p>
+      <!-- P7.2b All questions are required -->
+      <p class="all-required">All 7 questions must be answered before you can continue.</p>
+    </div>
 
     <form id="setup-form" novalidate>
       <!-- P7.3 About your business -->
@@ -98,7 +100,6 @@
       <div class="footer-brand">
         <a class="logo" href="index.html">R.O.S.E.</a>
         <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
-        <p>It has no server: nothing you type comes to us.</p>
       </div>
       <div class="footer-col">
         <h2>Product</h2>
@@ -131,7 +132,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>&copy; 2026 Rose, Ontario, Canada</p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

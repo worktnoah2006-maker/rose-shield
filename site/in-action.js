@@ -278,7 +278,7 @@
 
     backBtn.disabled = index === 0;
     nextBtn.hidden = index === LAST;
-    nextBtn.textContent = index === 0 ? 'Start' : (index === STEP_COUNT ? 'See the summary' : 'Next');
+    nextBtn.textContent = index === 0 ? 'Start the tutorial' : (index === STEP_COUNT ? 'See the summary' : 'Next');
     nextBtn.disabled = index === CHOICE_SLIDE && choice === null;
 
     const slide = slides[index];

@@ -11,11 +11,11 @@ window.ROSE_PRACTICE = (function () {
   const E = window.ROSE_ENGINE, F = window.ROSE_FLAGS, V = window.ROSE_VIEW;
 
   const CSS = [
-    '.practice { --pr-soft: #f4f3f0; --pr-muted: #5f5c58; --pr-accent: #47533f; background: #fff; color: #333231; border: 1px solid #dcd9d4; border-radius: 12px; padding: 1rem 1.25rem 1.25rem; margin: 0.75rem 0; }',
+    '.practice { --pr-soft: #eff5f4; --pr-muted: #5f5c58; --pr-accent: #07454b; background: #fff; color: #333231; border: 1px solid #d5e0de; border-radius: 12px; padding: 1rem 1.25rem 1.25rem; margin: 0.75rem 0; }',
     '.practice h3 { margin: 0 0 0.75rem; font-size: 1.125rem; }',
     '.practice h3:focus { outline: none; }',
     '.practice p { margin: 0.5rem 0; }',
-    '.practice table { border-collapse: collapse; margin: 0.75rem 0; } .practice th, .practice td { text-align: left; padding: 0.3rem 1.25rem 0.3rem 0; border-bottom: 1px solid #dcd9d4; } .practice th { font-weight: 600; }',
+    '.practice table { border-collapse: collapse; margin: 0.75rem 0; } .practice th, .practice td { text-align: left; padding: 0.3rem 1.25rem 0.3rem 0; border-bottom: 1px solid #d5e0de; } .practice th { font-weight: 600; }',
     '.practice .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 0; }',
     '.practice .practice-step { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--pr-accent); }',
     '.practice .rv { font-size: 0.9375rem; margin: 0.75rem 0 1rem; }',
@@ -23,7 +23,7 @@ window.ROSE_PRACTICE = (function () {
     '.practice .chat p { margin: 0; } .practice .chat .chat-who { margin-bottom: 0.25rem; font-size: 0.875rem; color: var(--pr-muted); }',
     '.practice .chat-text { white-space: pre-line; overflow-wrap: anywhere; }',
     '.practice mark { color: inherit; border-radius: 0.2rem; padding: 0 0.15rem; }',
-    '.practice mark.hid { background: #dfe7da; font-weight: 600; } .practice mark.hl-strong { background: #ffd6cc; } .practice mark.hl-clear { background: #ffe2cf; } .practice mark.hl-some { background: #fff1c9; } .practice mark.hl-faint { background: #e3dfd6; }',
+    '.practice mark.hid { background: #dde9e7; font-weight: 600; } .practice mark.hl-strong { background: #ffd6cc; } .practice mark.hl-clear { background: #ffe2cf; } .practice mark.hl-some { background: #fff1c9; } .practice mark.hl-faint { background: #e3dfd6; }',
   ].join('\n');
   let styled = false;
   function addStyles() {

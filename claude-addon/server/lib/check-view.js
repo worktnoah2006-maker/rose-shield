@@ -75,7 +75,7 @@ window.ROSE_VIEW = (function () {
   /* ---------- Drawing ---------- */
 
   const CSS = [
-    '.rv { --rv-ink: #333231; --rv-muted: #5f5c58; --rv-line: #dcd9d4; --rv-soft: #f4f3f0; --rv-accent: #5c6b54; --rv-accent-dark: #47533f; --rv-ai: #4b5bab;',
+    '.rv { --rv-ink: #333231; --rv-muted: #5f5c58; --rv-line: #d5e0de; --rv-soft: #eff5f4; --rv-accent: #0b5f66; --rv-accent-dark: #07454b; --rv-ai: #4b5bab;',
     '  color: var(--rv-ink); container-type: inline-size; }',
     '.rv p { margin: 0; }',
     '.rv button { font: inherit; }',
@@ -89,7 +89,7 @@ window.ROSE_VIEW = (function () {
     '.rv-counts .has-strong { background: #ffe9e3; border-color: #b23a1e; }',
     '.rv-counts .has-clear { background: #ffeee2; border-color: #c25e14; }',
     '.rv-counts .has-some { background: #fff8e4; border-color: #a87c12; }',
-    '.rv-counts .has-faint { background: #f4f3f0; border-color: #8a8478; }',
+    '.rv-counts .has-faint { background: #eff5f4; border-color: #8a8478; }',
     // Bars that show the level without colour
     '.rv-bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-right: 5px; }',
     '.rv-bars i { width: 3px; border-radius: 1px; background: currentColor; opacity: .25; }',
@@ -106,8 +106,8 @@ window.ROSE_VIEW = (function () {
     '.rv .rv-mark.is-ticked { background: #fff; border-style: dashed; }',
     // Progress
     '.rv-progress { display: flex; align-items: center; gap: 10px; margin: 10px 0 0 !important; font-size: 13px; }',
-    '.rv-progress progress { flex: 1; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: #dcd9d4; accent-color: var(--rv-accent); }',
-    '.rv-progress progress::-webkit-progress-bar { background: #dcd9d4; }',
+    '.rv-progress progress { flex: 1; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: #d5e0de; accent-color: var(--rv-accent); }',
+    '.rv-progress progress::-webkit-progress-bar { background: #d5e0de; }',
     '.rv-progress progress::-webkit-progress-value { background: var(--rv-accent); }',
     // Levels
     '.rv .lvl-strong { background: #ffd6cc; border: 1px solid #b23a1e; }',

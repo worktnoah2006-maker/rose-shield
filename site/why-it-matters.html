@@ -16,6 +16,7 @@
   <title>Why it matters: R.O.S.E. Shield</title>
   <meta name="description" content="The two risks of using AI at work, sensitive details going out and confident answers coming back, and how R.O.S.E. Shield helps.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -38,8 +39,10 @@
 
   <main id="main" class="container page-intro">
     <!-- P5.1 Heading and P5.2 intro -->
-    <h1>Why it matters</h1>
-    <p class="lead">AI tools can save a business hours every week. They also carry two risks: what you send to the AI, and what the AI sends back. Both have already cost real organisations, and a third risk is easy to miss.</p>
+    <div class="page-head">
+      <h1>Why it matters</h1>
+      <p class="lead">AI tools can save a business hours every week. They also carry two risks: what you send to the AI, and what the AI sends back. Both have already cost real organisations, and a third risk is easy to miss.</p>
+    </div>
 
     <!-- P5.3 The two risks, in general terms (the real cases are in P5.6 at the bottom) -->
     <section aria-labelledby="risks-h">
@@ -92,28 +95,6 @@
       <p class="replay-row"><button type="button" class="button button-outline" id="agree-replay">Replay the example</button></p>
     </section>
 
-    <!-- P5.5 Where R.O.S.E. Shield stands out -->
-    <section aria-labelledby="stands-h">
-      <h2 id="stands-h">Where R.O.S.E. Shield stands out</h2>
-      <p>Most tools built to make AI safe at work focus on what you send. They hide sensitive details on the way out, and stop there. R.O.S.E. Shield protects both directions.</p>
-      <div class="keep-grid">
-        <div class="keep-box dir-out">
-          <h3>Going out</h3>
-          <ul>
-            <li>Replaces protected details with placeholders</li>
-            <li>Asks before sending anything your rules mark as sensitive</li>
-          </ul>
-        </div>
-        <div class="keep-box dir-in">
-          <h3>Coming back</h3>
-          <ul>
-            <li>Restores your details in the answer</li>
-            <li>Flags 15 kinds of things worth checking, ranked from strong to faint signs: untraceable sources and cases, claims with no source, AI that simply agrees with you, very certain wording, and padded or vague answers</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
     <!-- P5.6 Real cases, with sources. No AI company or product is named. -->
     <section aria-labelledby="cases-h">
       <h2 id="cases-h">Real cases</h2>
@@ -152,7 +133,7 @@
 
     <!-- P5.7 Button -->
     <p class="page-end">
-      <a class="button" href="data.html">How your data is handled</a>
+      <a class="button" href="data.html">See how your data is handled</a>
     </p>
   </main>
 
@@ -162,7 +143,6 @@
       <div class="footer-brand">
         <a class="logo" href="index.html">R.O.S.E.</a>
         <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
-        <p>It has no server: nothing you type comes to us.</p>
       </div>
       <div class="footer-col">
         <h2>Product</h2>
@@ -195,7 +175,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>&copy; 2026 Rose, Ontario, Canada</p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

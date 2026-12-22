@@ -1,6 +1,6 @@
 /*
  * R.O.S.E. website: shared styles for every page.
- * Design system (Draft 23, from tasteskill 2.5.1): stone ground, one olive accent (#5c6b54),
+ * Design system (Draft 23, from tasteskill 2.5.1): colors from colors.css, one accent (--c-accent),
  * Hanken Grotesk and DM Mono. The final :root block at the end of this file sets them.
  * Fonts are stored in site/fonts/ so visitors' browsers never contact Google.
  * Change colours and sizes in the :root block below.
@@ -79,7 +79,7 @@ a:hover { color: var(--accent-dark); }
   min-height: 3.5rem;
 }
 .logo {
-  font-weight: 700;
+  font-weight: 500;
   font-size: 1.125rem;
   letter-spacing: 0.04em;
   color: var(--text);
@@ -118,7 +118,7 @@ p  { margin: 0 0 1rem; }
   background: var(--accent);
   color: #ffffff;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
   padding: 0.8rem 1.4rem;
   border-radius: 0.5rem;
   min-height: 44px;           /* big enough to tap on a phone */
@@ -143,7 +143,7 @@ p  { margin: 0 0 1rem; }
   padding: 1rem 1.25rem;
   margin: 1.5rem 0;
 }
-.toc p { margin: 0 0 0.25rem; font-weight: 600; }
+.toc p { margin: 0 0 0.25rem; font-weight: 500; }
 .toc ol { margin: 0; padding-left: 1.25rem; }
 
 .step-number {
@@ -169,7 +169,7 @@ p  { margin: 0 0 1rem; }
 .warning-card .label {
   display: block;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -204,7 +204,7 @@ p  { margin: 0 0 1rem; }
 .lvl-badge {
   display: inline-block;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
@@ -220,8 +220,8 @@ p  { margin: 0 0 1rem; }
 .level-list .lvl-badge { flex: none; width: 9.5rem; text-align: center; }
 .flag-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; font-size: 0.9375rem; }
 .flag-table th, .flag-table td { text-align: left; vertical-align: top; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
-.flag-table thead th { font-size: 0.875rem; color: var(--muted); font-weight: 600; }
-.flag-table tbody th[scope="row"] { font-weight: 600; width: 11rem; }
+.flag-table thead th { font-size: 0.875rem; color: var(--muted); font-weight: 500; }
+.flag-table tbody th[scope="row"] { font-weight: 500; width: 11rem; }
 .flag-table td:nth-child(2) { width: 10rem; }
 .flag-table .flag-family th { background: var(--surface); font-size: 1rem; padding-top: 0.65rem; }
 .flag-table .flag-family span { font-weight: 400; color: var(--muted); font-size: 0.875rem; margin-left: 0.4rem; }
@@ -230,7 +230,7 @@ p  { margin: 0 0 1rem; }
 /* "Does not do" and "can't do yet" lists */
 .not-list { list-style: none; padding: 0; }
 .not-list li { padding-left: 1.75rem; position: relative; margin-bottom: 0.5rem; }
-.not-list li::before { content: "✕"; position: absolute; left: 0.25rem; color: var(--accent); font-weight: 700; }
+.not-list li::before { content: "✕"; position: absolute; left: 0.25rem; color: var(--accent); font-weight: 500; }
 
 .page-end { margin-top: 3rem; }
 
@@ -251,7 +251,7 @@ p  { margin: 0 0 1rem; }
 .product summary {
   cursor: pointer;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 500;
   padding: 1rem 1.25rem;
   min-height: 44px;
 }
@@ -277,7 +277,7 @@ p  { margin: 0 0 1rem; }
 
 /* ---------- Buttons: extra kinds ---------- */
 
-button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+button.button { border: 0; font: inherit; font-weight: 500; cursor: pointer; }
 .button-outline {
   background: var(--background);
   color: var(--accent);
@@ -351,7 +351,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .step > p { margin-bottom: 0.75rem; }
 .step-kicker {
   margin: 0;
-  font-size: 0.75rem; font-weight: 600;
+  font-size: 0.75rem; font-weight: 500;
   text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--accent);
 }
@@ -374,7 +374,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .chat-msg p:last-child { margin-bottom: 0; }
 .chat-msg .label {
   display: block;
-  font-size: 0.75rem; font-weight: 600;
+  font-size: 0.75rem; font-weight: 500;
   color: var(--muted);
   text-transform: uppercase; letter-spacing: 0.04em;
   margin-bottom: 0.15rem;
@@ -385,7 +385,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .intro-item { margin-bottom: 0.3rem; }
 .intro-tag {
   display: inline-block; min-width: 5.5rem;
-  font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;
   color: var(--accent);
 }
 
@@ -393,7 +393,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .rule-list { list-style: none; margin: 0; padding: 0; }
 .rule-item { padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
 .rule-item:last-child { border-bottom: 0; }
-.rule-text { display: block; font-weight: 600; }
+.rule-text { display: block; font-weight: 500; }
 .readback { display: block; color: #2e6b47; font-size: 0.9375rem; }
 
 /* Things that appear one by one */
@@ -423,7 +423,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .step .warning-card { margin: 0; }
 .choice-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .choice {
-  font: inherit; font-weight: 600;
+  font: inherit; font-weight: 500;
   min-height: 44px; padding: 0.5rem 1rem;
   border-radius: 0.375rem;
   border: 2px solid var(--accent);
@@ -538,7 +538,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   top: 0.35rem;
   left: 0.8rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
@@ -553,12 +553,12 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   background: var(--surface);
 }
 .flow-shield { border-color: var(--accent); background: var(--accent-tint); }
-.flow-title { display: block; font-weight: 700; font-size: 0.9375rem; line-height: 1.3; }
+.flow-title { display: block; font-weight: 500; font-size: 0.9375rem; line-height: 1.3; }
 .flow-sub { display: block; font-size: 0.875rem; color: var(--muted); line-height: 1.35; margin-top: 0.15rem; }
 .flow-arrows { display: flex; flex-direction: column; gap: 0.9rem; }
 .flow-arrow { display: flex; flex-direction: column; gap: 0.2rem; }
 .flow-label { font-size: 0.75rem; color: var(--muted); text-align: center; line-height: 1.2; }
-.flow-label-strong { color: var(--accent-dark); font-weight: 600; }
+.flow-label-strong { color: var(--accent-dark); font-weight: 500; }
 .flow-line { position: relative; display: block; height: 2px; background: var(--muted); }
 .flow-line::after { content: ""; position: absolute; top: -5px; border: 6px solid transparent; }
 .arrow-right .flow-line::after { right: -2px; border-left: 9px solid var(--muted); border-right: 0; }
@@ -679,11 +679,11 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .case-card p { margin-bottom: 0.6rem; }
 .case-card .case-kicker {
   margin: 0;
-  font-size: 0.75rem; font-weight: 600;
+  font-size: 0.75rem; font-weight: 500;
   text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--accent);
 }
-.case-stat { font-size: 2.25rem; font-weight: 700; line-height: 1.1; color: var(--accent); margin: 0.1rem 0 0.4rem; }
+.case-stat { font-size: 2.25rem; font-weight: 500; line-height: 1.1; color: var(--accent); margin: 0.1rem 0 0.4rem; }
 .case-help { border-top: 1px solid var(--border); padding-top: 0.6rem; margin-top: auto; }
 .case-card .case-source { font-size: 0.875rem; color: var(--muted); margin: auto 0 0; padding-top: 0.2rem; }
 .case-card .case-help + .case-source { margin-top: 0; }
@@ -710,12 +710,12 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Form questions */
 .q { border: 0; padding: 0; margin: 0 0 1.75rem; }
-.q legend { font-weight: 600; padding: 0; margin-bottom: 0.6rem; }
+.q legend { font-weight: 500; padding: 0; margin-bottom: 0.6rem; }
 .q-hint, .q-required { font-weight: 400; color: var(--muted); font-size: 0.875rem; margin-left: 0.25rem; }
 .q.has-error .chip span { border-color: #c0392b; }
 .form-error { color: #a12a2a; font-size: 0.9375rem; margin: 0.5rem 0 0; }
-.form-summary { font-weight: 600; margin-top: 1.5rem; }
-.all-required { font-weight: 600; }
+.form-summary { font-weight: 500; margin-top: 1.5rem; }
+.all-required { font-weight: 500; }
 
 /* Answer buttons ("chips"): a radio or checkbox styled as a pill */
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -732,7 +732,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .chip:hover span { border-color: #c4cdd9; }
-.chip input:checked + span { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-dark); font-weight: 600; }
+.chip input:checked + span { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-dark); font-weight: 500; }
 .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* P8: suggested rules */
@@ -744,14 +744,14 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .rule-choices li:last-child { border-bottom: 0; }
 .rule-choice { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.7rem 0.25rem; cursor: pointer; }
 .rule-choice input { width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; accent-color: var(--accent); flex: none; }
-.rule-choice-text strong { display: block; font-weight: 600; }
+.rule-choice-text strong { display: block; font-weight: 500; }
 .rule-why { display: block; font-size: 0.875rem; color: var(--muted); }
-.rule-count { margin-top: 1.25rem; font-weight: 600; }
+.rule-count { margin-top: 1.25rem; font-weight: 500; }
 
 /* P8.6 Rules code for the extension */
 .rules-code-box { margin-top: 1.5rem; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem 1.25rem; background: var(--surface); }
 .rules-code-box h2 { margin-top: 0; }
-.rules-code-box .field-label { display: block; font-weight: 600; margin-bottom: 0.375rem; }
+.rules-code-box .field-label { display: block; font-weight: 500; margin-bottom: 0.375rem; }
 .rules-code-box textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem; padding: 0.5rem 0.625rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--background); color: var(--text); resize: none; }
 .rules-code-box .row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
 .rules-code-box p:last-child { margin-bottom: 0; }
@@ -775,7 +775,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 /* ---------- Header menu and footer links (every page) ---------- */
 
 .site-nav { margin-left: auto; display: flex; align-items: center; gap: 1.25rem; }
-.site-nav a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.9375rem; }
+.site-nav a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.9375rem; }
 .site-nav a:hover { color: var(--accent); }
 .site-nav a[aria-current="page"] { color: var(--accent); }
 .site-nav .nav-cta {
@@ -805,17 +805,17 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .way-list li { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
 .way-list h3 { margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .way-list p { margin: 0; }
-.status { font-size: 0.875rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.status { font-size: 0.875rem; font-weight: 500; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
 .status-now { border-color: #2f7d4f; color: #2f7d4f; background: #eef8f1; }
 .stage-list { padding-left: 1.25rem; }
 .stage-list li { margin-bottom: 0.5rem; }
 .legal h2 { font-size: 1.1875rem; margin-top: 2rem; }
 .legal ul { padding-left: 1.25rem; }
 .legal li { margin-bottom: 0.35rem; }
-.fill-in { background: #fff4d6; border-radius: 0.2rem; padding: 0 0.2rem; font-weight: 600; }
+.fill-in { background: #fff4d6; border-radius: 0.2rem; padding: 0 0.2rem; font-weight: 500; }
 .draft-note { font-size: 0.9375rem; color: var(--muted); }
 
-/* ---------- Design system (Draft 23, tasteskill): stone ground, one olive accent, Hanken Grotesk ----------
+/* ---------- Design system (Draft 23, tasteskill): one accent, Hanken Grotesk ----------
    The home page (index.html) is built with the skill's own files (assets/); this block gives every
    other page the same header, footer, buttons, cards and type. Change the font in --font-text only. */
 
@@ -823,9 +823,9 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 @font-face { font-family: "DM Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/dm-mono-400.woff2") format("woff2"); }
 
 :root {
-  --text: #333231; --muted: #625f5b; --background: #ffffff; --page: #eeecea; --surface: #e4e1dd;
-  --border: #d3d0cc; --line: rgba(51, 50, 49, 0.14);
-  --accent: #5c6b54; --accent-dark: #4a5744; --accent-tint: #e8ece4;
+  --text: var(--c-ink); --muted: var(--c-muted); --background: var(--c-ground); --page: var(--c-ground); --surface: var(--c-tint);
+  --border: var(--c-tint-strong); --line: var(--c-line);
+  --accent: var(--c-accent); --accent-dark: var(--c-accent-dark); --accent-tint: var(--c-tint-strong);
   --font-text: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-mono: "DM Mono", Consolas, ui-monospace, monospace;
 }
@@ -841,7 +841,7 @@ h1 { font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.03em; }
 h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .lead { color: var(--muted); }
 
-/* Header: one opaque stone bar with a hairline, the name left, the words in the middle, the button right */
+/* Header: one opaque bar with a hairline, the name left, the words in the middle, the button right */
 .site-header { background: var(--page); border-bottom: 1px solid var(--line); }
 .site-header > .container, .site-footer > .container { max-width: none; width: min(100% - 160px, 1280px); padding: 0; }
 .site-header .container { min-height: 72px; gap: 1rem; }
@@ -861,7 +861,7 @@ h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 }
 .site-nav .nav-cta:hover, .site-nav .nav-cta[aria-current="page"] { background: var(--accent-dark); color: #ffffff; }
 
-/* Buttons: one pill shape; the main one olive, the other a quiet grey */
+/* Buttons: one pill shape; the main one in the accent, the other a quiet tint */
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.5rem;
   border-radius: 999px; font-weight: 500; cursor: pointer; box-shadow: none;
@@ -872,7 +872,7 @@ h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .button-outline { background: color-mix(in oklab, var(--text) 8%, var(--page)); color: var(--text); box-shadow: none; }
 .button-outline:hover { background: color-mix(in oklab, var(--text) 14%, var(--page)); color: var(--text); }
 
-/* Cards: white on the stone page, one hairline, flat */
+/* Cards: one hairline, flat (Draft 33 below: a tint, no line) */
 .product, .way-list li, .toc, .point, .rules-code-box, .empty-state, .stage { border-radius: 12px; }
 .product, .way-list li, .point { background: var(--background); border: 1px solid var(--line); box-shadow: none; }
 .product summary { list-style-position: inside; font-weight: 400; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--text); }
@@ -882,7 +882,7 @@ h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 /* Labels in sentence case */
 .eyebrow { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.875rem; font-weight: 500; }
 
-/* Footer: the same stone ground, a hairline above */
+/* Footer: the same ground, a hairline above */
 .site-footer { background: var(--page); border-top: 1px solid var(--line); color: var(--muted); }
 .site-footer .footer-links a { color: var(--text); }
 .site-footer .footer-links a:hover { color: var(--accent-dark); }
@@ -952,14 +952,14 @@ main.container > * { max-width: var(--max-width); }
 
 /* ---------- Draft 26: P10 install pictures and What's new ----------
    Each install step has a small drawn picture of the browser screen, in the home page's
-   picture style: a white window on the stone page. The part to click has an olive ring. */
+   picture style: a white window. The part to click has a ring in the accent. */
 #main > .install-steps { max-width: 52rem; }
 .install-steps { list-style: none; padding: 0; margin: 1.25rem 0; counter-reset: step; display: grid; gap: 0.75rem; }
 .install-steps > li { counter-increment: step; display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; align-items: center;
   padding: 1rem 1.25rem; background: var(--background); border: 1px solid var(--border); border-radius: 12px; }
 .install-steps > li > p { margin: 0; }
 .install-steps > li > p::before { content: counter(step); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: 0.6rem;
-  border-radius: 999px; background: var(--accent-tint); color: var(--accent-dark); font-weight: 600; font-size: 0.875rem; }
+  border-radius: 999px; background: var(--accent-tint); color: var(--accent-dark); font-weight: 500; font-size: 0.875rem; }
 .pic { background: #ffffff; color: #333231; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 12.5px; line-height: 1.4; }
 .pic__bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--page); border-bottom: 1px solid var(--border); }
 .pic__url { flex: 1; min-width: 0; background: #ffffff; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px;
@@ -967,7 +967,7 @@ main.container > * { max-width: var(--max-width); }
 .pic__body { padding: 10px; display: grid; gap: 7px; }
 .pic__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pic__row--start { justify-content: flex-start; }
-.pic__title { font-weight: 600; }
+.pic__title { font-weight: 500; }
 .pic__muted { color: #625f5b; }
 .pic__btn { border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; background: #ffffff; white-space: nowrap; }
 /* the thing to click */
@@ -979,16 +979,16 @@ main.container > * { max-width: var(--max-width); }
 .pic__folder::before { content: ""; position: absolute; top: -3px; left: 0; width: 7px; height: 4px; border-radius: 2px 2px 0 0; background: #c9b98f; }
 .pic__zip { background: #d3d0cc; }
 .pic__zip::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(#625f5b 0 2px, transparent 2px 4px); }
-.pic__puzzle { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); font-weight: 700; font-size: 11px; flex: none; }
+.pic__puzzle { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); font-weight: 500; font-size: 11px; flex: none; }
 .pic__menu { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; box-shadow: 0 4px 12px rgba(51, 50, 49, 0.08); display: grid; gap: 4px; }
-.pic__pin { font-size: 11px; color: var(--accent-dark); font-weight: 600; }
-.pic__mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--accent); color: #ffffff; font-size: 10px; font-weight: 700; flex: none; margin-right: 6px; }
+.pic__pin { font-size: 11px; color: var(--accent-dark); font-weight: 500; }
+.pic__mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--accent); color: #ffffff; font-size: 10px; font-weight: 500; flex: none; margin-right: 6px; }
 
 /* What's new: newest version first */
 .whats-new { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.5rem; }
 .whats-new li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
 .whats-new li:first-child { border-top: 0; }
-.whats-new .ver { font-weight: 600; }
+.whats-new .ver { font-weight: 500; }
 .whats-new .ver small { display: block; font-weight: 400; color: var(--muted); font-size: 0.875rem; }
 .latest-version { font-size: 1.0625rem; }
 
@@ -1128,4 +1128,83 @@ main.container .rv ul, main.container .rv ol { max-width: none; }
 @media (max-height: 600px) {
   main.container { padding-top: 2rem; }
   main.container > h1 { font-size: 2.5rem; }
+}
+
+/* ---------- Draft 33: a clean white page, tinted page tops and cards, one accent ----------
+   Colors come from colors.css. Fewer lines and boxes: a card is a tint with no border. */
+html { font-synthesis: none; }
+body { line-height: 1.6; }
+main.container { padding-top: 0; }
+main.container > :first-child:not(.page-head) { margin-top: 3rem; }
+
+/* The top of each page: a tint across the whole window */
+.page-head { max-width: none !important; padding: 4rem 0 3.5rem; background: var(--surface);
+  /* the tint runs to both edges of the window as paint only, so it can't cause sideways scrolling */
+  border-image: linear-gradient(var(--surface), var(--surface)) fill 0 / 0 / 0 100vw; }
+.page-head > h1 { font-size: clamp(2.5rem, 4.6vw, 3.75rem); line-height: 1.05; letter-spacing: -0.035em; margin: 0; max-width: 18ch; text-wrap: balance; }
+.page-head > p { max-width: 44rem; margin: 1rem 0 0; }
+.page-head > .crumb { margin: 0 0 0.75rem; }
+.page-head > .lead { font-size: 1.25rem; line-height: 1.5; color: var(--text); margin-top: 1.25rem; }
+.page-head > .button-row { margin-top: 1.75rem !important; }
+.page-head + section { border-top: 0 !important; margin-top: 0 !important; padding-top: 3.5rem !important; }
+.button-outline { background: var(--c-tint-strong); }
+.button-outline:hover { background: color-mix(in oklab, var(--c-tint-strong) 88%, var(--text)); }
+.site-header { border-bottom-color: var(--line); }
+.site-footer { margin-top: 5rem; }
+
+/* Cards: the tint, no border */
+.example-box, .case-card, .keep-box, .keep-yes, .keep-no, .dir-out, .dir-in, .product, .way-list li, .rules-code-box, .empty-state,
+main.container .link-cards li, main.container .ask-list li, .install-steps > li, .toc { background: var(--surface); border: 1px solid transparent; border-radius: 16px; }
+.example-box, .case-card, .keep-box { padding: 1.5rem; }
+main.container .link-cards li { padding: 1.5rem; }
+main.container .link-cards li:hover, main.container .link-cards li:focus-within { background: var(--background); border-color: var(--accent); }
+.install-steps > li { padding: 1.25rem 1.5rem; }
+.stage { background: var(--surface); border-color: transparent; border-radius: 16px; }
+.practice { border-radius: 16px; }
+main.container .rules-code-box { border: 0; padding: 2rem; }
+code { background: var(--c-tint-strong); }
+.install-steps > li code { background: var(--background); }
+
+/* Products: two plain cards */
+.product { padding: 2rem !important; display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 1rem; align-content: start; }
+.product-list { align-items: stretch; }
+.product h2 { margin: 0; font-size: 1.75rem; }
+.product p { margin: 0; padding: 0; }
+.product .product-actions { padding: 0; align-content: start; }
+.way-list li { padding: 1.5rem; }
+
+/* Our commitments: plain text in two columns */
+.promise-grid { gap: 0 2rem; max-width: none !important; }
+main.container .promise-grid li { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 1.25rem 0; margin: 0; }
+.promise-grid li:nth-child(-n+2) { border-top: 0 !important; padding-top: 0 !important; }
+
+/* Contents: one quiet row of links */
+.toc { padding: 0; background: none; margin-top: 2rem; }
+.toc p { display: none; }
+.toc ol { list-style: none; padding: 0; margin: 0; columns: auto !important; display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
+main.container .toc li { margin: 0; }
+
+/* Tables: a hairline above and below every row */
+.ref-table { border-top: 1px solid var(--line); }
+.ref-table caption { padding-bottom: 0.75rem; }
+
+/* Practice demo: the rules in use are folded, at the end */
+.rules-in-use details > summary { cursor: pointer; font-weight: 500; min-height: 44px; display: list-item; padding: 0.5rem 0; color: var(--accent-dark); }
+
+@media (max-height: 600px) {
+  .page-head { padding: 2.5rem 0 2rem; }
+  .page-head > h1 { font-size: 2.5rem; }
+}
+@media (max-width: 999px) { .page-head { padding: 2.5rem 0 2rem; } }
+
+/* very narrow windows (400% zoom): nothing runs past the edge */
+@media (max-width: 480px) {
+  .keep-grid, .case-grid, .promise-grid { grid-template-columns: minmax(0, 1fr); }
+  main.container > section { overflow-wrap: break-word; }
+  .ref-table, .ref-table tbody, .ref-table tr, .ref-table th, .ref-table td, .ref-table caption { display: block; width: auto; }
+  .ref-table thead { display: none; }
+  .ref-table tbody th { border-bottom: 0; padding-bottom: 0; }
+  .found { flex-wrap: wrap; }
+  select { max-width: 100%; }
+  .stage, .chat-msg { min-width: 0; max-width: 100%; }
 }

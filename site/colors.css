@@ -1,0 +1,15 @@
+/* Every color on the website, in one place (Draft 33). index.html and styles.css both read these.
+   About 60% white ground, 30% tint, and one accent for buttons and links. The four flag levels keep
+   their own colors, because they carry meaning (styles.css and check-view.js). */
+:root {
+  --c-ground: #ffffff;       /* the page */
+  --c-tint: #eff5f4;         /* page tops, cards and every other section */
+  --c-tint-strong: #dde9e7;  /* a step darker: borders on tint, quiet buttons */
+  --c-ink: #10302f;          /* text */
+  --c-muted: #4d6462;        /* second-level text */
+  --c-line: rgba(16, 48, 47, 0.13);
+  --c-accent: #0b5f66;       /* buttons, links, focus */
+  --c-accent-dark: #07454b;  /* hover */
+  --c-band: #07383d;         /* the dark closing band on the home page */
+  --c-band-muted: #b9d3d1;
+}

@@ -14,6 +14,7 @@
   <title>Try R.O.S.E. Shield</title>
   <meta name="description" content="Try R.O.S.E. Shield in a practice demo. No real AI is connected and nothing leaves the page.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -36,25 +37,11 @@
 
   <main id="main" class="container page-intro">
     <!-- P9.1 Heading and intro -->
-    <h1>Try R.O.S.E. Shield</h1>
-    <p class="lead">Pick an example. R.O.S.E. Shield uses your rules to hide sensitive details before the message is sent, then flags the parts of the AI's answer that are worth checking.</p>
-    <p class="privacy-note">This is a practice version. No real AI is connected, and nothing leaves this page.</p>
-
-    <!-- P9.2 The rules in use -->
-    <section class="rules-in-use" aria-labelledby="rules-h">
-      <h2 id="rules-h">Your rules</h2>
-      <p id="rules-source"></p>
-      <div class="rules-columns">
-        <div>
-          <h3>Before you send</h3>
-          <ul id="use-out"></ul>
-        </div>
-        <div>
-          <h3>In the AI's answer</h3>
-          <ul id="use-in"></ul>
-        </div>
-      </div>
-    </section>
+    <div class="page-head">
+      <h1>Try R.O.S.E. Shield</h1>
+      <p class="lead">Pick an example. R.O.S.E. Shield uses your rules to hide sensitive details before the message is sent, then flags the parts of the AI's answer that are worth checking.</p>
+      <p class="privacy-note">This is a practice version. No real AI is connected, and nothing leaves this page.</p>
+    </div>
 
     <!-- P9.3 Pick an example -->
     <section aria-labelledby="pick-h">
@@ -127,8 +114,27 @@
       </p>
       <!-- P9.9 On to the real product -->
       <p class="page-end">
-        <a class="button" href="use.html">Use R.O.S.E. Shield</a>
+        <a class="button" href="use.html">Get R.O.S.E. Shield</a>
       </p>
+    </section>
+
+    <!-- P9.2 The rules in use -->
+    <section class="rules-in-use" aria-labelledby="rules-h">
+      <h2 id="rules-h">Your rules</h2>
+      <p id="rules-source"></p>
+      <details>
+        <summary>See the rules in use</summary>
+      <div class="rules-columns">
+        <div>
+          <h3>Before you send</h3>
+          <ul id="use-out"></ul>
+        </div>
+        <div>
+          <h3>In the AI's answer</h3>
+          <ul id="use-in"></ul>
+        </div>
+      </div>
+      </details>
     </section>
   </main>
 
@@ -138,7 +144,6 @@
       <div class="footer-brand">
         <a class="logo" href="index.html">R.O.S.E.</a>
         <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
-        <p>It has no server: nothing you type comes to us.</p>
       </div>
       <div class="footer-col">
         <h2>Product</h2>
@@ -171,7 +176,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>&copy; 2026 Rose, Ontario, Canada</p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

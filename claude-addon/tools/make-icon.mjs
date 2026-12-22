@@ -1,11 +1,11 @@
-// Draws the R.O.S.E. icon (the website's olive tile with a white "R", site/favicon.svg) as a
+// Draws the R.O.S.E. icon (the website's teal tile with a white "R", site/favicon.svg) as a
 // 512 x 512 PNG, with no image library: simple shapes, 4 x 4 samples per pixel, then PNG encoding.
 // Usage: node tools/make-icon.mjs icon.png
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 const SIZE = 512, U = SIZE / 32;           // drawn in the favicon's 32-unit space
-const BG = [0x5c, 0x6b, 0x54], FG = [255, 255, 255];
+const BG = [0x0b, 0x5f, 0x66], FG = [255, 255, 255];
 
 function inRoundRect(x, y) {               // 0..32 tile, corner radius 7
   const r = 7, cx = Math.min(Math.max(x, r), 32 - r), cy = Math.min(Math.max(y, r), 32 - r);

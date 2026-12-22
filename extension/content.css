@@ -5,7 +5,7 @@
 ::highlight(rose-clear) { background-color: #ffe2cf; color: #1f1d1d; }
 ::highlight(rose-some) { background-color: #fff4d6; color: #1f1d1d; }
 ::highlight(rose-faint) { background-color: #ece9e2; color: #1f1d1d; }
-::highlight(rose-focus) { background-color: #cfdcc6; color: #1f1d1d; }
+::highlight(rose-focus) { background-color: #c3dcda; color: #1f1d1d; }
 /* Highlights from the AI second opinion: a wavy underline on a light blue tint, so they can be
    told apart from Shield's own (coloured) highlights. Bright enough for dark pages too. */
 ::highlight(rose-ai) { background-color: rgba(110, 130, 255, 0.28); text-decoration: underline wavy #7d8cff; text-decoration-thickness: 2px; text-underline-offset: 3px; }

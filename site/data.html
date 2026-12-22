@@ -13,6 +13,7 @@
   <title>How your data is handled: R.O.S.E. Shield</title>
   <meta name="description" content="Where your data goes with R.O.S.E. Shield: it runs on your device and has no server.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -34,8 +35,10 @@
 
   <main id="main" class="container page-intro">
     <!-- P6.1 Heading and P6.2 intro -->
-    <h1>How your data is handled</h1>
-    <p class="lead">R.O.S.E. Shield is designed to keep your sensitive details on your own device. This page explains where your data goes, the commitments we make, and what is stored.</p>
+    <div class="page-head">
+      <h1>How your data is handled</h1>
+      <p class="lead">R.O.S.E. Shield is designed to keep your sensitive details on your own device. This page explains where your data goes, the commitments we make, and what is stored.</p>
+    </div>
 
     <!-- P6.3 Where your data goes: three boxes with animated arrows -->
     <section class="wide" aria-labelledby="flow-h">
@@ -86,7 +89,6 @@
       <ul class="promise-grid">
         <li><strong>Local processing</strong> Sensitive information is processed on your own device, never on our servers.</li>
         <li><strong>Minimal disclosure</strong> The AI provider receives only what it needs to respond, with protected details replaced by placeholders.</li>
-        <li><strong>Flags, not verdicts</strong> R.O.S.E. Shield never declares information true or false. It identifies what merits a closer look.</li>
         <li><strong>Full transparency</strong> Every action R.O.S.E. Shield takes is visible to you.</li>
         <li><strong>Least privilege</strong> R.O.S.E. Shield requests only the access it needs to function.</li>
         <li><strong>Open for inspection</strong> Our code is openly available <a href="https://github.com/worktnoah2006-maker/rose-shield">on GitHub</a>, so anyone can check that it works as described.</li>
@@ -124,7 +126,7 @@
 
     <!-- P6.6 Button to the next page (P7 Get started). -->
     <p class="page-end">
-      <a class="button" href="get-started.html">Set up</a>
+      <a class="button" href="get-started.html">Set up your rules</a>
     </p>
   </main>
 
@@ -134,7 +136,6 @@
       <div class="footer-brand">
         <a class="logo" href="index.html">R.O.S.E.</a>
         <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
-        <p>It has no server: nothing you type comes to us.</p>
       </div>
       <div class="footer-col">
         <h2>Product</h2>
@@ -167,7 +168,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>&copy; 2026 Rose, Ontario, Canada</p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>
