@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!--
+  PAGE 14: Your first message (walkthrough code P14). The practice run uses practice.js.
+  Each part is marked with its code to match docs/website-walkthrough.md.
+  Every example on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your first message: R.O.S.E. Shield guides</title>
+  <meta name="description" content="How R.O.S.E. Shield hides private details before you send and puts them back in the answer, with a practice run.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="guides.html" aria-current="true">Guides</a>
+        <a href="try.html">Try it</a>
+        <a href="use.html" class="nav-cta">Get R.O.S.E. Shield</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P14.1 Heading -->
+    <p class="crumb"><a href="guides.html">Guides</a></p>
+    <h1>Your first message</h1>
+    <p class="lead">Write to ChatGPT or Claude as you always do. R.O.S.E. Shield steps in when you press Send, and again when the answer arrives.</p>
+
+    <!-- P14.2 Practice run -->
+    <section aria-labelledby="practice-h">
+      <h2 id="practice-h">Practise here first</h2>
+      <p>This takes about a minute. The people and the answer are made up. No AI is used, and nothing leaves this page.</p>
+      <div id="practice"><p>The practice run needs JavaScript. The steps below cover the same things.</p></div>
+    </section>
+
+    <!-- P14.3 For real -->
+    <section aria-labelledby="real-h">
+      <h2 id="real-h">On ChatGPT or Claude</h2>
+      <ol>
+        <li><strong>Write your message</strong> and press Enter or Send.</li>
+        <li><strong>R.O.S.E. Shield checks it first.</strong> If it finds details your rules cover, it stops the send, swaps them for placeholders such as [NAME_1], and lists what it hid.</li>
+        <li><strong>Read your message again.</strong> If a detail is still there, change it by hand.</li>
+        <li><strong>Press Enter or Send again</strong> to send the safe version. The AI sees only the placeholders.</li>
+        <li><strong>Read the answer.</strong> Your details are put back in, on your screen only.</li>
+      </ol>
+    </section>
+
+    <!-- P14.4 Questions it may ask -->
+    <section aria-labelledby="asks-h">
+      <h2 id="asks-h">If it asks you something</h2>
+      <ul>
+        <li><strong>“This may be a name.”</strong> It spotted a name that isn't on your list. Hide it, or say it's not a name. It remembers your answer.</li>
+        <li><strong>“This message has payment amounts.”</strong> Hide them, or send them as written.</li>
+        <li><strong>“Your question suggests an answer.”</strong> AIs tend to agree with how a question is asked. Reword it, or send it as written. You can switch this note off.</li>
+      </ul>
+    </section>
+
+    <!-- P14.5 Rules (moved here from P10) -->
+    <section aria-labelledby="rules-h">
+      <h2 id="rules-h">Help it catch more</h2>
+      <p>Click R.O.S.E. Shield's button, then <strong>Settings</strong>, and add your clients' names and any other private terms. It hides them every time. It can't spot health information, and it misses names, so this list matters.</p>
+      <p>Every rule starts on. To find out which ones you need, <a href="get-started.html">answer a few questions</a>: you get a short code to paste into Settings.</p>
+    </section>
+
+    <p class="page-end button-row">
+      <a class="button" href="guide-flags.html">Next: Reading the flags</a>
+      <a class="button button-outline" href="guides.html">All guides</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER: the same link columns as the home page footer -->
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">R.O.S.E.</a>
+        <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
+        <p>It has no server: nothing you type comes to us.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="try.html">Try it</a></li>
+          <li><a href="why-it-matters.html">Why it matters</a></li>
+          <li><a href="test-results.html">Test results</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Use it</h2>
+        <ul>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="use.html">Install</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="setup.html">Your setup</a></li>
+          <li><a href="whats-new.html">What's new</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="data.html">Your data</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>Product names and logos are trademarks of their owners.</p>
+    </div>
+  </footer>
+
+  <script src="first-names.js"></script>
+  <script src="flags.js"></script>
+  <script src="check-view.js"></script>
+  <script src="rose-setup.js"></script>
+  <script src="engine.js"></script>
+  <script src="practice.js"></script>
+  <script>
+    var box = document.getElementById('practice');
+    box.textContent = '';
+    ROSE_PRACTICE.mount(box);
+  </script>
+</body>
+</html>

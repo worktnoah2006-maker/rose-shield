@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!--
+  PAGE 17: Files you attach (walkthrough code P17).
+  Each part is marked with its code to match docs/website-walkthrough.md.
+  Every example on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Files you attach: R.O.S.E. Shield guides</title>
+  <meta name="description" content="How R.O.S.E. Shield checks Word, PDF and text files for private details before they upload, and what it cannot read.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="guides.html" aria-current="true">Guides</a>
+        <a href="try.html">Try it</a>
+        <a href="use.html" class="nav-cta">Get R.O.S.E. Shield</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P17.1 Heading -->
+    <p class="crumb"><a href="guides.html">Guides</a></p>
+    <h1>Files you attach</h1>
+    <p class="lead">When you attach a file to ChatGPT or Claude, R.O.S.E. Shield reads it on your computer first. If it finds details your rules cover, it stops the upload and shows them to you.</p>
+
+    <!-- P17.2 Your choices -->
+    <section aria-labelledby="choose-h">
+      <h2 id="choose-h">Then you choose</h2>
+      <ul>
+        <li><strong>Save a safe copy.</strong> The same file, with the details swapped for placeholders, saved to your Downloads folder. Attach that one instead. In the answer, your details are put back, on your screen only.</li>
+        <li><strong>Upload the original anyway.</strong></li>
+        <li><strong>Cancel.</strong></li>
+      </ul>
+      <p>Payment amounts are left as written. Names it isn't sure about are hidden, as there's no one to ask in the middle of an upload.</p>
+    </section>
+
+    <!-- P17.3 Kinds of file -->
+    <section aria-labelledby="kinds-h">
+      <h2 id="kinds-h">What it can read</h2>
+      <table class="ref-table">
+        <thead><tr><th scope="col">File</th><th scope="col">What happens</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Text files</th><td>Checked. The safe copy is the same kind of file.</td></tr>
+          <tr><th scope="row">Word (.docx)</th><td>Checked. The safe copy is a Word file. A paragraph can lose some formatting where a detail was hidden.</td></tr>
+          <tr><th scope="row">PDF with text in it</th><td>Checked. The safe copy is a text file, without the layout.</td></tr>
+          <tr><th scope="row">Scanned pages and pictures</th><td>Not checked. It tells you, so you can look at the file yourself.</td></tr>
+          <tr><th scope="row">Older Word files (.doc) and everything else</th><td>Not checked. It tells you.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- P17.4 Limits -->
+    <section aria-labelledby="limits-h">
+      <h2 id="limits-h">Always look at the file too</h2>
+      <p>These sites change how uploads work without warning. If one does, R.O.S.E. Shield may not see a file at all. Check what you attach, as you would without it.</p>
+      <p>You can switch file checks off in Settings, under <strong>Before you send</strong>.</p>
+    </section>
+
+    <!-- P17.5 Claude's app -->
+    <section aria-labelledby="app-h">
+      <h2 id="app-h">In Claude's desktop app</h2>
+      <p><a href="use.html#claude-h">R.O.S.E. for Claude</a> hides details in files that Claude reads through it: text files up to 1 MB, and Word and PDF files up to 10 MB. The R.O.S.E. card lists what was hidden.</p>
+    </section>
+
+    <p class="page-end button-row">
+      <a class="button" href="guide-checking.html">Next: How to check an AI answer</a>
+      <a class="button button-outline" href="guides.html">All guides</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER: the same link columns as the home page footer -->
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">R.O.S.E.</a>
+        <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
+        <p>It has no server: nothing you type comes to us.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="try.html">Try it</a></li>
+          <li><a href="why-it-matters.html">Why it matters</a></li>
+          <li><a href="test-results.html">Test results</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Use it</h2>
+        <ul>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="use.html">Install</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="setup.html">Your setup</a></li>
+          <li><a href="whats-new.html">What's new</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="data.html">Your data</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>Product names and logos are trademarks of their owners.</p>
+    </div>
+  </footer>
+</body>
+</html>

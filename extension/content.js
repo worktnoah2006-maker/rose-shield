@@ -24,6 +24,7 @@
   const E = window.ROSE_ENGINE;
   const F = window.ROSE_FLAGS;
   const STORE = window.ROSE_STORE;
+  const V = window.ROSE_VIEW;
 
   let settings = STORE.defaultSettings();
   let vault = new E.Vault();
@@ -34,12 +35,14 @@
   // Learning (0.3.0): rating counts and what was learned, turned into a level offset per type.
   let learn = { feedback: {}, aiFeedback: {}, learned: null };
   let offsets = {};
+  let ticks = {};   // flags ticked as checked: code -> date (see store.js)
   function updateOffsets() { offsets = STORE.learnedOffsets(learn); }
 
-  STORE.get(['settings', 'vault', 'feedback', 'aiFeedback', 'learned']).then(function (d) {
+  STORE.get(['settings', 'vault', 'feedback', 'aiFeedback', 'learned', 'ticks']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
     vault = E.Vault.fromJSON(d.vault);
     learn = { feedback: d.feedback || {}, aiFeedback: d.aiFeedback || {}, learned: d.learned || null };
+    ticks = d.ticks || {};
     updateOffsets();
     ready = true;
     scheduleScan(0);
@@ -57,6 +60,10 @@
     if ('vault' in c && JSON.stringify(c.vault || null) !== JSON.stringify(vault.toJSON())) {
       vault = E.Vault.fromJSON(c.vault);
       changed = true;
+    }
+    if ('ticks' in c) {
+      ticks = c.ticks || {};
+      replies.forEach(function (el) { const s = state.get(el); if (s && s.flags && el.isConnected) renderPanel(el, s); });
     }
     if (changed) refreshAll();
   });
@@ -458,7 +465,7 @@
     restored.unknown.forEach(function (u) { if (s.unknown.indexOf(u) === -1) s.unknown.push(u); });
     const map = textMap(root);
     const result = E.check(map.text, { vault: vault, userMessage: previousUserText(el), flagOn: on, learned: offsets, extra: settings.extra });
-    if (s.text !== map.text) { s.dismissed = {}; s.rated = {}; s.showAll = false; s.showFaint = false; s.text = map.text; }
+    if (s.text !== map.text) { s.dismissed = {}; s.rated = {}; s.showAll = false; s.showFaint = false; s.explained = {}; s.text = map.text; }
     s.flags = result.flags.map(function (f) {
       return Object.assign({}, f, {
         range: f.start >= 0 ? rangeFor(map, f.start, f.end) : null,
@@ -504,7 +511,7 @@
   function focusFlag(f) {
     if (!f.range || !f.range.startContainer.isConnected) return;
     const target = f.range.startContainer.parentElement;
-    if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (target) target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (!CAN_HIGHLIGHT) return;
     CSS.highlights.set('rose-focus', new Highlight(f.range));
     clearTimeout(focusTimer);
@@ -561,34 +568,24 @@
   const CSS_TEXT = [
     ':host { all: initial; display: block; }',
     '* { box-sizing: border-box; }',
-    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f1d1d; background: #fff; border: 1px solid #e2dede; border-left: 4px solid #b0315a; border-radius: 8px; padding: 10px 14px; }',
-    '.brand { font-weight: 700; color: #b0315a; margin-right: 6px; }',
+    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #333231; background: #fff; border: 1px solid #dcd9d4; border-left: 4px solid #5c6b54; border-radius: 8px; padding: 10px 14px; }',
+    '.brand { font-weight: 700; color: #5c6b54; margin-right: 6px; }',
     'summary { cursor: pointer; }',
     'p { margin: 6px 0; }',
-    '.muted { color: #5c5757; }',
-    'ul { list-style: none; margin: 8px 0 0; padding: 0; }',
-    'li { border-top: 1px solid #eee; padding: 8px 0; }',
-    '.badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }',
-    '.lvl-strong { background: #ffd6cc; border: 1px solid #b23a1e; }',
-    '.lvl-clear { background: #ffe2cf; border: 1px solid #d2691e; }',
-    '.lvl-some { background: #fff4d6; border: 1px solid #e0b44c; }',
-    '.lvl-faint { background: #f1efe9; border: 1px solid #b9b2a6; }',
-    '.learned { font-size: 12px; color: #5c5757; font-style: italic; }',
-    '.quote { background: none; border: 0; padding: 0; font: inherit; color: #5c5757; font-style: italic; text-align: left; cursor: pointer; text-decoration: underline dotted; }',
+    '.muted { color: #5f5c58; }',
     '.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }',
-    'button.choice { font: inherit; font-size: 13px; border: 1px solid #c9c3c3; background: #fff; color: #1f1d1d; border-radius: 6px; padding: 2px 10px; cursor: pointer; }',
-    'button.choice[aria-pressed="true"] { background: #b0315a; border-color: #b0315a; color: #fff; }',
-    'button.quiet { border-color: transparent; color: #5c5757; text-decoration: underline; }',
-    'button.main { font: inherit; font-weight: 600; background: #b0315a; color: #fff; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }',
-    'button.outline { font: inherit; font-weight: 600; background: #fff; color: #b0315a; border: 1px solid #b0315a; border-radius: 6px; padding: 4px 12px; cursor: pointer; }',
-    'button:focus-visible { outline: 2px solid #b0315a; outline-offset: 2px; }',
-    '.close { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; line-height: 1; color: #5c5757; cursor: pointer; }',
+    'button.choice { font: inherit; font-size: 13px; border: 1px solid #a5a19a; background: #fff; color: #333231; border-radius: 999px; padding: 2px 10px; cursor: pointer; }',
+    'button.quiet { border-color: transparent; color: #5f5c58; text-decoration: underline; }',
+    'button.main { font: inherit; font-weight: 600; background: #5c6b54; color: #fff; border: 0; border-radius: 999px; padding: 5px 14px; cursor: pointer; }',
+    'button.outline { font: inherit; font-weight: 600; background: #fff; color: #5c6b54; border: 1px solid #5c6b54; border-radius: 999px; padding: 4px 14px; cursor: pointer; }',
+    'button:focus-visible { outline: 2px solid #5c6b54; outline-offset: 2px; }',
+    '.close { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; line-height: 1; color: #5f5c58; cursor: pointer; }',
     '.bar { position: relative; box-shadow: 0 4px 16px rgba(0,0,0,.15); padding-right: 32px; }',
     '.warn { border-color: #e7b3b3; border-left-color: #b3261e; background: #fff5f5; }',
     '.warn strong { color: #b3261e; }',
     'table { border-collapse: collapse; margin-top: 6px; font-size: 13px; }',
     'td { padding: 2px 10px 2px 0; vertical-align: top; }',
-    'code { font: 12px/1.4 ui-monospace, Consolas, monospace; background: #f6f4f4; padding: 0 4px; border-radius: 4px; }',
+    'code { font: 12px/1.4 ui-monospace, Consolas, monospace; background: #f4f3f0; padding: 0 4px; border-radius: 4px; }',
   ].join('\n');
 
   function make(tag, cls, text) {
@@ -603,7 +600,7 @@
     }
     host.shadowRoot.textContent = '';
     const style = document.createElement('style');
-    style.textContent = CSS_TEXT;
+    style.textContent = CSS_TEXT + '\n' + V.CSS;
     host.shadowRoot.appendChild(style);
     return host.shadowRoot;
   }
@@ -715,23 +712,42 @@
     return (f.parts.find(function (p) { return p.level === f.level; }) || f.parts[0]).id;
   }
 
-  // The flag panel under a reply.
+  // The number on a flag's card and on the map: its place among the flags not dismissed.
+  function numberOf(s, f) { return visibleFlags(s).indexOf(f) + 1; }
+  function titleOf(f) { return f.parts.map(function (p) { return F.TYPES[p.id].label; }).join(' · '); }
+  function tickKey(s, f) { return V.key(s.text, flagIdForLevel(f), f.text); }
+  function tick(s, f, on) {
+    const k = tickKey(s, f);
+    saving = saving.then(function () { return STORE.get(['ticks']); }).then(function (d) {
+      return STORE.set({ ticks: STORE.setTick(d.ticks, k, on) });
+    });
+    ticks = STORE.setTick(ticks, k, on);
+  }
+
+  // The flag panel under a reply. Its look is shared with the side panel (lib/check-view.js).
   function renderPanel(el, s) {
     let host = el.querySelector(':scope > rose-shield-panel');
     if (!host) {
       host = document.createElement('rose-shield-panel');
       host.style.cssText = 'display:block;margin:12px 0;';
+      host.attachShadow({ mode: 'open' });
       el.appendChild(host);
     }
+    V.keepFocus(host.shadowRoot, function () { drawPanel(el, s, host); });
+  }
+  function drawPanel(el, s, host) {
     const root = shadowFor(host);
-    const card = make('div', 'card');
+    const card = make('div', 'card rv');
     const visible = visibleFlags(s);
     const shown = shownFlags(s);
+    const again = function () { renderPanel(el, s); paintHighlights(); };
+    s.explained = s.explained || {};
 
     const details = make('details');
     details.open = s.open !== false;
     details.addEventListener('toggle', function () { s.open = details.open; });
     const summary = make('summary');
+    summary.dataset.k = 'panel';
     summary.append(make('span', 'brand', 'R.O.S.E. Shield'), ' ');
     summary.append(visible.length ? F.countLine(visible.map(function (f) { return f.level; })) : 'No flags in this answer.');
     details.appendChild(summary);
@@ -741,81 +757,51 @@
       details.appendChild(make('p', 'muted', 'This answer has placeholders R.O.S.E. Shield didn’t make, such as ' + s.unknown.slice(0, 3).join(', ') + '. They were left as they are.'));
     }
 
-    if (shown.length) {
-      const list = make('ul');
+    if (visible.length) {
+      const numbered = visible.map(function (f) { return { n: numberOf(s, f), start: f.start, end: f.end, also: f.also }; });
+      details.appendChild(V.top({
+        rows: V.layout(s.text, numbered),
+        flags: visible.map(function (f) { return { n: numberOf(s, f), level: f.level, title: titleOf(f), ticked: !!ticks[tickKey(s, f)] }; }),
+        onPick: function (n) {
+          const f = visible[n - 1];
+          if (shown.indexOf(f) === -1) { if (f.folded) s.showFaint = true; else s.showAll = true; again(); }
+          V.goTo(host.shadowRoot, n);
+          focusFlag(f);
+        },
+      }));
+      const list = make('ul', 'rv-list');
       shown.forEach(function (f) {
-        const item = make('li');
-        const head = make('p');
-        head.append(make('span', 'badge lvl-' + f.level, F.LEVELS[f.level].label));
-        head.appendChild(make('strong', null, f.parts.map(function (p) { return F.TYPES[p.id].label; }).join(' · ')));
-        item.appendChild(head);
-        if (f.start < 0) item.appendChild(make('p', 'muted', 'The whole answer'));
-        else {
-          const q = make('button', 'quote', '“' + f.text + '”');
-          q.type = 'button';
-          q.title = 'Show this part of the answer';
-          q.addEventListener('click', function () { focusFlag(f); });
-          const p = make('p');
-          p.appendChild(q);
-          if (f.count > 1) p.append(make('span', 'muted', ' (appears ' + f.count + ' times)'));
-          item.appendChild(p);
-        }
-        f.parts.forEach(function (part) {
-          const why = make('p');
-          why.append(make('strong', null, F.lead(part.id, part.level)), part.reason);
-          item.appendChild(why);
-        });
         const main = flagIdForLevel(f);
-        const note = F.learnedNote(main, offsets[main] || 0);
-        if (note) item.appendChild(make('p', 'learned', note));
-        const row = make('div', 'row');
-        [['useful', 'Useful'], ['notuseful', 'Not useful']].forEach(function (pair) {
-          const b = make('button', 'choice', pair[1]);
-          b.type = 'button';
-          b.setAttribute('aria-pressed', s.rated[f.n] === pair[0] ? 'true' : 'false');
-          b.addEventListener('click', function () { rate(el, s, f, pair[0]); });
-          row.appendChild(b);
-        });
-        const dismiss = make('button', 'choice quiet', 'Dismiss');
-        dismiss.type = 'button';
-        dismiss.addEventListener('click', function () {
-          s.dismissed[f.n] = true;
-          record(f, 'dismissed', 1);
-          renderPanel(el, s);
-          paintHighlights();
-        });
-        row.appendChild(dismiss);
-        // Answer quality: offer a follow-up question asking for a better answer. Never sent for you.
-        if (F.TYPES[main].family === 'quality' && window.ROSE_ASK) {
-          const ask = make('button', 'choice', 'Ask the AI for a better answer');
-          ask.type = 'button';
-          ask.title = 'Puts a follow-up question in the chat box. You press Send.';
-          ask.addEventListener('click', function () { window.ROSE_ASK(window.ROSE_AGENT_QUESTIONS.forFlag(main, f.text)); });
-          row.appendChild(ask);
-        }
-        item.appendChild(row);
-        list.appendChild(item);
+        list.appendChild(V.item({
+          n: numberOf(s, f), level: f.level, title: titleOf(f), type: main, quote: f.text, count: f.count,
+          onQuote: function () { focusFlag(f); },
+          reasons: f.parts.map(function (p) { return { title: F.TYPES[p.id].label, lead: F.lead(p.id, p.level), reason: p.reason }; }),
+          note: F.learnedNote(main, offsets[main] || 0),
+          ticked: !!ticks[tickKey(s, f)],
+          onTick: function (on) { tick(s, f, on); renderPanel(el, s); },
+          open: s.explained[f.n], onOpen: function (open) { s.explained[f.n] = open; },
+          rated: s.rated[f.n], onRate: function (choice) { rate(el, s, f, choice); },
+          onDismiss: function () { s.dismissed[f.n] = true; record(f, 'dismissed', 1); again(); },
+          // Answer quality: offer a follow-up question asking for a better answer. Never sent for you.
+          ask: 'Ask the AI for a better answer',
+          onAsk: F.TYPES[main].family === 'quality' && window.ROSE_ASK
+            ? function () { window.ROSE_ASK(window.ROSE_AGENT_QUESTIONS.forFlag(main, f.text)); } : null,
+        }));
       });
       details.appendChild(list);
     }
     const faint = faintFlags(s);
     const hiddenMain = visible.length - faint.length - shown.filter(function (f) { return !f.folded; }).length;
-    if (faint.length && !s.showFaint) {
-      const b = make('button', 'outline', 'Show ' + faint.length + ' faint sign' + (faint.length === 1 ? '' : 's'));
+    function unfold(text, fn) {
+      const b = make('button', 'outline', text);
       b.type = 'button';
-      b.addEventListener('click', function () { s.showFaint = true; renderPanel(el, s); paintHighlights(); });
+      b.addEventListener('click', function () { fn(); again(); });
       const p = make('p');
       p.appendChild(b);
       details.appendChild(p);
     }
-    if (hiddenMain > 0) {
-      const more = make('button', 'outline', 'Show ' + hiddenMain + ' more flag' + (hiddenMain === 1 ? '' : 's'));
-      more.type = 'button';
-      more.addEventListener('click', function () { s.showAll = true; renderPanel(el, s); paintHighlights(); });
-      const p = make('p');
-      p.appendChild(more);
-      details.appendChild(p);
-    }
+    if (faint.length && !s.showFaint) unfold('Show ' + faint.length + ' faint sign' + (faint.length === 1 ? '' : 's'), function () { s.showFaint = true; });
+    if (hiddenMain > 0) unfold('Show ' + hiddenMain + ' more flag' + (hiddenMain === 1 ? '' : 's'), function () { s.showAll = true; });
     card.appendChild(details);
     root.appendChild(card);
   }

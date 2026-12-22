@@ -17,7 +17,10 @@
   const AI = window.ROSE_AI;
   const BUS = window.ROSE_AGENT_BUS;
   const Q = window.ROSE_AGENT_QUESTIONS;
+  const V = window.ROSE_VIEW;
+  document.head.appendChild(document.createElement('style')).textContent = V.CSS;
   const main = document.getElementById('main');
+  const say = document.getElementById('say');   // read out by screen readers, never drawn
   const aiLine = document.getElementById('ai-line');
 
   // On the local test page only: a made-up AI instead of the browser's, for testing the screens.
@@ -33,19 +36,22 @@
   // Learning (0.3.0): rating counts, what was learned and the saved details (to swap them back to
   // placeholders before a part is kept as an example).
   let learn = { feedback: {}, aiFeedback: {}, learned: null, vault: null };
-  const loaded = STORE.get(['settings', 'feedback', 'aiFeedback', 'learned', 'vault']).then(function (d) {
+  const loaded = STORE.get(['settings', 'feedback', 'aiFeedback', 'learned', 'vault', 'ticks']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
+    ticks = d.ticks || {};
     learn = { feedback: d.feedback || {}, aiFeedback: d.aiFeedback || {}, learned: d.learned || null, vault: d.vault || null };
   });
   STORE.onChange(function (c) {
     if ('settings' in c) settings = STORE.settingsFrom(c.settings);
+    if ('ticks' in c) { ticks = c.ticks || {}; if (result) renderResults(); }
     ['feedback', 'aiFeedback', 'learned', 'vault'].forEach(function (k) { if (k in c) learn[k] = c[k]; });
   });
 
+  let ticks = {};      // flags ticked as checked: code -> date (see store.js)
   let job = null;      // { id, kind, source, host, tabId, text, userMessage, auto }
   let result = null;   // from AI.check
   let found = [];      // for each flag: was it found on the page?
-  let marks = { dismissed: {}, rated: {}, asked: {} };
+  let marks = { dismissed: {}, rated: {}, asked: {}, explained: {} };
   let controller = null;
   let aiState = null;
   const seen = {};
@@ -87,11 +93,11 @@
   function refreshStatus() {
     return fakeReady.then(AI.status).then(function (st) {
       aiState = st.state;
-      const say = AI.SAYS[st.state];
+      const words = AI.SAYS[st.state];
       aiLine.className = 'server small ' + (st.state === 'available' ? 'muted' : st.state === 'downloadable' || st.state === 'downloading' ? 'muted' : 'bad');
       aiLine.textContent = st.state === 'available'
         ? 'Runs on this computer with your browser’s built-in AI. Nothing is sent anywhere.'
-        : say.title;
+        : words.title;
       return st.state;
     });
   }
@@ -159,10 +165,10 @@
 
   // The plain explanation for a state, with the download button when it applies.
   function statusBox(state, withJob) {
-    const say = AI.SAYS[state];
+    const words = AI.SAYS[state];
     const box = make('div', 'note' + (state === 'no-api' || state === 'unavailable' ? ' bad' : ''));
-    box.append(make('p', null, ''), make('p', 'small', say.text));
-    box.firstChild.appendChild(make('strong', null, say.title));
+    box.append(make('p', null, ''), make('p', 'small', words.text));
+    box.firstChild.appendChild(make('strong', null, words.title));
     if (state === 'downloadable') {
       const actions = make('div', 'actions');
       actions.appendChild(button('button', 'Download the browser’s AI', function () { startDownload(withJob); }));
@@ -217,6 +223,7 @@
     const actions = make('div', 'actions');
     actions.appendChild(button('button button-outline', 'Stop', function () { mine.abort(); }));
     show(make('h2', null, 'Second opinion'), fromLine(), status, actions);
+    say.textContent = 'Checking with your browser’s AI.';
 
     AI.check(job.text, {
       userMessage: job.userMessage, flagOn: flagOn(), mode: settings.mode, signal: mine.signal,
@@ -228,9 +235,10 @@
       if (mine !== controller) return;
       controller = null;
       result = r;
-      marks = { dismissed: {}, rated: {}, asked: {} };
+      marks = { dismissed: {}, rated: {}, asked: {}, explained: {} };
       found = result.flags.map(function () { return false; });
       renderResults();
+      say.textContent = 'Second opinion ready. ' + countText();
       highlight();
     }).catch(function (err) {
       if (mine !== controller) return;
@@ -258,61 +266,69 @@
 
   /* ---------- 3. Results ---------- */
 
-  function visible() { return result.flags.filter(function (f, i) { return !marks.dismissed[i]; }); }
+  // Flags not dismissed, strongest first, as in the panel under each answer.
+  function visible() {
+    return result.flags.map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return !marks.dismissed[x.i]; })
+      .sort(function (a, b) { return F.LEVELS[b.f.level].rank - F.LEVELS[a.f.level].rank || a.f.start - b.f.start; });
+  }
+  function countText() {
+    const v = visible();
+    return v.length ? F.countLine(v.map(function (x) { return x.f.level; })) : 'The second opinion found nothing more to flag.';
+  }
+  function tickKey(f) { return V.key(job.text, f.type, f.text); }
 
-  function renderResults() {
+  function renderResults() { V.keepFocus(main, drawResults); }
+  function drawResults() {
     const parts = [make('h2', null, 'Second opinion'), fromLine()];
     const shown = visible();
-    parts.push(make('p', null, shown.length ? F.countLine(shown.map(function (f) { return f.level; })) : 'The second opinion found nothing more to flag.'));
+    parts.push(make('p', null, countText()));
     if (result.partial) parts.push(make('p', 'note', 'This text is long, so only its first part was checked. To check the rest, select it, right-click and choose “Check with R.O.S.E.”.'));
-    if (result.dropped) {
-      parts.push(make('p', 'muted small', result.dropped + (result.dropped === 1 ? ' suggestion' : ' suggestions') + ' from the AI left out because ' + (result.dropped === 1 ? 'it' : 'they') + ' broke Shield’s flag rules.'));
+    if (shown.length) {
+      const box = make('div', 'rv');
+      box.appendChild(V.top({
+        rows: V.layout(job.text, shown.map(function (x, n) { return { n: n + 1, start: x.f.start, end: x.f.end }; })),
+        flags: shown.map(function (x, n) { return { n: n + 1, level: x.f.level, title: F.TYPES[x.f.type].label, ticked: !!ticks[tickKey(x.f)] }; }),
+        onPick: function (n) { V.goTo(main, n); focus(shown[n - 1].i); },
+      }));
+      const list = make('ul', 'rv-list');
+      shown.forEach(function (x, n) { list.appendChild(flagItem(x.f, x.i, n + 1)); });
+      box.appendChild(list);
+      parts.push(box);
     }
-    const list = make('ul', 'flags');
-    result.flags.forEach(function (f, i) {
-      if (marks.dismissed[i]) return;
-      list.appendChild(flagItem(f, i));
-    });
-    parts.push(list);
     const actions = make('div', 'actions');
-    actions.appendChild(button('button button-outline', 'Done', function () { clearHighlights(); job = null; result = null; renderEmpty(); }));
+    actions.appendChild(button('button button-outline', 'Done', function () { clearHighlights(); job = null; result = null; say.textContent = ''; renderEmpty(); }));
     parts.push(actions);
-    parts.push(make('p', 'muted small', 'A second opinion from the AI built into your browser, on this computer. It says what’s worth checking, never whether it’s right. It can miss things, and some flags will be about things that are fine.'));
+    // How the list was made, folded away: useful to know, not needed every time.
+    const how = make('details', 'how');
+    how.appendChild(make('summary', null, 'How this check was made'));
+    how.appendChild(make('p', null, 'The AI built into your browser read the text on this computer. It says what’s worth checking, never whether it’s right. It can miss things, and some flags will be about things that are fine.'));
+    const byRules = result.dropped - (result.doubleCheckDropped || 0);
+    if (byRules) how.appendChild(make('p', null, byRules + (byRules === 1 ? ' suggestion was' : ' suggestions were') + ' left out for breaking Shield’s flag rules.'));
+    if (result.doubleChecked === false) how.appendChild(make('p', null, 'The AI couldn’t double-check its flags this time, so a few more may be about things that are fine.'));
+    else if (result.doubleCheckDropped) how.appendChild(make('p', null, result.doubleCheckDropped + (result.doubleCheckDropped === 1 ? ' more was' : ' more were') + ' left out because the AI wasn’t sure when it looked again.'));
+    parts.push(how);
     show.apply(null, parts);
   }
 
-  function flagItem(f, i) {
-    const item = make('li');
-    const head = make('p');
-    head.append(make('span', 'badge lvl-' + f.level, F.LEVELS[f.level].label), make('span', 'badge ai', 'Second opinion'), make('strong', null, F.TYPES[f.type].label));
-    item.appendChild(head);
-    const quote = button('quote', '“' + f.text + '”', function () { focus(i); });
-    if (!found[i]) { quote.disabled = true; quote.title = 'Not found on the page'; } else quote.title = 'Show this part on the page';
-    const qp = make('p');
-    qp.appendChild(quote);
-    item.appendChild(qp);
-    const why = make('p');
-    why.append(make('strong', null, F.lead(f.type, f.level)), f.reason);
-    item.appendChild(why);
-
-    const row = make('div', 'row');
-    [['useful', 'Useful'], ['notuseful', 'Not useful']].forEach(function (pair) {
-      const b = button('choice', pair[1], function () { rate(f, i, pair[0]); });
-      b.setAttribute('aria-pressed', marks.rated[i] === pair[0] ? 'true' : 'false');
-      row.appendChild(b);
+  function flagItem(f, i, n) {
+    return V.item({
+      n: n, level: f.level, title: F.TYPES[f.type].label, type: f.type, quote: f.text,
+      onQuote: found[i] ? function () { focus(i); } : null, quoteTitle: 'Show this part on the page',
+      reasons: [{ lead: F.lead(f.type, f.level), reason: f.reason }],
+      ticked: !!ticks[tickKey(f)],
+      onTick: function (on) {
+        const k = tickKey(f);
+        ticks = STORE.setTick(ticks, k, on);
+        saving = saving.then(function () { return STORE.get(['ticks']); }).then(function (d) { return STORE.set({ ticks: STORE.setTick(d.ticks, k, on) }); });
+        renderResults();
+      },
+      open: marks.explained[i], onOpen: function (open) { marks.explained[i] = open; },
+      rated: marks.rated[i], onRate: function (choice) { rate(f, i, choice); },
+      onDismiss: function () { marks.dismissed[i] = true; record(f.type, 'dismissed', 1); highlight(); renderResults(); },
+      ask: F.TYPES[f.type].family === 'quality' ? 'Ask the AI for a better answer' : 'Ask the AI',
+      onAsk: CHAT.indexOf(job.source) !== -1 ? function () { ask(f, i); } : null,
+      status: marks.asked[i],
     });
-    row.appendChild(button('choice quiet', 'Dismiss', function () {
-      marks.dismissed[i] = true;
-      record(f.type, 'dismissed', 1);
-      highlight();
-      renderResults();
-    }));
-    if (CHAT.indexOf(job.source) !== -1) {
-      row.appendChild(button('ask', F.TYPES[f.type].family === 'quality' ? 'Ask the AI for a better answer' : 'Ask the AI', function () { ask(f, i); }));
-    }
-    item.appendChild(row);
-    if (marks.asked[i]) item.appendChild(make('p', 'small-status', marks.asked[i]));
-    return item;
   }
 
   /* ---------- Feedback (counts per flag type, on this computer only) ---------- */

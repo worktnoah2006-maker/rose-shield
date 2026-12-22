@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!--
+  PAGE 19: Test results (walkthrough code P19). Moved here from the install page in Draft 32.
+  Each part is marked with its code to match docs/website-walkthrough.md.
+  Every example on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test results: R.O.S.E.</title>
+  <meta name="description" content="What R.O.S.E. Shield, its second opinion and R.O.S.E. for Claude found and missed on our small tests with made-up answers.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="guides.html">Guides</a>
+        <a href="try.html">Try it</a>
+        <a href="use.html" class="nav-cta">Get R.O.S.E. Shield</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P19.1 Heading -->
+    <h1>Test results</h1>
+    <p class="lead">We write AI answers with known problems in them, mark every part worth checking, and count what R.O.S.E. finds. The tests are small and the answers are made up, so expect it to do less well on real text.</p>
+
+    <!-- P19.2 How to read them -->
+    <section aria-labelledby="read-h">
+      <h2 id="read-h">How to read these</h2>
+      <ul>
+        <li><strong>Found:</strong> of the marked parts that R.O.S.E.'s own pattern checks missed, how many the AI check caught.</li>
+        <li><strong>Off the key:</strong> flags on parts we hadn't marked. Lower is better.</li>
+        <li><strong>Our pass mark</strong> is at least 40% found and at most 15% off the key. Before version 0.4.0, up to 25% off the key was allowed.</li>
+      </ul>
+    </section>
+
+    <!-- P19.3 Second opinion -->
+    <section aria-labelledby="test-h">
+      <h2 id="test-h">The second opinion in Chrome</h2>
+      <p class="early-note">These figures are from version 0.2.0. Version 0.4.0 changed the rules to cut flags on things that are fine, and its results will go here once the test has been run again.</p>
+      <table class="ref-table">
+        <caption>Version 0.2.0, December 2026, on a laptop with 16 GB of memory</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">20 answers, lowest of three runs</th><td><span class="found"><i style="--v:43%" aria-hidden="true"></i>43%</span>13 of 30 parts</td><td rowspan="2">8% to 14% of its flags, over the three runs</td></tr>
+          <tr><th scope="row">20 answers, highest of three runs</th><td><span class="found"><i style="--v:67%" aria-hidden="true"></i>67%</span>20 of 30 parts</td></tr>
+          <tr><th scope="row">8 answers kept back until the end</th><td><span class="found"><i style="--v:50%" aria-hidden="true"></i>50%</span>4 of 8 parts</td><td>1 of its 9 flags</td></tr>
+        </tbody>
+      </table>
+      <p>It took about 30 seconds for each answer, and several minutes when the computer was short of memory. We improved it using the 20 answers, which is why we kept 8 back.</p>
+    </section>
+
+    <!-- P19.4 Own checks -->
+    <section aria-labelledby="own-checks-h">
+      <h2 id="own-checks-h">R.O.S.E. Shield's own checks</h2>
+      <p>These are simple pattern checks. They're fast and work on any computer, and they catch the plain cases only.</p>
+      <table class="ref-table">
+        <caption>Version 0.4.0, December 2026</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Found</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">20 answers</th><td><span class="found"><i style="--v:9%" aria-hidden="true"></i>9%</span>3 of 33 parts</td></tr>
+          <tr><th scope="row">8 answers kept back</th><td><span class="found"><i style="--v:38%" aria-hidden="true"></i>38%</span>5 of 13 parts</td></tr>
+          <tr><th scope="row">10 answers with padding, repeats and vague parts</th><td><span class="found"><i style="--v:26%" aria-hidden="true"></i>26%</span>5 of 19 parts, and no flags on the two clean answers</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- P19.5 R.O.S.E. for Claude -->
+    <section aria-labelledby="claude-test-h">
+      <h2 id="claude-test-h">R.O.S.E. for Claude</h2>
+      <p>Claude (Opus 5.5) reviewed each answer without seeing the marked parts, and R.O.S.E.'s rules decided which of its flags to keep. The rules of version 0.3.0 give the same results as the version before.</p>
+      <table class="ref-table">
+        <caption>Version 0.3.0, December 2026</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">5 answers</th><td><span class="found"><i style="--v:70%" aria-hidden="true"></i>70%</span>7 of 10 parts</td><td>0 of its 7 flags</td></tr>
+          <tr><th scope="row">4 answers kept back</th><td><span class="found"><i style="--v:67%" aria-hidden="true"></i>67%</span>2 of 3 parts</td><td>0 of its 2 flags</td></tr>
+          <tr><th scope="row">10 answers with padding, repeats and vague parts</th><td><span class="found"><i style="--v:93%" aria-hidden="true"></i>93%</span>13 of 14 parts</td><td>0 of its 14 flags</td></tr>
+        </tbody>
+      </table>
+      <p>These are very small tests: one flag more or less changes the percentages a lot. Other Claude models may do better or worse. Claude is also checking its own answer, so this isn't an independent second opinion.</p>
+    </section>
+
+    <!-- P19.6 See for yourself -->
+    <section aria-labelledby="self-h">
+      <h2 id="self-h">See for yourself</h2>
+      <p>The answers, the marked parts and the results are published with <a href="https://github.com/worktnoah2006-maker/rose-shield">the code on GitHub</a>, in the <code>extension/test</code> and <code>claude-addon/test</code> folders.</p>
+    </section>
+  </main>
+
+  <!-- SHARED FOOTER: the same link columns as the home page footer -->
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">R.O.S.E.</a>
+        <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
+        <p>It has no server: nothing you type comes to us.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="try.html">Try it</a></li>
+          <li><a href="why-it-matters.html">Why it matters</a></li>
+          <li><a href="test-results.html">Test results</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Use it</h2>
+        <ul>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="use.html">Install</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="setup.html">Your setup</a></li>
+          <li><a href="whats-new.html">What's new</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="data.html">Your data</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>Product names and logos are trademarks of their owners.</p>
+    </div>
+  </footer>
+</body>
+</html>

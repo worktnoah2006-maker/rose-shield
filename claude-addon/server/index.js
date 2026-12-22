@@ -7,6 +7,8 @@
  * Tools only the card can call (Claude never sees them):
  *   rose_reveal        real details behind placeholders, for the person's eyes only.
  *   rose_feedback      Useful / Not useful / Dismiss counts.
+ *   rose_learning      undo or reset what was learned.
+ *   rose_ticks         flags ticked as checked (codes only, no text).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -118,6 +120,18 @@ registerAppTool(server, 'rose_learning', {
 }, async function (args) {
   const r = rose.learning(args);
   return { content: [{ type: 'text', text: r.ok ? 'Done.' : 'Nothing changed.' }], structuredContent: r };
+});
+
+registerAppTool(server, 'rose_ticks', {
+  title: 'R.O.S.E.: flags ticked as checked',
+  description: 'Used by the R.O.S.E. card only.',
+  inputSchema: {
+    keys: z.array(z.string().max(16)).max(200).optional(),
+    set: z.object({ key: z.string().max(16), on: z.boolean() }).optional(),
+  },
+  _meta: { ui: { resourceUri: CARD_URI, visibility: ['app'] } },
+}, async function (args) {
+  return { content: [{ type: 'text', text: 'Done.' }], structuredContent: rose.ticks(args) };
 });
 
 registerAppResource(server, 'R.O.S.E. card', CARD_URI, { description: 'The R.O.S.E. card: flags and hidden details.' }, async function () {

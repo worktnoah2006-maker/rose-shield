@@ -86,7 +86,7 @@ a:hover { color: var(--accent-dark); }
   text-decoration: none;
 }
 .tag {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -168,7 +168,7 @@ p  { margin: 0 0 1rem; }
 .example-box .label,
 .warning-card .label {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -203,7 +203,7 @@ p  { margin: 0 0 1rem; }
 /* Flag levels: badges, the P3 level list and the P3 flag table */
 .lvl-badge {
   display: inline-block;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.3;
   padding: 0.15rem 0.5rem;
@@ -220,7 +220,7 @@ p  { margin: 0 0 1rem; }
 .level-list .lvl-badge { flex: none; width: 9.5rem; text-align: center; }
 .flag-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; font-size: 0.9375rem; }
 .flag-table th, .flag-table td { text-align: left; vertical-align: top; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
-.flag-table thead th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+.flag-table thead th { font-size: 0.875rem; color: var(--muted); font-weight: 600; }
 .flag-table tbody th[scope="row"] { font-weight: 600; width: 11rem; }
 .flag-table td:nth-child(2) { width: 10rem; }
 .flag-table .flag-family th { background: var(--surface); font-size: 1rem; padding-top: 0.65rem; }
@@ -486,7 +486,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
   animation: tip-in 150ms ease-out;
 }
 .flag-tip[hidden] { display: none; }
-.flag-tip .tip-type { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: #e8e2e2; margin-bottom: 0.2rem; }
+.flag-tip .tip-type { display: flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: #e8e2e2; margin-bottom: 0.2rem; }
 .lvl-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; background: var(--flag-border); }
 .lvl-dot.lvl-clear { background: var(--flag-clear-border); }
 .lvl-dot.lvl-strong { background: var(--flag-strong-border); }
@@ -554,7 +554,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 }
 .flow-shield { border-color: var(--accent); background: var(--accent-tint); }
 .flow-title { display: block; font-weight: 700; font-size: 0.9375rem; line-height: 1.3; }
-.flow-sub { display: block; font-size: 0.8125rem; color: var(--muted); line-height: 1.35; margin-top: 0.15rem; }
+.flow-sub { display: block; font-size: 0.875rem; color: var(--muted); line-height: 1.35; margin-top: 0.15rem; }
 .flow-arrows { display: flex; flex-direction: column; gap: 0.9rem; }
 .flow-arrow { display: flex; flex-direction: column; gap: 0.2rem; }
 .flow-label { font-size: 0.75rem; color: var(--muted); text-align: center; line-height: 1.2; }
@@ -685,7 +685,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 }
 .case-stat { font-size: 2.25rem; font-weight: 700; line-height: 1.1; color: var(--accent); margin: 0.1rem 0 0.4rem; }
 .case-help { border-top: 1px solid var(--border); padding-top: 0.6rem; margin-top: auto; }
-.case-card .case-source { font-size: 0.8125rem; color: var(--muted); margin: auto 0 0; padding-top: 0.2rem; }
+.case-card .case-source { font-size: 0.875rem; color: var(--muted); margin: auto 0 0; padding-top: 0.2rem; }
 .case-card .case-help + .case-source { margin-top: 0; }
 
 /* "See it happen" chat example */
@@ -693,7 +693,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .agree-stage .flag-tip { width: min(24rem, calc(100% - 16px)); }
 .agree-stage .chat-msg + .chat-msg, .agree-stage .typing + .chat-msg { margin-top: 0.6rem; }
 .agree-stage .typing { margin: 0.6rem 0 0; }
-.user-msg { background: var(--accent-tint); border-color: #ecc9d5; margin-left: 15%; }
+.user-msg { background: var(--accent-tint); border-color: var(--line); margin-left: 15%; }
 .ai-msg { margin-right: 15%; }
 .js #agree-reply { display: none; }
 .js #agree-reply.show { display: block; animation: step-in 300ms ease-out; }
@@ -701,7 +701,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Going out / coming back */
 .dir-out { background: var(--surface); border: 1px solid var(--border); }
-.dir-in { background: var(--accent-tint); border: 1px solid #ecc9d5; }
+.dir-in { background: var(--accent-tint); border: 1px solid var(--line); }
 
 /* ---------- Getting started: P7 form, P8 setup, P9 try it ---------- */
 
@@ -805,7 +805,7 @@ button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .way-list li { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
 .way-list h3 { margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .way-list p { margin: 0; }
-.status { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.status { font-size: 0.875rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
 .status-now { border-color: #2f7d4f; color: #2f7d4f; background: #eef8f1; }
 .stage-list { padding-left: 1.25rem; }
 .stage-list li { margin-bottom: 0.5rem; }
@@ -847,7 +847,7 @@ h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .site-header .container { min-height: 72px; gap: 1rem; }
 .logo { font-size: 1.375rem; font-weight: 500; letter-spacing: -0.02em; color: var(--text); }
 .logo:hover { color: var(--text); }
-.tag { color: var(--muted); border-color: var(--line); font-size: 0.8125rem; }
+.tag { color: var(--muted); border-color: var(--line); font-size: 0.875rem; }
 .site-nav { flex: 1; gap: 1.75rem; }
 .site-nav a { font-weight: 500; font-size: 0.9375rem; }
 .site-nav a:not(.nav-cta) { color: var(--text); padding: 0.4rem 0; border-bottom: 2px solid transparent; }
@@ -925,7 +925,7 @@ main.container > * { max-width: var(--max-width); }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 .site-footer ul a { color: var(--text); text-decoration: none; }
 .site-footer a:hover { color: var(--accent-dark); text-decoration: underline; }
-.site-footer > .footer-bottom { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; font-size: 0.8125rem; }
+.site-footer > .footer-bottom { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; font-size: 0.875rem; }
 .footer-bottom p { margin: 0; }
 .footer-bottom a { color: var(--muted); text-decoration: none; margin-left: 0.75rem; }
 
@@ -937,7 +937,7 @@ main.container > * { max-width: var(--max-width); }
 
 /* the tutorial (P4) on short laptop screens (1280x495): every slide fits without scrolling */
 @media (max-height: 700px) {
-  .step-kicker { font-size: 0.8125rem; line-height: 1.3; }
+  .step-kicker { font-size: 0.875rem; line-height: 1.3; }
   .step > p { margin-bottom: 0.5rem; }
   .step h2 { margin: 0.1rem 0 0.3rem; }
   .stage { padding: 0.6rem 0.9rem; }
@@ -989,10 +989,143 @@ main.container > * { max-width: var(--max-width); }
 .whats-new li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
 .whats-new li:first-child { border-top: 0; }
 .whats-new .ver { font-weight: 600; }
-.whats-new .ver small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8125rem; }
+.whats-new .ver small { display: block; font-weight: 400; color: var(--muted); font-size: 0.875rem; }
 .latest-version { font-size: 1.0625rem; }
 
 @media (max-width: 760px) {
   .install-steps > li { grid-template-columns: 1fr; }
   .whats-new li { grid-template-columns: 1fr; gap: 0.15rem; }
+}
+
+/* ---------- Draft 32: every inner page to the home page's standard ----------
+   The heading starts where the home page's does and is nearly as large. Each section is a row:
+   its heading on the left, its text on the right, so the page fills the width of the header.
+   A section marked .wide puts its heading on top and uses the whole width. */
+.site-header .container { position: relative; }
+.site-nav a[aria-current="true"]:not(.nav-cta) { color: var(--text); border-bottom-color: var(--text); }
+.site-nav .nav-cta { gap: 0.6rem; }
+.site-nav a { white-space: nowrap; }
+@media (max-width: 999px) {
+  /* at 200% zoom the menu keeps whole words and goes onto a second line when it has to */
+  .site-header .container { flex-wrap: wrap; row-gap: 0.25rem; }
+  .site-nav { flex-wrap: wrap; gap: 0.35rem 1.25rem; justify-content: flex-end; }
+}
+.site-nav .nav-cta::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); }
+@media (min-width: 1000px) {
+  /* the menu sits in the middle of the page, as on the home page */
+  .site-nav { justify-content: center; }
+  .site-nav a:not(.nav-cta):first-child { margin-left: 0; }
+  .site-header .logo { position: absolute; left: 0; }
+  .site-nav .nav-cta { position: absolute; right: 0; margin: 0; }
+}
+
+main.container { padding-top: 3rem; }
+main.container > h1 { font-size: clamp(2.5rem, 4.6vw, 3.75rem); line-height: 1.05; letter-spacing: -0.035em; margin: 0 0 1.25rem; max-width: 18ch; text-wrap: balance; }
+main.container > .lead { font-size: 1.25rem; line-height: 1.5; color: var(--text); max-width: 44rem; }
+.crumb { margin: 0 0 0.75rem; font-size: 1rem; }
+.crumb a { color: var(--accent-dark); }
+a { text-underline-offset: 3px; }
+
+main.container > section, main.container > #has-answers > section { max-width: none; margin-top: 3.5rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+main.container > section > h2, main.container > #has-answers > section > h2 { margin-top: 0; text-wrap: balance; }
+main.container > #has-answers { max-width: none; }
+main.container > section[id], main.container [id$="-h"] { scroll-margin-top: 1.5rem; }
+.legal > section > h2 { font-size: 1.5rem; }
+@media (min-width: 1000px) {
+  main.container > section:not(.wide), main.container > #has-answers > section:not(.wide) {
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 3rem;
+  }
+  main.container > section:not(.wide) > *, main.container > #has-answers > section:not(.wide) > * { grid-column: 2; min-width: 0; margin-top: 0; }
+  main.container > section:not(.wide) > h2, main.container > #has-answers > section:not(.wide) > h2 {
+    grid-column: 1; grid-row: 1 / span 40; align-self: start; position: sticky; top: 1.5rem; margin: 0;
+  }
+  main.container > section:not(.wide) > h3 { margin-top: 1.5rem; }
+  main.container > section:not(.wide) > h2 + h3 { margin-top: 0; }
+  main.container > section:not(.wide) > ul:not([class]), main.container > section:not(.wide) > ol:not([class]) { margin-bottom: 1.25rem; }
+}
+main.container > section > .button-row, #main > .page-end { margin-top: 1rem; }
+#main > .page-end { max-width: none; margin-top: 3.5rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+main.container > section p, main.container > section > ul, main.container > section > ol { max-width: 44rem; }
+main.container li { margin-bottom: 0.4rem; }
+#main > section > .install-steps { max-width: none; margin-top: 0; }
+
+/* Contents list: two columns across the page */
+.toc { max-width: none !important; margin: 2.5rem 0 0; padding: 1.25rem 1.5rem; background: var(--background); border: 1px solid var(--line); }
+.toc p { font-weight: 500; }
+@media (min-width: 1000px) { .toc ol { columns: 2; column-gap: 3rem; } }
+.toc a { color: var(--accent-dark); }
+
+/* White cards with a hairline, the same everywhere */
+.example-box, .case-card, .promise-grid li, .keep-box, .keep-yes, .keep-no, .dir-out, .dir-in, .rules-code-box, .rules-in-use, .empty-state { background: var(--background); border: 1px solid var(--line); border-radius: 12px; }
+.example-box, .case-card, .promise-grid li, .keep-box { padding: 1.1rem 1.25rem; font-size: 1rem; }
+.warning-card, .early-note { border-radius: 12px; padding: 1rem 1.25rem; font-size: 1rem; }
+main.container > section > .early-note { margin-bottom: 1.5rem; }
+/* install steps: the text lines up beside its number */
+.install-steps > li > p { position: relative; padding-left: 2.4rem; }
+.install-steps > li > p::before { position: absolute; left: 0; top: 0; margin: 0; }
+.user-msg, .dir-in { border-color: var(--line); }
+.case-card .case-kicker { font-size: 0.875rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+main.container > section.wide > .flow3 { width: 100%; max-width: none; }
+main.container > section.rules-in-use { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 2.5rem 0 0; }
+main.container > section.rules-in-use > h2 { font-size: 1.75rem; }
+main.container .rules-code-box { padding: 2rem 1.5rem 1.5rem; border: 1px solid var(--line); }
+
+/* The set-up questions: each group beside its questions */
+@media (min-width: 1000px) {
+  #setup-form { max-width: none; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 3rem; margin-top: 3rem; }
+  #setup-form > * { grid-column: 2; min-width: 0; }
+  #setup-form > h2 { grid-column: 1; margin: 0; }
+  #setup-form > fieldset + h2, #setup-form > fieldset + h2 + fieldset { margin-top: 2rem; }
+}
+
+/* Cards that link to a page: the Guides menu and "Read next" */
+.link-cards { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+main.container > .link-cards { max-width: none; }
+main.container .link-cards li { margin: 0; position: relative; display: flex; flex-direction: column; gap: 0.5rem; min-height: 11rem; background: var(--background); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem 1.4rem; transition: border-color 200ms ease; }
+.link-cards li:hover { border-color: var(--accent); }
+.link-cards li:focus-within { border-color: var(--accent); }
+.link-cards h2, .link-cards h3 { margin: 0; font-size: 1.375rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.25; }
+.link-cards a { color: var(--text); text-decoration: none; }
+.link-cards a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.link-cards li:hover a { text-decoration: underline; }
+.link-cards p { margin: 0; color: var(--muted); }
+.link-cards .step-of { margin-top: auto; padding-top: 0.75rem; font-size: 0.875rem; color: var(--accent-dark); font-weight: 500; }
+@media (max-width: 999px) { .link-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .link-cards { grid-template-columns: 1fr; } }
+
+/* Products: two cards of equal height */
+.product-list { max-width: none !important; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-top: 2.5rem; }
+.product { margin: 0; padding-bottom: 1.25rem; }
+.product .product-actions { padding: 0.5rem 1.25rem 0; gap: 0.5rem 1.25rem; }
+@media (max-width: 999px) { .product-list { grid-template-columns: 1fr; } }
+
+/* The kinds of flag (guide) */
+.kind-list { list-style: none; padding: 0; margin: 0.75rem 0 2rem !important; max-width: none !important; border-top: 1px solid var(--line); }
+main.container .kind-list li { margin: 0; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.kind-list h4 { margin: 0 0 0.35rem; font-size: 1.0625rem; font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.kind-list p { margin: 0 0 0.35rem; }
+.kind-list .eg { color: var(--muted); }
+.family-note { color: var(--muted); }
+
+/* Reference tables: how to check, and test results */
+.ref-table { width: 100%; border-collapse: collapse; margin: 0 0 1.25rem; }
+.ref-table caption { text-align: left; font-weight: 500; padding-bottom: 0.5rem; }
+.ref-table th, .ref-table td { text-align: left; vertical-align: top; padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--line); }
+.ref-table thead th { font-size: 0.875rem; font-weight: 500; color: var(--muted); }
+.ref-table tbody th { font-weight: 500; width: 14rem; }
+.found { display: flex; align-items: center; gap: 0.75rem; white-space: nowrap; }
+.found i { flex: none; width: 7rem; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--v), var(--border) var(--v)); }
+.ask-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+main.container .ask-list li { margin: 0; background: var(--background); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1.1rem; }
+.ask-list strong { display: block; margin-bottom: 0.15rem; }
+main.container .practice { max-width: none; }
+
+/* The checklist (practice demo and guides): its own spacing */
+.check-panel { margin-top: 1rem; font-size: 0.9375rem; }
+main.container .rv li { margin-bottom: 0; }
+main.container .rv ul, main.container .rv ol { max-width: none; }
+
+@media (max-height: 600px) {
+  main.container { padding-top: 2rem; }
+  main.container > h1 { font-size: 2.5rem; }
 }

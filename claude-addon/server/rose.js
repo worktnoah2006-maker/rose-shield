@@ -8,6 +8,7 @@
  *   openFile     reads a text, Word or PDF file and hides details with Shield's rules before Claude sees it.
  *   learning     undo or reset what was learned (the card only).
  *   reveal       gives the card (never Claude) the real details behind placeholders.
+ *   ticks        flags the person ticked as checked, kept as short codes with no text (the card only).
  *   feedback     Useful / Not useful / Dismiss counts, kept in a small file on this computer.
  *
  * Real details live only in this program's memory (the vault) and are gone when Claude's app
@@ -42,11 +43,12 @@ function parseOwn(text) {
 }
 
 export function createRose(core, env, dataDir) {
-  const { FLAGS, ENGINE, SETUP, AI, FILES } = core;
+  const { FLAGS, VIEW, ENGINE, SETUP, AI, FILES } = core;
   const vault = new ENGINE.Vault();
   const dir = dataDir || path.join(os.homedir(), '.rose-for-claude');
   const feedbackFile = path.join(dir, 'feedback.json');
   const learnedFile = path.join(dir, 'learned.json');
+  const ticksFile = path.join(dir, 'ticks.json');
   const own = parseOwn(env.ROSE_OWN_FLAGS).filter(function (o) { return !AI.ownFlagProblem(o.description); });
   FLAGS.setOwn(own);
 
@@ -137,13 +139,13 @@ export function createRose(core, env, dataDir) {
       const main = (f.parts.find(function (p) { return p.level === f.level; }) || f.parts[0]).id;
       return {
         source: 'pattern', type: main, level: f.level, levelLabel: levelLabel(f.level), title: FLAGS.TYPES[main].label,
-        quote: f.text, start: f.start, count: f.count || 1, folded: f.level === 'faint', learned: FLAGS.learnedNote(main, learned[main] || 0),
+        quote: f.text, start: f.start, end: f.end, also: f.also || [], count: f.count || 1, folded: f.level === 'faint', learned: FLAGS.learnedNote(main, learned[main] || 0),
         reasons: f.parts.map(function (p) { return { title: FLAGS.TYPES[p.id].label, lead: FLAGS.lead(p.id, p.level), reason: p.reason }; }),
       };
     }).concat(mine.kept.map(function (f) {
       return {
         source: 'claude', type: f.type, level: f.level, levelLabel: levelLabel(f.level), title: FLAGS.TYPES[f.type].label,
-        quote: f.text, start: f.start, folded: f.level === 'faint', learned: FLAGS.learnedNote(f.type, learned[f.type] || 0),
+        quote: f.text, start: f.start, end: f.end, also: f.also || [], folded: f.level === 'faint', learned: FLAGS.learnedNote(f.type, learned[f.type] || 0),
         reasons: [{ title: FLAGS.TYPES[f.type].label, lead: FLAGS.lead(f.type, f.level), reason: f.reason }],
       };
     }));
@@ -151,11 +153,23 @@ export function createRose(core, env, dataDir) {
       return FLAGS.LEVELS[b.level].rank - FLAGS.LEVELS[a.level].rank || (a.start < 0 ? -1 : b.start < 0 ? 1 : a.start - b.start);
     });
 
+    // The map and the ticks are worked out here, so the card gets sizes and codes, never the answer.
+    const saved = readTicks();
+    flags.forEach(function (f, i) {
+      f.n = i + 1;
+      f.key = VIEW.key(answer, f.type, f.quote);
+      f.ticked = !!saved[f.key];
+    });
+    const rows = VIEW.layout(pattern.text, flags);
+    flags.forEach(function (f) { delete f.also; });
+
     const card = {
       view: 'check',
       mode: s.mode,
       summary: flags.length ? FLAGS.countLine(flags.map(function (f) { return f.level; })) : 'Checked: no flags in this answer.',
       flags: flags,
+      rows: rows,
+      own: own.map(function (o) { return { id: o.id, name: o.name, description: o.description, level: o.level }; }),
       maxShown: ENGINE.MAX_SHOWN,
       fromClaude: mine.kept.length,
       droppedFromClaude: mine.dropped.length,
@@ -278,6 +292,23 @@ export function createRose(core, env, dataDir) {
     return { ok: true };
   }
 
+  /* ---------- Ticks on the checklist (0.3.0) ---------- */
+
+  const MAX_TICKS = 500;
+  function readTicks() { const t = readJson(ticksFile, {}); return t && typeof t === 'object' && !Array.isArray(t) ? t : {}; }
+  // input: { set: { key, on } } saves one tick; { keys } asks which of these are ticked.
+  function ticks(input) {
+    const t = readTicks();
+    if (input.set && /^[a-z0-9]{1,16}$/.test(input.set.key)) {
+      delete t[input.set.key];
+      if (input.set.on) t[input.set.key] = new Date().toISOString().slice(0, 10);
+      const all = Object.keys(t);
+      all.slice(0, Math.max(0, all.length - MAX_TICKS)).forEach(function (k) { delete t[k]; });
+      writeJson(ticksFile, t);
+    }
+    return { ticked: (Array.isArray(input.keys) ? input.keys : []).filter(function (k) { return Object.prototype.hasOwnProperty.call(t, k); }) };
+  }
+
   /* ---------- What Claude is told about the flag types ---------- */
 
   function flagGuide() {
@@ -288,5 +319,5 @@ export function createRose(core, env, dataDir) {
     return prompt.slice(start, end).replace(/R\.O\.S\.E\. Shield/g, 'R.O.S.E.').trim();
   }
 
-  return { settings: settings, checkAnswer: checkAnswer, openFile: openFile, reveal: reveal, feedback: feedback, learning: learning, offsets: offsets, flagGuide: flagGuide, vault: vault, feedbackFile: feedbackFile, learnedFile: learnedFile };
+  return { settings: settings, checkAnswer: checkAnswer, openFile: openFile, reveal: reveal, feedback: feedback, learning: learning, ticks: ticks, offsets: offsets, flagGuide: flagGuide, vault: vault, feedbackFile: feedbackFile, learnedFile: learnedFile };
 }

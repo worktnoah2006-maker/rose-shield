@@ -5,7 +5,7 @@
 // rules. Scored the same way as Shield's second opinion (extension/test/ai-test.html):
 //   found     = key parts Shield's own patterns missed that a kept Claude flag of a key type covers
 //   off key   = kept Claude flags that cover no key part
-//   pass mark = at least 40% found, at most 25% off the key, no errors
+//   pass mark = at least 40% found, at most 15% off the key (25% before 0.4.0), no errors
 // Run (after python build.py): node test/score-claude-set.mjs   -> writes test/claude-results.json
 import fs from 'node:fs';
 import os from 'node:os';
@@ -71,7 +71,7 @@ function sum(name, results) {
   }
   const foundPct = missed.length ? found.length / missed.length : 0;
   const offPct = flags ? off / flags : 0;
-  const pass = foundPct >= 0.4 && offPct <= 0.25 && errors === 0;
+  const pass = foundPct >= 0.4 && offPct <= 0.15 && errors === 0;
   console.log(`${name}: found ${found.length} of ${missed.length} (${Math.round(foundPct * 100)}%), off the key ${off} of ${flags} (${Math.round(offPct * 100)}%), errors ${errors} -> ${pass ? 'PASSES' : 'does not pass'}`);
   return { found: found.length, missed: missed.length, foundPct, flags, off, offPct, errors, pass };
 }

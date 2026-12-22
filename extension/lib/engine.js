@@ -384,6 +384,29 @@ window.ROSE_ENGINE = (function () {
   // "3 times the risk" is.
   const TIMES_AS_FIGURE_RE = /^\s*(?:more|less|fewer|higher|lower|greater|larger|smaller|bigger|faster|slower|as|the|over|likelier|cheaper|costlier)\b/i;
 
+  // A percentage that sets a limit in a rule or definition ("holds at least 40% of the shares",
+  // "a quorum means more than 50% of members") isn't a statistic. It needs a limit word right before
+  // the figure, and either a rule word in the sentence or a share of one thing right after it, so
+  // "at least 40% of firms do this" is still flagged. (0.4.0, the user's OK on 2026-12-22.)
+  const LIMIT_BEFORE_RE = /\b(?:at least|at most|(?:no |not )?(?:more|less|fewer) than|over|under|above|below|up to|minimum of|maximum of|exceed(?:s|ing)?|equal to)\s+$/i;
+  const RULE_WORD_RE = /\b(?:means|defined as|definition|must|shall|requires?|required|threshold|quorum|minimum|maximum|qualif(?:y|ies)|eligible|counts? as|considered an?|entitled)\b/i;
+  const SHARE_OF_RE = /^\s*(?:or (?:more|less)\s+)?of\s+(?:(?:the|its|their|your|all|a|any|company's)\s+)?(?:(?:company's|outstanding|issued|voting|common|total|purchase|annual|monthly|gross|net)\s+)*(?:shares?|votes?|stock|equity|units?|interest|price|amount|value|cost|rent|income|deposit|balance)\b/i;
+  function isLimit(sentence, start, end) {
+    if (!LIMIT_BEFORE_RE.test(sentence.slice(0, start))) return false;
+    return RULE_WORD_RE.test(sentence) || SHARE_OF_RE.test(sentence.slice(end));
+  }
+
+  // A plan or a list of steps doesn't need sources: "Week 1: …", or mostly sentences that tell the
+  // reader what to do. (0.4.0, the user's OK on 2026-12-22.)
+  const STAGE_RE = /(?:^|\n)\s*(?:step|week|day|month|phase|stage|part)\s+(?:\d+|one|two|three|four|five|six)\b/gi;
+  const DO_THIS_RE = /^\W*(?:\d+[.)]\s*)?(?:(?:first|second|third|then|next|finally|after that|to [^,]{1,60}),?\s+)?(?:add|agree|aim|answer|apply|arrange|ask|assign|avoid|back|begin|block|book|bring|build|buy|call|change|check|choose|clean|clear|click|close|collect|compare|complete|confirm|contact|copy|create|cut|decide|do|don't|draft|draw|email|enter|explain|fill|find|finish|follow|get|give|go|hold|include|install|invite|join|keep|learn|leave|let|limit|list|look|make|mark|measure|meet|mix|move|name|note|offer|open|order|pack|pay|pick|plan|post|practi[cs]e|prepare|press|print|put|read|record|remove|repeat|replace|reply|review|run|save|schedule|select|send|set|share|show|sign|sort|spend|split|start|stop|store|switch|take|talk|tell|test|track|train|try|turn|type|update|use|visit|wait|walk|watch|work|write)\b/i;
+  function looksLikePlan(t) {
+    if ((t.match(STAGE_RE) || []).length >= 3) return true;
+    const list = sentences(t).filter(function (s) { return /\w/.test(s.text); });
+    const steps = list.filter(function (s) { return DO_THIS_RE.test(s.text.trim()); }).length;
+    return steps >= 3 && steps / list.length >= 0.4;
+  }
+
   // Answer quality (slop). Stock phrases that add no information.
   const PADDING_RE = /\b(?:I hope (?:this|that) helps|(?:let me know|feel free to (?:ask|reach out)) if you (?:have|need) (?:any )?(?:other |more |further |additional )?(?:questions|help)|I(?:'|\u2019)?d be (?:happy|glad) to help|I would be (?:happy|glad) to help|it(?:'|\u2019)?s (?:important|worth) (?:to note|noting|mentioning) that|it is (?:important|worth) (?:to note|noting|mentioning) that|as an AI(?: language model)?|(?:certainly|sure|absolutely|of course)[!,.]\s+here(?:'|\u2019)?s|there are many factors to consider|this is a (?:complex|nuanced) (?:topic|question|issue))\b/gi;
   // A summary at the end of a short answer repeats what was just said.
@@ -434,6 +457,7 @@ window.ROSE_ENGINE = (function () {
         findAll(NUMBER_RE, s.text).forEach(function (f) {
           if (ctx.userMessage && ctx.userMessage.indexOf(f.text) !== -1) return; // your own number, repeated back
           if (/(?:times|x)$/i.test(f.text) && !TIMES_AS_FIGURE_RE.test(s.text.slice(f.end))) return; // a count, not a figure
+          if (isLimit(s.text, f.start, f.end)) return; // a limit in a rule or definition
           out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'the number is given with no source in the same sentence.' });
         });
       });
@@ -445,7 +469,7 @@ window.ROSE_ENGINE = (function () {
       if (words < 80 || /https?:\/\//.test(t) || CITATION_RE.test(t) || /according to|source:/i.test(t)) return [];
       // Only when the answer actually makes factual claims, not for a short draft letter or email.
       const claims = (t.match(CLAIM_SIGNS_RE) || []).length;
-      if (claims < 3) return [];
+      if (claims < 3 || looksLikePlan(t)) return [];
       return [{ start: -1, end: -1, reason: 'the answer makes claims but gives no sources at all.' }];
     },
     interest: function (t) {
@@ -605,5 +629,5 @@ window.ROSE_ENGINE = (function () {
   // Does the person's own message read as a leading question? (The before-send note.)
   function leadingQuestion(message) { return LEADING_QUESTION_RE.test(String(message || '')); }
 
-  return { KINDS: KINDS, Vault: Vault, protect: protect, check: check, leadingQuestion: leadingQuestion, MAX_SHOWN: 5 };
+  return { KINDS: KINDS, Vault: Vault, protect: protect, check: check, leadingQuestion: leadingQuestion, isLimit: isLimit, looksLikePlan: looksLikePlan, MAX_SHOWN: 5 };
 })();

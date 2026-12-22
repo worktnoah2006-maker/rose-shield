@@ -46,7 +46,6 @@
   --display-tracking-xl: -0.038em;
 }
 </style>
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <!-- page CSS: only what sits inside the product pictures (the chat page, the R.O.S.E. Shield cards) -->
 <style>
   /* the pictures are white windows on the stone page */
@@ -102,6 +101,21 @@
   
   .answer mark { background: #f6e7c8; color: inherit; border-bottom: 2px solid #b7791f; padding: 0 2px; }
   .answer .rs { box-shadow: none; }
+  .answer mark.mk-some { background: #fff1c9; border-bottom-color: #a87c12; }
+  .fp-bars { display: inline-flex; gap: 2px; align-items: flex-end; margin-right: 5px; }
+  .fp-bars i { width: 3px; border-radius: 1px; background: currentColor; opacity: .25; } .fp-bars i.on { opacity: 1; }
+  .fp-bars i:nth-child(1) { height: 4px; } .fp-bars i:nth-child(2) { height: 6px; } .fp-bars i:nth-child(3) { height: 8px; } .fp-bars i:nth-child(4) { height: 10px; }
+  .fp-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .fp-counts > span { border: 1px solid var(--u-line); border-radius: 8px; padding: 6px 8px; font-size: 13px; color: var(--u-muted); }
+  .fp-counts b { display: block; font-size: 20px; line-height: 1.2; font-weight: 400; color: var(--u-ink); }
+  .fp-counts .is-clear { background: #ffeee2; border-color: #c25e14; } .fp-counts .is-some { background: #fff8e4; border-color: #a87c12; }
+  .fp-map { display: grid; gap: 5px; background: var(--u-fill); border-radius: 8px; padding: 10px; }
+  .fp-line { position: relative; display: block; height: 16px; } .fp-line::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: #d3d0ca; }
+  .fp-line i { position: absolute; top: 0; height: 16px; border-radius: 4px; padding-left: 5px; font: 500 11px/15px var(--font-text); } .fp-line i:empty { display: none; }
+  .fp-line .is-clear { background: #ffe2cf; border: 1px solid #c25e14; } .fp-line .is-some { background: #fff1c9; border: 1px solid #a87c12; }
+  .fp-card { border: 1px solid var(--u-line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+  .fp-head { display: flex; align-items: center; gap: 8px; } .fp-badge { background: #ffe2cf; border: 1px solid #c25e14; border-radius: 999px; padding: 1px 9px; font-size: 13px; white-space: nowrap; }
+  .fp-tick { margin-left: auto; width: 18px; height: 18px; border-radius: 4px; background: var(--p-accent); color: #fff; text-align: center; line-height: 18px; font-size: 13px; }
   /* what stays and what is sent */
   .where { position: absolute; inset: 0; padding: var(--s-6); display: grid; align-content: center; gap: var(--s-5); background: transparent; color: var(--u-ink); font-size: 15px; line-height: 1.6; }
   .where__card { background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 12px; padding: var(--s-5); display: grid; gap: var(--s-3); }
@@ -118,7 +132,8 @@
   #tools .panel { --p-h: 420px; }
   /* the "Early prototype" label beside the name (this page only, Draft 24) */
   .nav__brand { display: flex; align-items: center; gap: var(--s-3); flex: none; }
-  .nav__tag { font-size: 13px; line-height: 1; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+  .footer__legal, .footer__legal a, .credits { font-size: 14px; }
+  .nav__tag { font-size: 14px; line-height: 1; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
   /* the closing screen grows with what it holds on PC screens under 900px tall (1280x720 and 1280x800),
      so the big name never lies over the footer links (Draft 24) */
   @media (min-width: 1024px) and (max-height: 899px) {
@@ -156,7 +171,7 @@
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="products.html">Products</a></div>
       <div class="nav__item"><a class="nav__link" href="how-it-works.html">How it works</a></div>
-      <div class="nav__item"><a class="nav__link" href="how-to-use.html">How to use it</a></div>
+      <div class="nav__item"><a class="nav__link" href="guides.html">Guides</a></div>
       <div class="nav__item"><a class="nav__link" href="try.html">Try it</a></div>
     </nav>
     <div class="nav__actions">
@@ -170,7 +185,7 @@
 
 <main id="top">
   <!-- P1.1 Headline screen -->
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+  <section class="hero hero--split" aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">AI chat privacy for small firms</h1>
@@ -264,15 +279,16 @@
           <p class="t-lead">When the reply finishes, your details come back, on your screen only. Parts worth checking are highlighted with the reason: a claim with no source, a legal citation to verify, an answer that just agrees with you.</p>
         </div>
         <div class="frame frame--fill span-6 start-7">
-          <div class="ui answer" role="img" aria-label="An AI answer with the details put back and the case name Halvorsen v. Reid highlighted; the R.O.S.E. Shield panel calls it a clear sign because the case is named with no citation">
-            <div>Yes, Daniel Porter can ask the court for a new date in 2024-CV-0991. In <mark>Halvorsen v. Reid</mark>, the court allowed a late filing for the same reason.</div>
-            <div class="rs">
-              <div><span class="rs__brand">R.O.S.E. Shield</span>1 flag: 1 clear sign.</div>
-              <div class="rs__muted">Your details were put back in this answer (2 places).</div>
-              <div><span class="rs__badge">Clear sign</span><strong>Case with no citation</strong></div>
-              <div>“Halvorsen v. Reid”</div>
-              <div><strong>Clear sign because </strong>the case is named with no citation, so it can’t be looked up as written.</div>
-              <div class="rs__row"><span class="rs__btn">Useful</span><span class="rs__btn">Not useful</span><span class="rs__btn">Dismiss</span></div>
+          <div class="ui answer" role="img" aria-label="An AI answer with the details put back and two parts highlighted. Under it, the R.O.S.E. Shield panel counts the flags at each level, maps where they are, and lists a case with no citation, ticked as checked">
+            <div>Yes, Daniel Porter can ask the court for a new date in 2024-CV-0991. In <mark>Halvorsen v. Reid</mark>, the court allowed a late filing for the same reason. This will <mark class="mk-some">definitely be granted</mark>.</div>
+            <div class="rs fp">
+              <div><span class="rs__brand">R.O.S.E. Shield</span>2 flags: 1 clear sign, 1 some sign.</div>
+              <div class="fp-counts"><span><b>0</b><span class="fp-bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>Strong</span><span class="is-clear"><b>1</b><span class="fp-bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Clear</span><span class="is-some"><b>1</b><span class="fp-bars"><i class="on"></i><i class="on"></i><i></i><i></i></span>Some</span><span><b>0</b><span class="fp-bars"><i class="on"></i><i></i><i></i><i></i></span>Faint</span></div>
+              <div class="fp-map"><span class="fp-line"><i></i></span><span class="fp-line"><i class="is-clear" style="left:12%;width:34%">1</i></span><span class="fp-line" style="width:82%"><i class="is-some" style="left:34%;width:40%">2</i></span></div>
+              <div class="fp-card">
+                <div class="fp-head"><span class="fp-badge"><span class="fp-bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Clear sign</span><strong>Case with no citation</strong><span class="fp-tick">✓</span><span>Checked</span></div>
+                <div><strong>Clear sign because </strong>the case is named with no citation, so it can’t be looked up as written.</div>
+              </div>
             </div>
           </div>
         </div>
@@ -343,8 +359,8 @@
           <p class="footer__lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
           <p>It has no server: nothing you type comes to us.</p>
         </div>
-        <div class="span-2 start-7 footer__col"><h3>Product</h3><ul><li><a href="products.html">Products</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="try.html">Try it</a></li><li><a href="why-it-matters.html">Why it matters</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Use it</h3><ul><li><a href="get-started.html">Get started</a></li><li><a href="use.html">Install</a></li><li><a href="how-to-use.html">How to use it</a></li><li><a href="setup.html">Your setup</a></li></ul></div>
+        <div class="span-2 start-7 footer__col"><h3>Product</h3><ul><li><a href="products.html">Products</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="try.html">Try it</a></li><li><a href="why-it-matters.html">Why it matters</a></li><li><a href="test-results.html">Test results</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Use it</h3><ul><li><a href="get-started.html">Get started</a></li><li><a href="use.html">Install</a></li><li><a href="guides.html">Guides</a></li><li><a href="setup.html">Your setup</a></li><li><a href="whats-new.html">What's new</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Company</h3><ul><li><a href="data.html">Your data</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li></ul></div>
       </div>
       <div class="footer__legal">

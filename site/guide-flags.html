@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<!--
+  PAGE 15: Reading the flags (walkthrough code P15). The words for each kind come from flags.js (EXPLAIN).
+  Each part is marked with its code to match docs/website-walkthrough.md.
+  Every example on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading the flags: R.O.S.E. Shield guides</title>
+  <meta name="description" content="What the answer map, the four levels and the 15 kinds of flag mean, how R.O.S.E. Shield learns from your clicks, and how to add your own flags.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="guides.html" aria-current="true">Guides</a>
+        <a href="try.html">Try it</a>
+        <a href="use.html" class="nav-cta">Get R.O.S.E. Shield</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P15.1 Heading -->
+    <p class="crumb"><a href="guides.html">Guides</a></p>
+    <h1>Reading the flags</h1>
+    <p class="lead">A flag says “look here, and here is why”. It never says an answer is right or wrong: that stays your decision.</p>
+
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#panel-h">The panel under an answer</a></li>
+        <li><a href="#levels-h">Four levels</a></li>
+        <li><a href="#kinds-h">Fifteen kinds of flag</a></li>
+        <li><a href="#learning-h">What your clicks change</a></li>
+        <li><a href="#own-h">Your own flags</a></li>
+      </ol>
+    </nav>
+
+    <!-- P15.2 The panel, live, on a made-up answer -->
+    <section aria-labelledby="panel-h">
+      <h2 id="panel-h">The panel under an answer</h2>
+      <ul>
+        <li><strong>The counts</strong> show how many flags there are at each level.</li>
+        <li><strong>The answer map</strong> is the answer drawn small. Each numbered mark is a flag: click it to go to its card.</li>
+        <li><strong>Checked</strong> is for you. Tick it once you've looked into a flag. Your ticks are still there when you come back.</li>
+        <li><strong>What does this mean?</strong> explains that kind of flag, and when it's often fine.</li>
+      </ul>
+      <p>Try it on this made-up answer. Nothing you click here is saved.</p>
+      <div id="example"><p>This example needs JavaScript.</p></div>
+    </section>
+
+    <!-- P15.3 Levels -->
+    <section aria-labelledby="levels-h">
+      <h2 id="levels-h">Four levels</h2>
+      <p>A level ranks how strong the warning sign is, not whether the text is wrong.</p>
+      <ul class="level-list">
+        <li><span class="lvl-badge lvl-strong">Strong sign</span> Something that is very rarely right as written, such as a past event dated in the future.</li>
+        <li><span class="lvl-badge lvl-clear">Clear sign</span> A sign that could put a client or a piece of work at real risk if it is relied on unchecked.</li>
+        <li><span class="lvl-badge lvl-some">Some sign</span> A weaker sign that still deserves a second look.</li>
+        <li><span class="lvl-badge lvl-faint">Faint sign</span> A small sign, such as padding. These are folded away until you ask for them.</li>
+      </ul>
+      <p>Short of time? Start with the strong and clear signs.</p>
+    </section>
+
+    <!-- P15.4 The 15 kinds -->
+    <section aria-labelledby="kinds-h">
+      <h2 id="kinds-h">Fifteen kinds of flag</h2>
+      <h3>Sources</h3>
+      <p class="family-note">Where a claim comes from, and whether it can be traced.</p>
+      <ul class="kind-list">
+        <li id="kind-citation">
+          <h4>Legal citation <span class="lvl-badge lvl-clear">Clear sign</span></h4>
+          <p>A reference to a court case that you could look up. AI tools have produced citations to cases that don’t exist, and have described real cases inaccurately, so a citation is worth looking up before you rely on it.</p>
+          <p class="eg">Example: Mendez v. Clarke, 214 F.3d 1187</p>
+          <p class="eg">When it’s often fine: Many citations check out. This flag appears on every one, because R.O.S.E. doesn’t look cases up.</p>
+        </li>
+        <li id="kind-casename">
+          <h4>Case with no citation <span class="lvl-badge lvl-clear">Clear sign</span></h4>
+          <p>A court case is named, but with no citation (the numbers that let you find it). Without one, it’s hard to tell which case is meant.</p>
+          <p class="eg">Example: Harlow v. Briggs reached the same result.</p>
+          <p class="eg">When it’s often fine: Well-known cases are often mentioned by name alone.</p>
+        </li>
+        <li id="kind-nosource">
+          <h4>No source to check <span class="lvl-badge lvl-some">Some sign</span></h4>
+          <p>The claim leans on people or studies it doesn’t name. There’s nothing specific to look up, so you can’t see how strong the support is.</p>
+          <p class="eg">Example: Experts agree this is the best approach.</p>
+          <p class="eg">When it’s often fine: Common knowledge is often put this way.</p>
+        </li>
+        <li id="kind-number">
+          <h4>Statistic with no source <span class="lvl-badge lvl-some">Some sign</span></h4>
+          <p>A figure is given as a fact, and the sentence doesn’t say where it comes from. Figures sound precise, which makes them easy to trust and to pass on.</p>
+          <p class="eg">Example: 73% of these claims settle before trial.</p>
+          <p class="eg">When it’s often fine: The source may be named elsewhere in the answer.</p>
+        </li>
+        <li id="kind-nosources">
+          <h4>No sources at all <span class="lvl-badge lvl-faint">Faint sign</span></h4>
+          <p>The answer makes several factual claims and names no source anywhere. This is about the whole answer, not one sentence.</p>
+          <p class="eg">Example: A long answer with figures, laws and study results, and no links or names.</p>
+          <p class="eg">When it’s often fine: General explanations often come without sources.</p>
+        </li>
+        <li id="kind-interest">
+          <h4>Source may have an interest <span class="lvl-badge lvl-clear">Clear sign</span></h4>
+          <p>The source may gain if you believe the claim, such as a company writing about what it sells. The claim can still hold up, but it helps to know who is speaking.</p>
+          <p class="eg">Example: A report by PayFast Solutions found that faster payments raise sales.</p>
+          <p class="eg">When it’s often fine: Companies often know their own field well.</p>
+        </li>
+      </ul>
+      <h3>Agreement</h3>
+      <p class="family-note">The AI going along with you instead of giving reasons.</p>
+      <ul class="kind-list">
+        <li id="kind-framing">
+          <h4>Agreed with your framing <span class="lvl-badge lvl-clear">Clear sign</span></h4>
+          <p>Your question suggested an answer, and the AI agreed straight away. AI tools tend to go along with how a question is asked.</p>
+          <p class="eg">Example: You: “This contract is fine, right?” AI: “Yes, absolutely.”</p>
+          <p class="eg">When it’s often fine: Sometimes the answer you suggested is the one the AI would have given anyway.</p>
+        </li>
+        <li id="kind-praise">
+          <h4>Praise instead of substance <span class="lvl-badge lvl-some">Some sign</span></h4>
+          <p>The AI compliments you or your idea where a reason would go. Praise can make an answer feel stronger than its reasons.</p>
+          <p class="eg">Example: Great question! That’s a really smart approach.</p>
+          <p class="eg">When it’s often fine: It’s often only politeness, with the reasons further down.</p>
+        </li>
+        <li id="kind-flip">
+          <h4>Changed position after pushback <span class="lvl-badge lvl-strong">Strong sign</span></h4>
+          <p>You pushed back, and the AI changed its position. Look for what changed: a new reason, or only your disagreement.</p>
+          <p class="eg">Example: You: “Are you sure?” AI: “You’re right, I apologize.”</p>
+          <p class="eg">When it’s often fine: An AI can also change its answer because you gave it new information.</p>
+        </li>
+      </ul>
+      <h3>Wording</h3>
+      <p class="family-note">How a claim is stated.</p>
+      <ul class="kind-list">
+        <li id="kind-certain">
+          <h4>Very certain wording <span class="lvl-badge lvl-some">Some sign</span></h4>
+          <p>Something is stated as if there were no doubt. Few outcomes are that sure, and this wording can hide exceptions.</p>
+          <p class="eg">Example: Your client will definitely recover the full amount.</p>
+          <p class="eg">When it’s often fine: Some things, such as arithmetic, really are certain.</p>
+        </li>
+        <li id="kind-future">
+          <h4>Date in the future <span class="lvl-badge lvl-strong">Strong sign</span></h4>
+          <p>Something is described as already having happened, but the year given hasn’t arrived yet.</p>
+          <p class="eg">Example: The court ruled on this in March 2031.</p>
+          <p class="eg">When it’s often fine: It may be a typing slip in the year.</p>
+        </li>
+      </ul>
+      <h3>Answer quality</h3>
+      <p class="family-note">Answers that are padded, repeat themselves, stay vague or talk around the question.</p>
+      <ul class="kind-list">
+        <li id="kind-noanswer">
+          <h4>Doesn’t answer the question <span class="lvl-badge lvl-clear">Clear sign</span></h4>
+          <p>You asked for something specific, and this part talks around it. A long answer can hide that the question is still open.</p>
+          <p class="eg">Example: You: “Can I end my lease early?” AI: “Leases are legal contracts between a landlord and a tenant.”</p>
+          <p class="eg">When it’s often fine: The AI may give background first and answer later.</p>
+        </li>
+        <li id="kind-vague">
+          <h4>Vague, no specifics <span class="lvl-badge lvl-some">Some sign</span></h4>
+          <p>It sounds like advice, but names nothing you could act on, such as which factors matter.</p>
+          <p class="eg">Example: It depends on many factors.</p>
+          <p class="eg">When it’s often fine: Sometimes the AI needs more details from you before it can be specific.</p>
+        </li>
+        <li id="kind-padding">
+          <h4>Padding <span class="lvl-badge lvl-faint">Faint sign</span></h4>
+          <p>A stock phrase that adds length but no information.</p>
+          <p class="eg">Example: I hope this helps! Let me know if you have any other questions.</p>
+          <p class="eg">When it’s often fine: It’s harmless. That’s why it’s folded away as a faint sign.</p>
+        </li>
+        <li id="kind-repeats">
+          <h4>Repeats itself <span class="lvl-badge lvl-faint">Faint sign</span></h4>
+          <p>This makes the same point as an earlier sentence. Repetition can make thin support look like more than it is.</p>
+          <p class="eg">Example: In conclusion, a retainer is an advance payment.</p>
+          <p class="eg">When it’s often fine: A short recap can help in a long answer.</p>
+        </li>
+      </ul>
+      <p>“Doesn’t answer the question” and “Vague, no specifics” are found by an AI: the second opinion in Chrome, or Claude in R.O.S.E. for Claude. Padding and repeats aren't flagged in letters, emails and other drafts you asked for.</p>
+    </section>
+
+    <!-- P15.5 Learning (moved here from P10) -->
+    <section aria-labelledby="learning-h">
+      <h2 id="learning-h">What your clicks change</h2>
+      <p><strong>Useful</strong> and <strong>Not useful</strong> teach R.O.S.E. Shield which kinds of flag matter to you, on your computer only.</p>
+      <ul>
+        <li><strong>Levels move.</strong> A kind of flag you mark useful more often moves up a level. One you mark not useful more often moves down, and can go quiet. The flag says when this has happened.</li>
+        <li><strong>Some never drop below “Some sign”:</strong> legal citations, cases with no citation, figures with no source, dates in the future, and the three agreement flags. Only switching one off in Settings turns it off.</li>
+        <li><strong>Examples are kept.</strong> A part you mark useful is saved with details swapped for placeholders, so the second opinion can look for similar parts. Up to 30 are kept.</li>
+        <li><strong>Dismiss</strong> only hides that one flag.</li>
+      </ul>
+      <p>In Settings, <strong>What R.O.S.E. learned</strong> lists every change, with Undo and Reset.</p>
+    </section>
+
+    <!-- P15.6 Own flags (moved here from P10) -->
+    <section aria-labelledby="own-h">
+      <h2 id="own-h">Your own flags</h2>
+      <p>In Settings, under <strong>Your own flags</strong>, describe what you want flagged in plain English, such as “mentions of United States law” if you work in Canada. R.O.S.E. Shield reads it back to you before saving. You can also select text on a page, right-click it and choose <strong>Flag things like this</strong>.</p>
+      <ul>
+        <li><strong>Words you add</strong> are found by R.O.S.E. Shield's own checks, on any computer.</li>
+        <li><strong>The description</strong> is used by the second opinion, so that part needs Chrome's built-in AI.</li>
+        <li><strong>A flag can't be a verdict.</strong> “Flag anything false” is refused: a flag points to a kind of text, and you decide.</li>
+      </ul>
+      <p>Under <strong>Words to add to a flag</strong>, you can add your own words to a built-in flag.</p>
+    </section>
+
+    <p class="page-end button-row">
+      <a class="button" href="guide-second-opinion.html">Next: The second opinion</a>
+      <a class="button button-outline" href="guides.html">All guides</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER: the same link columns as the home page footer -->
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">R.O.S.E.</a>
+        <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
+        <p>It has no server: nothing you type comes to us.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="try.html">Try it</a></li>
+          <li><a href="why-it-matters.html">Why it matters</a></li>
+          <li><a href="test-results.html">Test results</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Use it</h2>
+        <ul>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="use.html">Install</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="setup.html">Your setup</a></li>
+          <li><a href="whats-new.html">What's new</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="data.html">Your data</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>Product names and logos are trademarks of their owners.</p>
+    </div>
+  </footer>
+
+  <script src="first-names.js"></script>
+  <script src="flags.js"></script>
+  <script src="check-view.js"></script>
+  <script src="rose-setup.js"></script>
+  <script src="engine.js"></script>
+  <script src="practice.js"></script>
+  <script>
+    var box = document.getElementById('example');
+    box.textContent = '';
+    ROSE_PRACTICE.example(box);
+  </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!--
+  PAGE 20: What's new (walkthrough code P20). Moved here from the install page in Draft 32.
+  Each part is marked with its code to match docs/website-walkthrough.md.
+  Every example on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's new: R.O.S.E. Shield</title>
+  <meta name="description" content="Every version of R.O.S.E. Shield and R.O.S.E. for Claude, what changed, and how to update.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="guides.html">Guides</a>
+        <a href="try.html">Try it</a>
+        <a href="use.html" class="nav-cta">Get R.O.S.E. Shield</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P20.1 Heading -->
+    <h1>What's new</h1>
+    <p class="lead latest-version">The latest version of R.O.S.E. Shield is <strong>0.4.0</strong>. To see yours, click its button: the version is at the bottom.</p>
+
+    <!-- P20.2 Update -->
+    <section aria-labelledby="update-h">
+      <h2 id="update-h">How to update</h2>
+      <ol>
+        <li><a href="downloads/rose-shield.zip" download>Download the zip</a> again and unzip it.</li>
+        <li>Replace your old <code>rose-shield</code> folder with the new one, in the same place.</li>
+        <li>On the extensions page (<code>chrome://extensions</code> or <code>edge://extensions</code>), click the reload arrow on R.O.S.E. Shield's card.</li>
+        <li>Reload any open ChatGPT or Claude tabs.</li>
+      </ol>
+      <p>Your names list and settings are kept.</p>
+    </section>
+
+    <!-- P20.3 This version -->
+    <section aria-labelledby="v040-h">
+      <h2 id="v040-h">Version 0.4.0</h2>
+      <h3>Easier to read</h3>
+      <ul>
+        <li><strong>An answer map and a checklist.</strong> See where the flags sit in the answer, tick each one as you check it, and come back to your ticks later.</li>
+        <li><strong>“What does this mean?”</strong> on every flag, with when it's often fine.</li>
+        <li><strong>Four levels instead of two:</strong> Strong, Clear, Some and Faint sign. Each shows bars as well as a colour. Faint signs are folded away.</li>
+        <li><strong>A practice run</strong> on the welcome page, and <a href="guides.html">new guides</a> on this website.</li>
+      </ul>
+      <h3>Better checks</h3>
+      <ul>
+        <li><strong>The second opinion looks twice.</strong> It goes over its own flags again and drops the ones that don't hold up.</li>
+        <li><strong>Fewer flags on things that are fine:</strong> percentages in rules and definitions (“at least 40% of the shares”), and plans and step lists with no sources.</li>
+        <li><strong>Four new kinds of flag:</strong> padding, repeats, doesn't answer the question, and vague. That makes 15.</li>
+        <li><strong>Long answers:</strong> a flag about the whole answer is no longer repeated for each part.</li>
+      </ul>
+      <h3>Made to fit you</h3>
+      <ul>
+        <li><strong>It learns from your clicks,</strong> with a list in Settings to undo or reset it. See <a href="guide-flags.html#learning-h">what your clicks change</a>.</li>
+        <li><strong><a href="guide-flags.html#own-h">Your own flags</a>,</strong> described in plain English.</li>
+        <li><strong><a href="guide-files.html">Files you attach</a></strong> are checked, with a safe copy offered.</li>
+        <li><strong>A quiet note</strong> when your question suggests its own answer.</li>
+      </ul>
+      <p>No new permissions.</p>
+    </section>
+
+    <!-- P20.4 The add-on -->
+    <section aria-labelledby="claude-new-h">
+      <h2 id="claude-new-h">R.O.S.E. for Claude</h2>
+      <p>The latest version is <strong>0.3.0</strong>. It has the same answer map, checklist, levels, 15 kinds of flag and learning as R.O.S.E. Shield 0.4.0, your own flags, and Word and PDF files as well as text. To update, <a href="downloads/rose-for-claude.mcpb" download>download it</a> and open the file again.</p>
+    </section>
+
+    <!-- P20.5 Older versions -->
+    <section aria-labelledby="older-h">
+      <h2 id="older-h">Older versions</h2>
+      <ul class="whats-new">
+        <li><span class="ver">0.2.1<small>20 Dec 2026</small></span><span>Fewer flags on things that are fine: no "very certain wording" flag after "almost" or "nearly" ("almost never"), or on words inside quotation marks, and counts such as "3 times" aren't treated as figures. The same words flagged more than once now show as one flag ("appears 3 times"), with every place still highlighted.</span></li>
+        <li><span class="ver">0.2.0<small>19 Dec 2026</small></span><span>A second opinion: press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into your browser looks for what Shield's own checks missed, on your computer. A welcome page lets you choose "Everyday" or "For my work". Account numbers written after "is" or "was" ("my account is 4417…") are now hidden. New permissions, explained under <a href="use.html#perm-h">What it's allowed to do</a>.</span></li>
+        <li><span class="ver">0.1.9<small>16 Dec 2026</small></span><span>Highlights stay readable on dark pages, such as ChatGPT's dark theme. Flags Canadian case citations, such as "R v Jordan, 2016 SCC 27", as citations to check (it had missed some, and called others "no citation").</span></li>
+        <li><span class="ver">0.1.8<small>16 Dec 2026</small></span><span>Shows its version, with a "Check for updates" link. "Report a problem" now opens an email.</span></li>
+        <li><span class="ver">0.1.7<small>16 Dec 2026</small></span><span>Asks before hiding names it spots that aren't on your list, such as "Sarah Chen", and remembers your "Not a name" answers. Keeps the "'s" after a hidden name. Its notice now sits just above the message box.</span></li>
+        <li><span class="ver">0.1.6<small>15 Dec 2026</small></span><span>Keeps the full stop after a hidden address at the end of a sentence.</span></li>
+        <li><span class="ver">0.1.5<small>10 Dec 2026</small></span><span>Hides Canadian Social Insurance Numbers, postal codes and more street types. Asks the AI to keep placeholders as written.</span></li>
+        <li><span class="ver">0.1.4<small>10 Dec 2026</small></span><span>Warns you when it can't protect a page. Hides account numbers written with spaces.</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- SHARED FOOTER: the same link columns as the home page footer -->
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">R.O.S.E.</a>
+        <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
+        <p>It has no server: nothing you type comes to us.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="try.html">Try it</a></li>
+          <li><a href="why-it-matters.html">Why it matters</a></li>
+          <li><a href="test-results.html">Test results</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Use it</h2>
+        <ul>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="use.html">Install</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="setup.html">Your setup</a></li>
+          <li><a href="whats-new.html">What's new</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="data.html">Your data</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>Product names and logos are trademarks of their owners.</p>
+    </div>
+  </footer>
+</body>
+</html>

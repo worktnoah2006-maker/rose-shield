@@ -91,7 +91,14 @@
       });
       // Every suggestion the AI made that the rules threw out, with the reason: for tuning the prompt.
       const thrownOut = (r.droppedFlags || []).map(function (d) { return { why: d.why, type: d.flag && d.flag.type, quote: d.flag && d.flag.quote, reason: d.flag && d.flag.reason }; });
-      return { id: a.id, title: a.title, items: items, flags: flags, dropped: r.dropped, droppedWhy: r.droppedWhy, thrownOut: thrownOut, ms: r.ms, error: r.error || null };
+      // The same answer scored as if the double-check hadn't run, so one run shows whether it helps.
+      const before = (r.beforeDoubleCheck || r.flags);
+      const noLook = {
+        found: a.expect.filter(function (x, i) { return !items[i].byShield && before.some(function (f) { return overlaps(f, span(a, x.at)) && x.types.indexOf(f.type) !== -1; }); }).length,
+        flags: before.length,
+        off: before.filter(function (f) { return !a.expect.some(function (x) { return overlaps(f, span(a, x.at)); }); }).length,
+      };
+      return { noDoubleCheck: noLook, doubleChecked: r.doubleChecked, id: a.id, title: a.title, items: items, flags: flags, dropped: r.dropped, droppedWhy: r.droppedWhy, thrownOut: thrownOut, ms: r.ms, error: r.error || null };
     }
 
     function render(results, done) {
@@ -107,15 +114,19 @@
       });
       const foundPct = missed.length ? found.length / missed.length : 0;
       const offPct = flags ? off / flags : 0;
-      const pass = foundPct >= 0.4 && offPct <= 0.25 && errors === 0;
+      const pass = foundPct >= 0.4 && offPct <= 0.15 && errors === 0;
+      const plain = results.reduce(function (t, r) { ['found', 'flags', 'off'].forEach(function (k) { t[k] += r.noDoubleCheck[k]; }); return t; }, { found: 0, flags: 0, off: 0 });
+      const notLooked = results.filter(function (r) { return !r.error && !r.doubleChecked; }).length;
+      function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '0%'; }
       const sum = $('summary');
       sum.textContent = '';
       sum.appendChild(make('h2', null, done ? (pass ? 'Result: passes' : 'Result: doesn’t pass yet') : 'Running…'));
       const ul = make('ul');
       [
         'Found ' + found.length + ' of the ' + missed.length + ' parts Shield’s own checks missed (' + Math.round(foundPct * 100) + '%; needs at least 40%).',
-        flags + ' second-opinion flags in all; ' + off + ' off the answer key (' + Math.round(offPct * 100) + '%; needs at most 25%).',
+        flags + ' second-opinion flags in all; ' + off + ' off the answer key (' + Math.round(offPct * 100) + '%; needs at most 15%).',
         cleanFlags + ' flags on the answers with nothing to flag.',
+        'Without the double-check: found ' + plain.found + ' (' + pct(plain.found, missed.length) + '), ' + plain.off + ' of ' + plain.flags + ' off the key (' + pct(plain.off, plain.flags) + ').' + (notLooked ? ' The double-check failed on ' + notLooked + ' answers.' : ''),
         'Average time per answer: ' + (results.length ? (ms / results.length / 1000).toFixed(1) : '0') + ' seconds.',
         errors ? errors + ' answers couldn’t be checked (see below).' : 'Every answer was checked.',
         FAKE ? 'This run used the made-up AI (?fake=1), not the browser’s AI.' : 'This run used the AI built into this browser.',
@@ -147,7 +158,7 @@
         if (r.dropped) c.appendChild(make('p', 'dup', r.dropped + ' left out by the rules: ' + r.droppedWhy.join(', ') + '.'));
       });
       det.appendChild(table);
-      const data = { when: new Date().toISOString(), set: SET_NAME, fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
+      const data = { when: new Date().toISOString(), set: SET_NAME, fake: FAKE, browser: navigator.userAgent, pass: pass, foundPct: foundPct, offPct: offPct, found: found.length, missed: missed.length, flags: flags, off: off, cleanFlags: cleanFlags, noDoubleCheck: plain, notDoubleChecked: notLooked, avgSeconds: results.length ? ms / results.length / 1000 : 0, errors: errors, results: results };
       $('json').textContent = JSON.stringify(data, null, 2);
       window.__roseTestResults = data;
       if (done) try { localStorage.setItem('rose-ai-test-results' + (SET_NAME === 'main' ? '' : '-' + SET_NAME) + (FAKE ? '-fake' : ''), JSON.stringify(data)); } catch (e) { /* ignore */ }

@@ -8,7 +8,13 @@
  *
  * Opened outside Claude (card/preview.html), it shows window.ROSE_PREVIEW instead.
  */
+import '../server/lib/flags.js';
+import '../server/lib/check-view.js';
 import { App } from '@modelcontextprotocol/ext-apps';
+
+const F = window.ROSE_FLAGS;
+const V = window.ROSE_VIEW;
+document.head.appendChild(document.createElement('style')).textContent = V.CSS;
 
 const root = document.getElementById('root');
 let app = null;
@@ -69,110 +75,101 @@ function detailsTable(hidden, label) {
   wrap.append(btn, table);
   return wrap;
 }
-function feedbackRow(f, li) {
-  const row = make('div', 'row');
-  let chosen = null;
-  function choice(label, value) {
-    const b = make('button', 'choice', label);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', function () {
-      const undo = chosen === value;
-      if (chosen && !undo) {
-        callTool('rose_feedback', { source: f.source, type: f.type, choice: chosen, undo: true, quote: f.quote });
-        row.querySelectorAll('button.choice').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
-      }
-      chosen = undo ? null : value;
-      b.setAttribute('aria-pressed', String(!undo));
-      callTool('rose_feedback', { source: f.source, type: f.type, choice: value, undo: undo, quote: f.quote });
-    });
-    return b;
-  }
-  const dismiss = make('button', 'choice quiet', 'Dismiss');
-  dismiss.type = 'button';
-  dismiss.addEventListener('click', function () {
-    callTool('rose_feedback', { source: f.source, type: f.type, choice: 'dismiss' });
-    li.hidden = true;
-    li.dataset.gone = '1';
-  });
-  row.append(choice('Useful', 'useful'), choice('Not useful', 'notuseful'), dismiss);
-  return row;
-}
-function flagItem(f) {
-  const li = make('li');
-  const head = make('p', 'flag-head');
-  head.append(make('span', 'badge lvl-' + f.level, f.levelLabel), make('strong', null, f.title));
-  if (f.source === 'claude') head.append(make('span', 'by-claude', 'Claude’s own check'));
-  li.append(head);
-  if (f.quote) {
-    const q = make('p', 'quote', '“' + withDetails(f.quote) + '”');
-    if (f.count > 1) q.append(make('span', 'muted', ' (appears ' + f.count + ' times)'));
-    li.append(q);
-  }
-  f.reasons.forEach(function (r, i) {
-    const p = make('p');
-    if (f.reasons.length > 1) { p.append(make('span', 'muted', r.title + ': ')); }
-    p.append(make('strong', null, r.lead.trim() + ' '), document.createTextNode(r.reason));
-    li.append(p);
-  });
-  // What learning did to this kind of flag, with an undo.
-  if (f.learned) {
-    const note = make('p', 'learned', f.learned + ' ');
-    const undo = make('button', 'link', 'Undo');
-    undo.type = 'button';
-    undo.addEventListener('click', function () {
-      callTool('rose_learning', { action: 'undo', type: f.type }).then(function () { note.textContent = 'Undone: this kind of flag is back at its starting level from the next answer.'; });
-    });
-    note.append(undo);
-    li.append(note);
-  }
-  li.append(feedbackRow(f, li));
-  return li;
-}
-
 /* ---------- Views ---------- */
+
+const SELF_NOTE = 'Flags marked “Claude’s own check” come from Claude itself: the same company’s AI that wrote the answer, so it isn’t an independent second opinion.';
 
 function showCheck(c) {
   const card = make('div', 'card');
   card.append(header(c.summary));
-  if (c.fromClaude) {
-    card.append(make('p', 'muted small', 'Flags marked “Claude’s own check” come from Claude itself: the same company’s AI that wrote the answer, so it isn’t an independent second opinion.'));
-  }
-  if (c.flags.length) {
-    const list = make('ul');
-    // Faint signs are folded away until asked for; the rest show 5 at first.
-    const main = c.flags.filter(function (f) { return !f.folded; });
-    const faint = c.flags.filter(function (f) { return f.folded; });
-    const items = main.map(flagItem);
-    const faintItems = faint.map(flagItem);
-    items.forEach(function (li, i) { if (i >= c.maxShown) li.hidden = true; list.append(li); });
-    faintItems.forEach(function (li) { li.hidden = true; list.append(li); });
-    card.append(list);
-    if (main.length > c.maxShown) {
-      const more = make('button', 'outline small', 'Show ' + (main.length - c.maxShown) + ' more');
-      more.type = 'button';
-      more.addEventListener('click', function () { items.forEach(function (li) { if (!li.dataset.gone) li.hidden = false; }); more.remove(); });
-      card.append(more);
-    }
-    if (faint.length) {
-      const show = make('button', 'outline small', 'Show ' + faint.length + ' faint sign' + (faint.length === 1 ? '' : 's'));
-      show.type = 'button';
-      show.addEventListener('click', function () { faintItems.forEach(function (li) { if (!li.dataset.gone) li.hidden = false; }); show.remove(); });
-      card.append(show);
-    }
-  }
+  if (c.flags.length) card.append(checklist(c));
   if (c.placeholders && c.placeholders.length) {
     card.append(make('p', 'muted small', 'This answer uses placeholders for details R.O.S.E. hid from Claude.'),
       detailsTable(c.placeholders.map(function (p) { return { placeholder: p }; }), 'Show the hidden details'));
   }
-  card.append(make('p', 'foot', 'No card under an answer means R.O.S.E. didn’t check it. Details you type in the chat aren’t hidden: only files opened through R.O.S.E. are. Levels rank how strong the warning sign is, not whether the text is wrong.'));
+  const about = make('details', 'about');
+  about.append(make('summary', null, 'About this check'),
+    make('p', null, 'No card under an answer means R.O.S.E. didn’t check it. Details you type in the chat aren’t hidden: only files opened through R.O.S.E. are. Levels rank how strong the warning sign is, not whether the text is wrong.'));
+  if (c.fromClaude) about.append(make('p', null, SELF_NOTE));
   const reset = make('button', 'link small', 'Reset what R.O.S.E. learned from your clicks');
   reset.type = 'button';
   reset.addEventListener('click', function () {
     callTool('rose_learning', { action: 'reset' }).then(function () { reset.replaceWith(make('p', 'muted small', 'Learning reset: every kind of flag is back at its starting level from the next answer.')); });
   });
-  card.append(reset);
+  about.append(reset);
+  card.append(about);
   return card;
+}
+
+// The counts, map and cards. Drawn again after each click, keeping the keyboard where it was.
+function checklist(c) {
+  const box = make('div', 'rv');
+  const s = { all: false, faint: false, gone: {}, rated: {}, open: {}, undone: {} };
+  if (F.setOwn && c.own) F.setOwn(c.own);
+
+  function rate(f, value) {
+    const before = s.rated[f.n];
+    if (before) callTool('rose_feedback', { source: f.source, type: f.type, choice: before, undo: true, quote: f.quote });
+    s.rated[f.n] = before === value ? null : value;
+    if (before !== value) callTool('rose_feedback', { source: f.source, type: f.type, choice: value, undo: false, quote: f.quote });
+    draw();
+  }
+  function card(f) {
+    return V.item({
+      n: f.n, level: f.level, title: f.title, type: f.type, source: f.source === 'claude' ? 'Claude’s own check' : '',
+      quote: f.quote ? withDetails(f.quote) : '', count: f.count, reasons: f.reasons,
+      note: s.undone[f.type] ? 'Undone: this kind of flag is back at its starting level from the next answer.' : f.learned,
+      onUndo: f.learned && !s.undone[f.type] ? function () { callTool('rose_learning', { action: 'undo', type: f.type }).then(function () { s.undone[f.type] = true; draw(); }); } : null,
+      rated: s.rated[f.n], onRate: function (v) { rate(f, v); },
+      onDismiss: function () { callTool('rose_feedback', { source: f.source, type: f.type, choice: 'dismiss' }); s.gone[f.n] = true; draw(); },
+      ticked: f.ticked, onTick: f.key ? function (on) { f.ticked = on; callTool('rose_ticks', { set: { key: f.key, on: on } }); draw(); } : null,
+      open: s.open[f.n], onOpen: function (o) { s.open[f.n] = o; },
+    });
+  }
+  function more(text, k, onClick) {
+    const b = make('button', 'outline small', text);
+    b.type = 'button';
+    b.dataset.k = 'more-' + k;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function draw() {
+    V.keepFocus(box, function () {
+      box.textContent = '';
+      const left = c.flags.filter(function (f) { return !s.gone[f.n]; });
+      if (!left.length) { box.append(make('p', 'muted', 'You dismissed every flag.')); return; }
+      // Faint signs are folded away until asked for; the rest show 5 at first.
+      const main = left.filter(function (f) { return !f.folded; });
+      const faint = left.filter(function (f) { return f.folded; });
+      const mapped = main.concat(s.faint ? faint : []);
+      if (mapped.length) {
+        box.append(V.top({
+          rows: c.rows || [], flags: mapped,
+          onPick: function (n) {
+            if (!box.querySelector('.rv-item[data-n="' + n + '"]')) { s.all = true; draw(); }
+            V.goTo(box, n);
+          },
+        }));
+      }
+      const shown = (s.all ? main : main.slice(0, c.maxShown)).concat(s.faint ? faint : []);
+      const list = make('ol', 'rv-list');
+      shown.forEach(function (f) { list.append(card(f)); });
+      if (shown.length) box.append(list);
+      const row = make('p', 'morerow');
+      if (!s.all && main.length > c.maxShown) row.append(more('Show ' + (main.length - c.maxShown) + ' more', 'all', function () { s.all = true; draw(); }));
+      if (!s.faint && faint.length) row.append(more('Show ' + faint.length + ' faint sign' + (faint.length === 1 ? '' : 's'), 'faint', function () { s.faint = true; draw(); }));
+      if (row.childNodes.length) box.append(row);
+    });
+  }
+  draw();
+  // A card can be opened again days later: ask which of its flags have been ticked since.
+  const keys = c.flags.map(function (f) { return f.key; }).filter(Boolean);
+  if (keys.length) callTool('rose_ticks', { keys: keys }).then(function (r) {
+    if (!r || !Array.isArray(r.ticked)) return;
+    c.flags.forEach(function (f) { f.ticked = r.ticked.indexOf(f.key) !== -1; });
+    draw();
+  });
+  return box;
 }
 function showFile(c) {
   const card = make('div', 'card');
@@ -215,7 +212,7 @@ function render(result) {
 if (window.ROSE_PREVIEW) {
   render(window.ROSE_PREVIEW);
 } else {
-  app = new App({ name: 'R.O.S.E.', version: '0.2.0' }, {}, { autoResize: true });
+  app = new App({ name: 'R.O.S.E.', version: '0.3.0' }, {}, { autoResize: true });
   app.ontoolresult = render;
   app.connect().catch(function () { root.append(showMessage('R.O.S.E. couldn’t connect to Claude’s app.', true)); });
 }

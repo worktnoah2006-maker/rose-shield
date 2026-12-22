@@ -28,7 +28,7 @@
 
     <section aria-labelledby="ai-h">
       <h2 id="ai-h">Second opinion</h2>
-      <p class="muted">“Check deeper” under an answer, or right-click any text and choose “Check with R.O.S.E.”. The AI built into your browser reads it on this computer and flags what Shield’s own checks missed. Nothing is sent anywhere.</p>
+      <p class="muted">“Check deeper” under an answer, or right-click any text and choose “Check with R.O.S.E.”. The AI built into your browser reads it on this computer and flags what Shield’s own checks missed. It then looks at each of its flags a second time and drops the ones that don’t hold up. Nothing is sent anywhere.</p>
       <div id="ai-status" class="status-box"></div>
       <label class="rule"><input type="checkbox" id="always-check"> <span><strong>Always check.</strong> While the R.O.S.E. side panel is open, check every new answer on ChatGPT and Claude without a click. It makes your computer work harder, so it starts off.</span></label>
     </section>
@@ -100,6 +100,13 @@
       <h3>Examples it learns from</h3>
       <div id="learned-examples"></div>
       <p class="row"><button type="button" class="button button-outline" id="reset-learning">Reset learning</button> <span id="learned-done" class="muted" role="status"></span></p>
+    </section>
+
+    <section aria-labelledby="ticks-h">
+      <h2 id="ticks-h">Flags you ticked as checked</h2>
+      <p class="muted">So your ticks are still there when you come back, R.O.S.E. Shield saves a short code for each one on this computer. The code holds no text from the chat. The newest 500 are kept.</p>
+      <p id="ticks-count"></p>
+      <p class="row"><button type="button" class="button button-outline" id="clear-ticks">Clear my ticks</button> <span id="ticks-done" class="muted" role="status"></span></p>
     </section>
 
     <section aria-labelledby="saved-h">

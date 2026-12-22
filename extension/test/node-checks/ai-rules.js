@@ -15,4 +15,32 @@ ok(AI.ownFlagProblem('mentions of US federal law')===null,'own flag describing t
 F.setOwn([{id:'own-1',name:'US law',description:'mentions of US federal law'}]);
 const sp=AI.systemPrompt(['noanswer','vague','own-1'],'work','2026-12-20',[{type:'vague',text:'it depends on your goals'},{type:'citation',text:'x'}]);
 ok(sp.includes('own flag "US law"')&&sp.includes('it depends on your goals')&&!sp.includes('- citation: "x"'),'system prompt has own flag and only this pass\'s examples');
-console.log(bad?bad+' FAILED':'all passed');
+// 0.4.0
+F.setOwn([]);
+const long=['The first part talks about rent. '.repeat(80),'The second part says most owners agree on this point. '.repeat(50)].join('\n');
+const calls=[];
+const quiet=(schemas)=>({availability:async()=>'available',create:async(opt)=>{const sys=opt.initialPrompts[0].content;const s={clone:async()=>s,destroy(){},prompt:async(t,c)=>{const look=/^Flag 1/.test(t);const e=look?null:c.responseConstraint.properties.flags.items.properties.type.enum;calls.push({look,ids:e,question:/<question>/.test(t)});
+  if(look)return JSON.stringify({answers:t.split(/\n\n(?=Flag \d)/).map((b,i)=>({flag:i+1,answer:schemas.answer}))});
+  return JSON.stringify({flags:e.includes('nosource')&&/most owners agree/.test(t)?[{type:'nosource',quote:'most owners agree on this point',reason:'it does not name the owners.'}]:[]});}};return s;}});
+(async()=>{
+  AI.useModel(quiet({answer:'fits'}));
+  let o=await AI.check(long,{userMessage:'Is my rent fair?'});
+  const parts=calls.filter(c=>!c.look);
+  ok(parts.some(c=>!c.question)&&parts.filter(c=>!c.question).every(c=>!c.ids.some(i=>['framing','flip','noanswer'].includes(i))),'long answer: parts read without the question are never asked for question flags');
+  ok(!parts.some(c=>c.ids.includes('noanswer')),'long answer: "does not answer" is not asked for when the AI reads it in parts');
+  ok(o.flags.length===1&&o.flags[0].start>2000&&o.doubleChecked,'quote matched in the part it came from, and double-checked');
+  calls.length=0;AI.useModel(quiet({answer:'unsure'}));
+  o=await AI.check(long,{userMessage:'Is my rent fair?'});
+  ok(o.flags.length===0&&o.beforeDoubleCheck.length===1&&o.doubleCheckDropped===1,'double-check drops a flag it is unsure about');
+  calls.length=0;o=await AI.check('Short text with most owners agree on this point in it.',{userMessage:'Is my rent fair?',doubleCheck:false});
+  ok(o.flags.length===1&&!calls.some(c=>c.look)&&calls.some(c=>c.ids.includes('noanswer')),'short answer: question flags asked for; double-check can be switched off');
+  const k=[{type:'citation',start:0,end:3},{type:'vague',start:5,end:9}];
+  ok(AI.applySecondLook(k,{answers:[{flag:1,answer:'no'}]}).kept[0].type==='citation','citations skip the double-check');
+  ok(AI.applySecondLook(k,null).kept.length===2,'no double-check answer: flags stay');
+  r=AI.validate([{type:'number',quote:'at least 40% of the shares',reason:'the figure has no source.'}],'A controlling owner holds at least 40% of the shares.',[],F.IDS,{});
+  ok(r.kept.length===0&&/limit/.test(r.dropped[0].why),'a limit in a definition is dropped');
+  const many='This always works '.split('').length&&Array.from({length:10},(_,i)=>'Item '+i+' never fails at all.').join(' ')+' It came into force in March 2099.';
+  r=AI.validate(Array.from({length:10},(_,i)=>({type:'certain',quote:'Item '+i+' never fails',reason:'it is stated with no doubt.'})).concat([{type:'future',quote:'It came into force in March 2099',reason:'the year is after this one.'}]),many,[],F.IDS,{});
+  ok(r.kept.length===8&&r.kept.some(x=>x.type==='future'),'over the limit: the strongest sign stays, whichever pass found it');
+  console.log(bad?bad+' FAILED':'all passed');
+})();

@@ -1,13 +1,13 @@
 /*
  * Loads Shield's own brain (copied into server/lib by copy-shared.py) outside the browser.
- * Those files set window.ROSE_FLAGS, window.ROSE_ENGINE, window.ROSE and window.ROSE_AI. Here they
+ * Those files set window.ROSE_FLAGS, window.ROSE_VIEW, window.ROSE_ENGINE, window.ROSE and window.ROSE_AI. Here they
  * run in a small sandbox whose "window" is a plain object, so they need no change.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const FILES = ['first-names.js', 'flags.js', 'rose-setup.js', 'engine.js', 'ai-check.js'];
+const FILES = ['first-names.js', 'flags.js', 'check-view.js', 'rose-setup.js', 'engine.js', 'ai-check.js'];
 
 export function loadCore(libDir) {
   const sandbox = { console: console };
@@ -25,5 +25,5 @@ export function loadCore(libDir) {
   const mod = { exports: {} };
   const filesJs = path.join(libDir, 'files.js');
   vm.runInThisContext('(function (module) {' + fs.readFileSync(filesJs, 'utf8') + '\n})', { filename: filesJs })(mod);
-  return { FLAGS: sandbox.ROSE_FLAGS, ENGINE: sandbox.ROSE_ENGINE, SETUP: sandbox.ROSE, AI: sandbox.ROSE_AI, FILES: mod.exports };
+  return { FLAGS: sandbox.ROSE_FLAGS, VIEW: sandbox.ROSE_VIEW, ENGINE: sandbox.ROSE_ENGINE, SETUP: sandbox.ROSE, AI: sandbox.ROSE_AI, FILES: mod.exports };
 }

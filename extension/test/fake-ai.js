@@ -26,12 +26,17 @@
     if (sentences[0]) flags.push({ type: 'nosource', quote: sentences[0], reason: 'this claim is false.' });
     return JSON.stringify({ flags: flags });
   }
+  // The double-check: the made-up AI is unsure about any flag whose words include "consistently".
+  function lookAgain(text) {
+    const blocks = text.split(/\n\n(?=Flag \d)/);
+    return JSON.stringify({ answers: blocks.map(function (b, i) { return { flag: i + 1, answer: /Words: ".*consistently/.test(b) ? 'unsure' : 'fits' }; }) });
+  }
   function session() {
     return {
       contextWindow: 9000,
       clone: function () { return Promise.resolve(session()); },
       prompt: function (text) {
-        return new Promise(function (resolve) { setTimeout(function () { resolve(suggest(text)); }, 700); });
+        return new Promise(function (resolve) { setTimeout(function () { resolve(/^Flag 1\nType:/.test(text) ? lookAgain(text) : suggest(text)); }, 700); });
       },
       destroy: function () {},
     };

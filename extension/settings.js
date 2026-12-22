@@ -74,6 +74,12 @@
     box.appendChild(table);
   }
 
+  function renderTicks(ticks) {
+    const n = Object.keys(ticks || {}).length;
+    $('ticks-count').textContent = n === 0 ? 'No ticks saved.' : n + (n === 1 ? ' tick saved.' : ' ticks saved.');
+    $('clear-ticks').disabled = n === 0;
+  }
+
   function renderNotNames() {
     const list = settings.notNames;
     $('notnames-list').textContent = list.length ? list.join(', ') : 'The list is empty.';
@@ -111,7 +117,7 @@
   });
   window.ROSE_AI_STATUS.mount($('ai-status'));
 
-  STORE.get(['settings', 'vault', 'feedback', 'aiFeedback', 'learned']).then(function (d) {
+  STORE.get(['settings', 'vault', 'feedback', 'aiFeedback', 'learned', 'ticks']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);
     learn = { feedback: d.feedback || {}, aiFeedback: d.aiFeedback || {}, learned: d.learned || null, vault: d.vault || null };
     renderOwn();
@@ -124,12 +130,14 @@
     $('terms').value = settings.terms.join('\n');
     renderNotNames();
     renderSaved(d.vault);
+    renderTicks(d.ticks);
     renderFeedback(d.feedback);
   });
   STORE.onChange(function (c) {
     // "Not a name" answers arrive from the chat page while this page is open.
     if ('settings' in c) { settings.notNames = STORE.settingsFrom(c.settings).notNames; renderNotNames(); }
     if ('vault' in c) renderSaved(c.vault);
+    if ('ticks' in c) renderTicks(c.ticks);
     if ('feedback' in c) renderFeedback(c.feedback);
     if ('aiFeedback' in c) renderFeedback(c.aiFeedback, 'ai-feedback');
     let again = false;
@@ -330,6 +338,13 @@
   }
   $('reset-learning').addEventListener('click', function () {
     STORE.set({ learned: STORE.resetLearning(learn) }).then(function () { $('learned-done').textContent = 'Learning reset. Every kind of flag is back at its starting level, and the examples are deleted.'; });
+  });
+
+  $('clear-ticks').addEventListener('click', function () {
+    STORE.remove(['ticks']).then(function () {
+      renderTicks(null);
+      $('ticks-done').textContent = 'Ticks cleared.';
+    });
   });
 
   $('forget').addEventListener('click', function () {

@@ -33,8 +33,9 @@ ok(/rose_check_answer/.test(client.getInstructions() || ''), 'server instruction
 
 const tools = (await client.listTools()).tools;
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
-ok(['rose_check_answer', 'rose_open_file', 'rose_reveal', 'rose_feedback', 'rose_learning'].every((n) => byName[n]), 'all five tools are listed');
+ok(['rose_check_answer', 'rose_open_file', 'rose_reveal', 'rose_feedback', 'rose_learning', 'rose_ticks'].every((n) => byName[n]), 'all six tools are listed');
 ok(JSON.stringify(byName.rose_learning._meta.ui.visibility) === '["app"]', 'rose_learning is for the card only');
+ok(JSON.stringify(byName.rose_ticks._meta.ui.visibility) === '["app"]', 'rose_ticks is for the card only');
 ok(/own flag "US law"/.test(byName.rose_check_answer.description) && !/"Lies"/.test(byName.rose_check_answer.description), 'own flag from set-up in the tool description; the verdict one left out');
 ok(/noanswer:/.test(byName.rose_check_answer.description) && /vague:/.test(byName.rose_check_answer.description), 'tool description has the new slop types');
 ok(byName.rose_check_answer._meta.ui.resourceUri.startsWith('ui://rose/'), 'check tool points at the card');
@@ -72,6 +73,16 @@ ok(sc.flags.some((f) => f.source === 'claude' && f.type === 'casename'), 'check:
 ok(sc.droppedFromClaude === 2, 'check: 2 rule-breaking Claude flags dropped');
 ok(JSON.stringify(sc.placeholders) === '["[NAME_1]"]', 'check: card knows [NAME_1] can be shown');
 ok(!JSON.stringify(sc).includes('Sarah') && !checked.content[0].text.includes('Sarah'), 'check: no real detail in what Claude or the chat gets');
+
+ok(sc.rows.length > 0 && sc.rows.some((r) => r.marks.length) && !JSON.stringify(sc.rows).match(/[A-Z]/), 'check: the map holds sizes only, no text');
+ok(sc.flags.every((f, i) => f.n === i + 1 && /^[a-z0-9]+$/.test(f.key) && f.ticked === false), 'check: flags are numbered, each with a tick code');
+const k0 = sc.flags[0].key;
+await client.callTool({ name: 'rose_ticks', arguments: { set: { key: k0, on: true } } });
+const got = (await client.callTool({ name: 'rose_ticks', arguments: { keys: sc.flags.map((f) => f.key) } })).structuredContent.ticked;
+ok(JSON.stringify(got) === JSON.stringify([k0]), 'ticks: remembered');
+ok(!/[ \[]|Hall|tenant/i.test(Object.keys(JSON.parse(fs.readFileSync(path.join(tmp, 'ticks.json'), 'utf8'))).join('')), 'ticks: the file holds codes, no text');
+await client.callTool({ name: 'rose_ticks', arguments: { set: { key: k0, on: false } } });
+ok((await client.callTool({ name: 'rose_ticks', arguments: { keys: [k0] } })).structuredContent.ticked.length === 0, 'ticks: can be taken off');
 
 const plain = await client.callTool({ name: 'rose_check_answer', arguments: { answer: 'Here is the draft letter you asked for.', flags: [] } });
 ok(plain.structuredContent.summary === 'Checked: no flags in this answer.', 'check: "Checked: no flags" when nothing fits');

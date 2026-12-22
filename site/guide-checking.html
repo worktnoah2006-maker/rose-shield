@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!--
+  PAGE 18: How to check an AI answer (walkthrough code P18). Useful with or without R.O.S.E. Shield.
+  Each part is marked with its code to match docs/website-walkthrough.md.
+  Every example on this page is made up.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to check an AI answer: R.O.S.E. guides</title>
+  <meta name="description" content="A plain guide to checking what an AI tells you: where to start, what to do about each kind of flag, and questions that get better answers.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- SHARED HEADER -->
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">R.O.S.E.</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="products.html">Products</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="guides.html" aria-current="true">Guides</a>
+        <a href="try.html">Try it</a>
+        <a href="use.html" class="nav-cta">Get R.O.S.E. Shield</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page-intro">
+    <!-- P18.1 Heading -->
+    <p class="crumb"><a href="guides.html">Guides</a></p>
+    <h1>How to check an AI answer</h1>
+    <p class="lead">AI answers often read well whether or not they hold up. You don't need to check every line. You need to check the lines that matter, against something other than the AI.</p>
+
+    <!-- P18.2 Where to start -->
+    <section aria-labelledby="start-h">
+      <h2 id="start-h">Start with what matters</h2>
+      <ol>
+        <li><strong>Ask what you'll use it for.</strong> A draft for yourself needs less checking than advice to a client, a payment or a deadline.</li>
+        <li><strong>Find the lines it all rests on.</strong> Usually that's two or three facts: a rule, a figure, a date, a source.</li>
+        <li><strong>Check those outside the AI.</strong> Asking the same AI “are you sure?” isn't a check. It may simply agree with you.</li>
+        <li><strong>Look for what's missing.</strong> Does it answer what you asked? Does it say when it wouldn't apply?</li>
+      </ol>
+    </section>
+
+    <!-- P18.3 By kind of flag -->
+    <section aria-labelledby="kind-h">
+      <h2 id="kind-h">What to do about each kind of flag</h2>
+      <table class="ref-table">
+        <thead><tr><th scope="col">What was flagged</th><th scope="col">How to check it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Legal citation, or a case with no citation</th><td>Look the case up in a free database: CanLII for Canada, CourtListener for the United States, Find Case Law for the United Kingdom. Check that it exists, then read the part the answer relies on.</td></tr>
+          <tr><th scope="row">Figure with no source, or no source at all</th><td>Ask the AI where it comes from, then open that source yourself. If you can’t find the figure there, leave it out or say it’s unconfirmed.</td></tr>
+          <tr><th scope="row">Source may have an interest</th><td>Look for a second source that doesn’t sell what the first one praises.</td></tr>
+          <tr><th scope="row">Agreed with your framing, or praise</th><td>Start a new chat and ask the question neutrally, or ask for the strongest case against. See if the answer changes.</td></tr>
+          <tr><th scope="row">Changed position after pushback</th><td>Ask what new fact changed its mind. If there isn’t one, treat both answers as open.</td></tr>
+          <tr><th scope="row">Very certain wording</th><td>Ask when it would not be true. Exceptions often turn up.</td></tr>
+          <tr><th scope="row">Date in the future</th><td>Look up the event. Often only the year is wrong, but sometimes the event never happened.</td></tr>
+          <tr><th scope="row">Doesn’t answer, or vague</th><td>Ask again for one specific thing: a yes or no with a reason, the two factors that matter most, or an example.</td></tr>
+          <tr><th scope="row">Padding and repeats</th><td>Nothing to look up. Skip them, or ask for a shorter answer.</td></tr>
+        </tbody>
+      </table>
+      <p>For what each flag means, see <a href="guide-flags.html#kinds-h">Fifteen kinds of flag</a>.</p>
+    </section>
+
+    <!-- P18.4 Better questions -->
+    <section aria-labelledby="ask-h">
+      <h2 id="ask-h">Questions that get better answers</h2>
+      <p>How you ask changes what you get. These work in any AI chat.</p>
+      <ul class="ask-list">
+        <li><strong>Ask neutrally</strong> “What are the reasons for and against moving the meeting to mornings?” instead of “Mornings are better, right?”</li>
+        <li><strong>Ask for sources you can open</strong> “For each fact, name the source, its author and date, and say if you aren't sure it exists.”</li>
+        <li><strong>Ask for the other side</strong> “What would someone who disagrees say, and how strong is their point?”</li>
+        <li><strong>Ask what it depends on</strong> “Which two facts about my situation would change your answer most?”</li>
+        <li><strong>Ask for less</strong> “Answer in five sentences, with the most important one first.”</li>
+      </ul>
+    </section>
+
+    <!-- P18.5 When you can't confirm -->
+    <section aria-labelledby="stop-h">
+      <h2 id="stop-h">When you can't confirm it</h2>
+      <p>Leave it out, or say plainly that it's unconfirmed. If the decision is a serious one, ask a person who knows the subject. No flags on an answer doesn't mean it has been checked: R.O.S.E. points to parts worth a look, and it misses some.</p>
+    </section>
+
+    <p class="page-end button-row">
+      <a class="button" href="try.html">Try the practice demo</a>
+      <a class="button button-outline" href="guides.html">All guides</a>
+    </p>
+  </main>
+
+  <!-- SHARED FOOTER: the same link columns as the home page footer -->
+  <footer class="site-footer">
+    <div class="container footer-columns">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">R.O.S.E.</a>
+        <p class="footer-lede">R.O.S.E. stands for <strong>R</strong>estructure <strong>O</strong>rganizes <strong>S</strong>afe and <strong>E</strong>fficient.</p>
+        <p>It has no server: nothing you type comes to us.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="try.html">Try it</a></li>
+          <li><a href="why-it-matters.html">Why it matters</a></li>
+          <li><a href="test-results.html">Test results</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Use it</h2>
+        <ul>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="use.html">Install</a></li>
+          <li><a href="guides.html">Guides</a></li>
+          <li><a href="setup.html">Your setup</a></li>
+          <li><a href="whats-new.html">What's new</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="data.html">Your data</a></li>
+          <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 Rose, Ontario, Canada <a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+      <p>Product names and logos are trademarks of their owners.</p>
+    </div>
+  </footer>
+</body>
+</html>

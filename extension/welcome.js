@@ -5,8 +5,8 @@
   let settings = STORE.defaultSettings();
 
   if (/[?&]updated=1/.test(location.search)) {
-    document.getElementById('title').textContent = 'R.O.S.E. Shield: now with a second opinion';
-    document.getElementById('intro').textContent = 'R.O.S.E. Shield can now ask the AI built into your browser for a second opinion on an answer, on this computer. Two quick steps to set it up. Your names list and settings are unchanged.';
+    document.getElementById('title').textContent = 'R.O.S.E. Shield: a second opinion, and a clearer checklist';
+    document.getElementById('intro').textContent = 'R.O.S.E. Shield can now ask the AI built into your browser for a second opinion on an answer, on this computer, and shows what’s worth checking as a map and a checklist. Two quick steps to set it up. Your names list and settings are unchanged.';
   }
 
   const radios = document.querySelectorAll('input[name="mode"]');
@@ -27,4 +27,5 @@
   });
 
   window.ROSE_AI_STATUS.mount(document.getElementById('ai-status'));
+  window.ROSE_PRACTICE.mount(document.getElementById('practice'));
 })();

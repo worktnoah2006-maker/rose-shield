@@ -217,15 +217,15 @@
   let host = null;
   const CSS = [
     ':host { all: initial; }',
-    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f1d1d; background: #fff; border: 1px solid #e2dede; border-left: 4px solid #b0315a; border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }',
+    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #333231; background: #fff; border: 1px solid #dcd9d4; border-left: 4px solid #5c6b54; border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }',
     '.card.quiet { border-left-color: #b9b2a6; }',
-    '.brand { font-weight: 700; color: #b0315a; margin-right: 6px; }',
-    'p { margin: 6px 0; } .muted { color: #5c5757; }',
-    'table { border-collapse: collapse; margin: 6px 0; font-size: 13px; } td { padding: 2px 8px 2px 0; vertical-align: top; } td:first-child { color: #5c5757; }',
+    '.brand { font-weight: 700; color: #5c6b54; margin-right: 6px; }',
+    'p { margin: 6px 0; } .muted { color: #5f5c58; }',
+    'table { border-collapse: collapse; margin: 6px 0; font-size: 13px; } td { padding: 2px 8px 2px 0; vertical-align: top; } td:first-child { color: #5f5c58; }',
     '.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }',
     'button { font: inherit; font-weight: 600; border-radius: 6px; padding: 5px 12px; cursor: pointer; }',
-    'button.main { background: #b0315a; color: #fff; border: 0; } button.outline { background: #fff; color: #b0315a; border: 1px solid #b0315a; }',
-    'button:focus-visible { outline: 2px solid #b0315a; outline-offset: 2px; }',
+    'button.main { background: #5c6b54; color: #fff; border: 0; } button.outline { background: #fff; color: #5c6b54; border: 1px solid #5c6b54; }',
+    'button:focus-visible { outline: 2px solid #5c6b54; outline-offset: 2px; }',
   ].join('\n');
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function hideCard() { if (host) { host.remove(); host = null; } }

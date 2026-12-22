@@ -1,11 +1,11 @@
 /* Styles for the extension's own pages: settings.html and popup.html. Colours match the website. */
 :root {
-  --text: #1f1d1d;
-  --muted: #5c5757;
-  --surface: #f6f4f4;
-  --border: #e2dede;
-  --accent: #b0315a;
-  --accent-dark: #8c2547;
+  --text: #333231;
+  --muted: #5f5c58;
+  --surface: #f4f3f0;
+  --border: #dcd9d4;
+  --accent: #5c6b54;
+  --accent-dark: #47533f;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: #fff; }
@@ -22,9 +22,9 @@ p { margin: 0.5rem 0; }
 .rule { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
 .rule input { margin-top: 0.3rem; accent-color: var(--accent); width: 1rem; height: 1rem; }
 .field-label { display: block; margin-bottom: 0.4rem; }
-textarea { width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 1px solid #c9c3c3; border-radius: 0.5rem; }
+textarea { width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 1px solid #a5a19a; border-radius: 0.5rem; }
 textarea:focus, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.button { font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 0.5rem; padding: 0.45rem 1rem; cursor: pointer; }
+.button { font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 999px; padding: 0.45rem 1.1rem; cursor: pointer; }
 .button:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 .button-outline { background: #fff; color: var(--accent); }
 .button-outline:hover { background: var(--surface); color: var(--accent-dark); }
@@ -52,7 +52,7 @@ code { font: 0.875em ui-monospace, Consolas, monospace; background: var(--surfac
 .steps { padding-left: 1.25rem; }
 .steps li { margin: 0.35rem 0; }
 /* 0.3.0: forms, levels and the learned table */
-input[type="text"], select { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid #c9c3c3; border-radius: 0.5rem; background: #fff; }
+input[type="text"], select { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid #a5a19a; border-radius: 0.5rem; background: #fff; }
 input[type="text"] { width: 100%; }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .field { margin: 0.75rem 0; }

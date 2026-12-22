@@ -17,6 +17,8 @@
  *   learned     { base: { type: { useful, notuseful } } (counts at the last undo or reset),
  *                 examples: [{ id, type, text, at }] (answer parts you rated useful or chose
  *                 "Flag things like this" on, with details swapped back to placeholders; at most 30) }
+ *   ticks       { code: date } flags you ticked as checked. The code is worked out from the answer and
+ *                 the flag (lib/check-view.js key): no chat text is saved. The newest 500 are kept.
  *
  * Outside the extension (the test page), it falls back to this page's localStorage.
  */
@@ -132,6 +134,17 @@ window.ROSE_STORE = (function () {
     return l;
   }
 
+  /* ---------- Ticks on the checklist (0.4.0) ---------- */
+  const MAX_TICKS = 500;
+  function setTick(saved, key, on) {
+    const t = Object.assign({}, saved && typeof saved === 'object' ? saved : {});
+    delete t[key];                                   // so a new tick goes to the end
+    if (on) t[key] = new Date().toISOString().slice(0, 10);
+    const keys = Object.keys(t);
+    keys.slice(0, Math.max(0, keys.length - MAX_TICKS)).forEach(function (k) { delete t[k]; });
+    return t;
+  }
+
   // The legal flags, switched off for "Everyday" and on for "For my work".
   const LEGAL_FLAGS = ['citation', 'casename'];
   function withMode(s, mode) {
@@ -165,6 +178,6 @@ window.ROSE_STORE = (function () {
   }
   const UPDATES_URL = 'https://worktnoah2006-maker.github.io/rose-shield/use.html#whats-new';
 
-  return { learnedFrom: learnedFrom, learnedOffsets: learnedOffsets, undoLearning: undoLearning, resetLearning: resetLearning, addExample: addExample, combined: combined,
+  return { setTick: setTick, learnedFrom: learnedFrom, learnedOffsets: learnedOffsets, undoLearning: undoLearning, resetLearning: resetLearning, addExample: addExample, combined: combined,
     withMode: withMode, LEGAL_FLAGS: LEGAL_FLAGS, version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms };
 })();

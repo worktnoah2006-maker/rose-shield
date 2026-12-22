@@ -7,6 +7,7 @@
 //   engine.js             15 flag types, 4 levels, Faint folding, the floor, learning, own flags
 //   ai-rules.js           the second opinion's rules for the new flags and own flags
 //   noise.js              words that shouldn't be flagged (hedges, quotes, counts)
+//   view.js               the answer map, ticks, explanations and the practice run (0.4.0)
 //   files.mjs             reading Word, PDF and text files, and safe copies
 //   settings-codes.js     old and new settings codes, and old saves on the website
 //   sets.js               what Shield's own patterns catch on each test set (counts, for P10)
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..', '..');
 const runs = [
-  ['engine.js'], ['ai-rules.js'], ['noise.js'], ['files.mjs'], ['settings-codes.js'],
+  ['engine.js'], ['ai-rules.js'], ['noise.js'], ['view.js'], ['files.mjs'], ['settings-codes.js'],
   ['sets.js', path.join(ROOT, 'site'), 'ai-test-set.js'],
   ['sets.js', path.join(ROOT, 'site'), 'ai-holdout-set.js'],
   ['sets.js', path.join(ROOT, 'site'), 'ai-quality-set.js'],

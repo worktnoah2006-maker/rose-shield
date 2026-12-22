@@ -1,8 +1,9 @@
 # R.O.S.E. for Claude
 
-An add-on for Claude's desktop app (a desktop extension, `.mcpb`). Version 0.2.0.
+An add-on for Claude's desktop app (a desktop extension, `.mcpb`). Version 0.3.0.
 
 - **Flags:** after Claude answers, a R.O.S.E. card under the answer points to the parts worth checking, using the same 15 flag types as the R.O.S.E. Shield browser extension (including the answer-quality flags: padding, repeats, doesn't answer the question, vague). Each flag says how strong a sign it is: Strong, Clear, Some or Faint. Faint signs are folded away until you ask for them. It never says anything is true or false: it flags and gives a reason. Each flag has Useful, Not useful and Dismiss.
+- **Answer map and checklist (from 0.3.0):** the card draws where the flags sit in the answer and lists them, with **What does this mean?** and a **Checked** tick on each. It looks the same as R.O.S.E. Shield (`check-view.js` is shared).
 - **Learning:** your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Legal citations, case names, future dates, figures and the agreement flags (framing, flip, praise) never drop below Some sign. Parts you mark Useful are passed back to Claude as examples for later checks. The card shows what moved, with Undo, and a Reset link.
 - **Your own flags:** in set-up, as `Name: what to flag`. Claude looks for them in its own check. Ones that ask whether something is true or false are left out.
 - **Two checks:** R.O.S.E.'s own pattern checks, plus Claude's review of its own answer. Claude's flags are held to R.O.S.E.'s rules (only the 15 types and your own flags, the exact words quoted, a short reason, no verdict words, no advice) and marked "Claude's own check": they come from the same company's AI, so they aren't an independent second opinion.
@@ -18,7 +19,7 @@ An add-on for Claude's desktop app (a desktop extension, `.mcpb`). Version 0.2.0
 
 ## Privacy
 
-Everything runs on your computer. There is no R.O.S.E. server and nothing is sent to R.O.S.E. Feedback counts (Useful / Not useful / Dismiss for each flag type, no text) are saved in `.rose-for-claude/feedback.json` in your user folder. Parts you marked Useful (up to 30, from Claude's answers, with hidden details still as placeholders) are saved in `.rose-for-claude/learned.json`; Reset in the card clears them. PDFs are read with pdf.js (Apache-2.0), included in the add-on.
+Everything runs on your computer. There is no R.O.S.E. server and nothing is sent to R.O.S.E. Feedback counts (Useful / Not useful / Dismiss for each flag type, no text) are saved in `.rose-for-claude/feedback.json` in your user folder. Parts you marked Useful (up to 30, from Claude's answers, with hidden details still as placeholders) are saved in `.rose-for-claude/learned.json`; Reset in the card clears them. Ticks are saved as short codes with no text in `.rose-for-claude/ticks.json` (the newest 500). PDFs are read with pdf.js (Apache-2.0), included in the add-on.
 
 ## Install
 
@@ -29,5 +30,5 @@ Double-click `rose-for-claude.mcpb`, or in Claude's desktop app open **Settings 
 1. `npm install`
 2. `python copy-shared.py` copies Shield's shared files in from `site/` and `extension/ai-check.js`. Run it after changing any of them.
 3. `python build.py` builds `dist/rose-for-claude.mcpb`. Copy it to `site/downloads/` for the website.
-4. `npm test` runs 36 checks on the add-on, with made-up details and made-up Word and PDF files.
-5. `node test/score-claude-set.mjs` runs the release test. It uses 5 answers plus 4 held-out answers from Shield's test sets, and the 10 answer-quality answers (`test/claude-sets.json`). Claude's flags are in `test/claude-flags.json`, written by Claude reviewing each answer without the answer key. The flags go through the add-on's real rules and are scored like Shield's second opinion: at least 40% found and at most 25% off the key to pass. Results go to `test/claude-results.json`.
+4. `npm test` runs the checks on the add-on, with made-up details and made-up Word and PDF files.
+5. `node test/score-claude-set.mjs` runs the release test. It uses 5 answers plus 4 held-out answers from Shield's test sets, and the 10 answer-quality answers (`test/claude-sets.json`). Claude's flags are in `test/claude-flags.json`, written by Claude reviewing each answer without the answer key. The flags go through the add-on's real rules and are scored like Shield's second opinion: at least 40% found and at most 15% off the key to pass. Results go to `test/claude-results.json`.

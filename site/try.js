@@ -26,6 +26,8 @@
     cases: 'case or file number', payments: 'payment amount', addresses: 'address or phone number',
   };
   const FLAGS = window.ROSE_FLAGS;
+  const VIEW = window.ROSE_VIEW;
+  document.head.appendChild(document.createElement('style')).textContent = VIEW.CSS;
 
   const $ = function (id) { return document.getElementById(id); };
   let timers = [];
@@ -163,7 +165,7 @@
     ex.message.forEach(function (p) {
       msg.append(typeof p === 'string' ? p : token(p, map[p.d + '|' + p.v]));
     });
-    ['out-section', 'in-section', 'done-section', 'warn', 'out-stage', 'reply-box'].forEach(function (id) { $(id).hidden = true; });
+    ['out-section', 'in-section', 'done-section', 'warn', 'out-stage', 'reply-box', 'panel'].forEach(function (id) { $(id).hidden = true; });
     $('typing').classList.remove('show');
     $('out-note').textContent = '';
     $('in-note').textContent = '';
@@ -270,11 +272,48 @@
       t += flags.length * 450 + 200;
       later(function () {
         $('in-note').textContent = flags.length
-          ? FLAGS.countLine(flags.map(function (f) { return f.dataset.flag; })) + ' Move your mouse over a highlighted part to see why.'
+          ? FLAGS.countLine(flags.map(function (f) { return f.dataset.flag; })) + ' The list below explains each one.'
           : 'Nothing was flagged, because none of your flag rules apply to this answer.';
+        showPanel(flags);
         showSummary(restore.length, flags.length);
       }, t);
     }, 1300);
+  }
+
+  /* ---------- The map and checklist, as in the real panel ---------- */
+
+  function showPanel(marks) {
+    const panel = $('panel');
+    panel.hidden = !marks.length;
+    if (!marks.length) return;
+    // Where each flag sits in the answer, strongest first, as in the extension.
+    const box = $('reply-text');
+    const list = marks.map(function (m) {
+      const r = document.createRange();
+      r.setStart(box, 0);
+      r.setEndBefore(m);
+      const start = r.toString().length;
+      return { mark: m, start: start, end: start + m.textContent.length, level: FLAGS.TYPES[m.dataset.flag].level, title: FLAGS.TYPES[m.dataset.flag].label, ticked: false };
+    }).sort(function (a, b) { return FLAGS.LEVELS[b.level].rank - FLAGS.LEVELS[a.level].rank || a.start - b.start; });
+    list.forEach(function (f, i) { f.n = i + 1; });
+    const rows = VIEW.layout(box.textContent, list);
+    (function draw() {
+      VIEW.keepFocus(panel, function () {
+        panel.textContent = '';
+        panel.appendChild(VIEW.top({ rows: rows, flags: list, onPick: function (n) { VIEW.goTo(panel, n); } }));
+        const ol = document.createElement('ol');
+        ol.className = 'rv-list';
+        list.forEach(function (f) {
+          ol.appendChild(VIEW.item({
+            n: f.n, level: f.level, title: f.title, type: f.mark.dataset.flag, quote: f.mark.textContent.trim(),
+            reasons: [{ title: f.title, lead: FLAGS.lead(f.mark.dataset.flag), reason: f.mark.dataset.reason }],
+            open: f.open, onOpen: function (v) { f.open = v; },
+            ticked: f.ticked, onTick: function (v) { f.ticked = v; draw(); },
+          }));
+        });
+        panel.appendChild(ol);
+      });
+    })();
   }
 
   /* ---------- Flag explanations ---------- */

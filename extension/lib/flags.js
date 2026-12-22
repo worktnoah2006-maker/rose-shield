@@ -52,6 +52,30 @@ window.ROSE_FLAGS = (function () {
     repeats:   { family: 'quality',   level: 'faint',  label: 'Repeats itself',                  rule: 'Flag answers that make the same point twice.',            summary: 'a point made twice' },
   };
 
+  // "What does this mean?" on each flag, and the website's flag guide (0.4.0).
+  // means: what this kind of flag points to, and why it's worth a look. example: made-up words that
+  // would be flagged. fine: when words like these are often fine. Same rules as every reason: never a
+  // verdict, and nothing here says the flagged words are true or false.
+  const EXPLAIN = {
+    citation:  { means: 'A reference to a court case that you could look up. AI tools have produced citations to cases that don’t exist, and have described real cases inaccurately, so a citation is worth looking up before you rely on it.', example: 'Mendez v. Clarke, 214 F.3d 1187', fine: 'Many citations check out. This flag appears on every one, because R.O.S.E. doesn’t look cases up.' },
+    casename:  { means: 'A court case is named, but with no citation (the numbers that let you find it). Without one, it’s hard to tell which case is meant.', example: 'Harlow v. Briggs reached the same result.', fine: 'Well-known cases are often mentioned by name alone.' },
+    nosource:  { means: 'The claim leans on people or studies it doesn’t name. There’s nothing specific to look up, so you can’t see how strong the support is.', example: 'Experts agree this is the best approach.', fine: 'Common knowledge is often put this way.' },
+    number:    { means: 'A figure is given as a fact, and the sentence doesn’t say where it comes from. Figures sound precise, which makes them easy to trust and to pass on.', example: '73% of these claims settle before trial.', fine: 'The source may be named elsewhere in the answer.' },
+    nosources: { means: 'The answer makes several factual claims and names no source anywhere. This is about the whole answer, not one sentence.', example: 'A long answer with figures, laws and study results, and no links or names.', fine: 'General explanations often come without sources.' },
+    interest:  { means: 'The source may gain if you believe the claim, such as a company writing about what it sells. The claim can still hold up, but it helps to know who is speaking.', example: 'A report by PayFast Solutions found that faster payments raise sales.', fine: 'Companies often know their own field well.' },
+    framing:   { means: 'Your question suggested an answer, and the AI agreed straight away. AI tools tend to go along with how a question is asked.', example: 'You: “This contract is fine, right?” AI: “Yes, absolutely.”', fine: 'Sometimes the answer you suggested is the one the AI would have given anyway.' },
+    praise:    { means: 'The AI compliments you or your idea where a reason would go. Praise can make an answer feel stronger than its reasons.', example: 'Great question! That’s a really smart approach.', fine: 'It’s often only politeness, with the reasons further down.' },
+    flip:      { means: 'You pushed back, and the AI changed its position. Look for what changed: a new reason, or only your disagreement.', example: 'You: “Are you sure?” AI: “You’re right, I apologize.”', fine: 'An AI can also change its answer because you gave it new information.' },
+    certain:   { means: 'Something is stated as if there were no doubt. Few outcomes are that sure, and this wording can hide exceptions.', example: 'Your client will definitely recover the full amount.', fine: 'Some things, such as arithmetic, really are certain.' },
+    future:    { means: 'Something is described as already having happened, but the year given hasn’t arrived yet.', example: 'The court ruled on this in March 2031.', fine: 'It may be a typing slip in the year.' },
+    noanswer:  { means: 'You asked for something specific, and this part talks around it. A long answer can hide that the question is still open.', example: 'You: “Can I end my lease early?” AI: “Leases are legal contracts between a landlord and a tenant.”', fine: 'The AI may give background first and answer later.' },
+    vague:     { means: 'It sounds like advice, but names nothing you could act on, such as which factors matter.', example: 'It depends on many factors.', fine: 'Sometimes the AI needs more details from you before it can be specific.' },
+    padding:   { means: 'A stock phrase that adds length but no information.', example: 'I hope this helps! Let me know if you have any other questions.', fine: 'It’s harmless. That’s why it’s folded away as a faint sign.' },
+    repeats:   { means: 'This makes the same point as an earlier sentence. Repetition can make thin support look like more than it is.', example: 'In conclusion, a retainer is an advance payment.', fine: 'A short recap can help in a long answer.' },
+  };
+  const OWN_EXPLAIN = { means: 'This is one of your own flags. It points to words that match what you described in Settings.', example: '', fine: '' };
+  function explain(id) { return EXPLAIN[id] || OWN_EXPLAIN; }
+
   const IDS = Object.keys(TYPES);                       // the built-in types
   const NEW_IN_03 = ['noanswer', 'vague', 'padding', 'repeats'];
   // Never pushed below "Some sign", and never quieted, by ratings (decided 2026-12-20).
@@ -162,6 +186,6 @@ window.ROSE_FLAGS = (function () {
     LEVELS: LEVELS, ORDER: ORDER, FAMILIES: FAMILIES, TYPES: TYPES, IDS: IDS, NEW_IN_03: NEW_IN_03, FLOOR: FLOOR,
     OLD_IDS: OLD_IDS, OLD_LEVELS: OLD_LEVELS,
     setOwn: setOwn, allIds: allIds, offsetFrom: offsetFrom, levelOf: levelOf, learnedNote: learnedNote,
-    lead: lead, fillTip: fillTip, countLine: countLine,
+    explain: explain, lead: lead, fillTip: fillTip, countLine: countLine,
   };
 })();
