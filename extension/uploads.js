@@ -217,11 +217,11 @@
   let host = null;
   const CSS = [
     ':host { all: initial; }',
-    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #333231; background: #fff; border: 1px solid #dcd9d4; border-left: 4px solid #0b5f66; border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }',
+    '.card { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #10302f; background: #fff; border: 1px solid #dcd9d4; border-left: 4px solid #0b5f66; border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }',
     '.card.quiet { border-left-color: #b9b2a6; }',
     '.brand { font-weight: 700; color: #0b5f66; margin-right: 6px; }',
-    'p { margin: 6px 0; } .muted { color: #5f5c58; }',
-    'table { border-collapse: collapse; margin: 6px 0; font-size: 13px; } td { padding: 2px 8px 2px 0; vertical-align: top; } td:first-child { color: #5f5c58; }',
+    'p { margin: 6px 0; } .muted { color: #4d6462; }',
+    'table { border-collapse: collapse; margin: 6px 0; font-size: 13px; } td { padding: 2px 8px 2px 0; vertical-align: top; } td:first-child { color: #4d6462; }',
     '.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }',
     'button { font: inherit; font-weight: 600; border-radius: 6px; padding: 5px 12px; cursor: pointer; }',
     'button.main { background: #0b5f66; color: #fff; border: 0; } button.outline { background: #fff; color: #0b5f66; border: 1px solid #0b5f66; }',

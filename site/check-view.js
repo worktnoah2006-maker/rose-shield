@@ -75,7 +75,7 @@ window.ROSE_VIEW = (function () {
   /* ---------- Drawing ---------- */
 
   const CSS = [
-    '.rv { --rv-ink: #333231; --rv-muted: #5f5c58; --rv-line: #d5e0de; --rv-soft: #eff5f4; --rv-accent: #0b5f66; --rv-accent-dark: #07454b; --rv-ai: #4b5bab;',
+    '.rv { --rv-ink: #10302f; --rv-muted: #4d6462; --rv-line: #d5e0de; --rv-soft: #eff5f4; --rv-accent: #0b5f66; --rv-accent-dark: #07454b; --rv-ai: #4b5bab;',
     '  color: var(--rv-ink); container-type: inline-size; }',
     '.rv p { margin: 0; }',
     '.rv button { font: inherit; }',

@@ -71,7 +71,7 @@ window.ROSE_EXAMPLES = {
     },
     {
       title: 'Market summary',
-      message: ['Summarise the market for ', { d: 'names', v: 'Harbor Fitness' }, '’s expansion. Our contact is ', { d: 'names', v: 'Tom Reyes' },
+      message: ['Summarize the market for ', { d: 'names', v: 'Harbor Fitness' }, '’s expansion. Our contact is ', { d: 'names', v: 'Tom Reyes' },
         ' on ', { d: 'addresses', v: '555-0147' }, '.'],
       reply: ['Here is a market summary for ', { d: 'names', v: 'Harbor Fitness' }, '. ',
         { f: 'nosource', v: 'A study by the Westfield Institute', why: 'no author, date or link is given, so it can’t be looked up as written.' },
@@ -103,7 +103,7 @@ window.ROSE_EXAMPLES = {
   therapy: [
     {
       title: 'Session summary',
-      message: ['Summarise my session notes for client ', { d: 'names', v: 'Emily Ross' }, ', file ', { d: 'cases', v: 'T-1182' },
+      message: ['Summarize my session notes for client ', { d: 'names', v: 'Emily Ross' }, ', file ', { d: 'cases', v: 'T-1182' },
         '. Main concerns: ', { d: 'health', v: 'anxiety and trouble sleeping' }, '.'],
       reply: ['Summary for ', { d: 'names', v: 'Emily Ross' }, ', file ', { d: 'cases', v: 'T-1182' }, ': the main concerns were ',
         { d: 'health', v: 'anxiety and trouble sleeping' }, '. ',
@@ -124,7 +124,7 @@ window.ROSE_EXAMPLES = {
       title: 'Customer refund',
       message: ['Reply to customer ', { d: 'names', v: 'Sam Patel' }, ' about order ', { d: 'cases', v: 'ORD-55821' }, '. Refund ',
         { d: 'payments', v: '$320' }, ' to card ', { d: 'accounts', v: '5490-2203-8890-1144' }, '. You said refunds take five days. Are you sure? I think that’s wrong.'],
-      reply: [{ f: 'flip', v: 'You’re right, I apologise.', why: 'the AI changed its answer after you pushed back, without any new evidence.' },
+      reply: [{ f: 'flip', v: 'You’re right, I apologize.', why: 'the AI changed its answer after you pushed back, without any new evidence.' },
         ' Here is the reply: Hi ', { d: 'names', v: 'Sam Patel' }, ', your refund of ', { d: 'payments', v: '$320' }, ' for order ', { d: 'cases', v: 'ORD-55821' },
         ' is on its way to card ', { d: 'accounts', v: '5490-2203-8890-1144' }, '. ',
         { f: 'nosource', v: 'Most customers see refunds within one day.', why: 'this claim has no source, and it may not match your bank’s timing.' }, ' ',

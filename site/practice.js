@@ -11,7 +11,7 @@ window.ROSE_PRACTICE = (function () {
   const E = window.ROSE_ENGINE, F = window.ROSE_FLAGS, V = window.ROSE_VIEW;
 
   const CSS = [
-    '.practice { --pr-soft: #eff5f4; --pr-muted: #5f5c58; --pr-accent: #07454b; background: #fff; color: #333231; border: 1px solid #d5e0de; border-radius: 12px; padding: 1rem 1.25rem 1.25rem; margin: 0.75rem 0; }',
+    '.practice { --pr-soft: #eff5f4; --pr-muted: #4d6462; --pr-accent: #07454b; background: #fff; color: #10302f; border: 1px solid #d5e0de; border-radius: 12px; padding: 1rem 1.25rem 1.25rem; margin: 0.75rem 0; }',
     '.practice h3 { margin: 0 0 0.75rem; font-size: 1.125rem; }',
     '.practice h3:focus { outline: none; }',
     '.practice p { margin: 0.5rem 0; }',

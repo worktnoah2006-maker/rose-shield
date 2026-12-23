@@ -1,4 +1,4 @@
-// Draws the R.O.S.E. icon (the website's teal tile with a white "R", site/favicon.svg) as a
+// Draws the R.O.S.E. icon (the teal tile with a white shield, docs/brand/shield-teal.svg) as a
 // 512 x 512 PNG, with no image library: simple shapes, 4 x 4 samples per pixel, then PNG encoding.
 // Usage: node tools/make-icon.mjs icon.png
 import fs from 'node:fs';
@@ -15,14 +15,17 @@ function nearSegment(x, y, ax, ay, bx, by, half) {
   const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
   return (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= half * half;
 }
+// The shield of docs/brand/shield-teal.svg, in the same 32-unit space (its path divided by 4).
 function inR(x, y) {
-  const top = 9.6, mid = 17.4, base = 22.5, left = 11.0, stem = 2.5, bar = 2.3, bx = 16.2;
-  if (x >= left && x <= left + stem && y >= top && y <= base) return true;                       // stem
-  if (x >= left && x <= bx && ((y >= top && y <= top + bar) || (y >= mid - bar && y <= mid))) return true; // top and middle bars
-  const cy = (top + mid) / 2, ro = (mid - top) / 2, ri = ro - bar;                                 // bowl
-  const d2 = (x - bx) ** 2 + (y - cy) ** 2;
-  if (x >= bx && d2 <= ro * ro && d2 >= ri * ri) return true;
-  return nearSegment(x, y, 15.0, mid - 0.6, 20.0, base - 0.9, 1.3) && y <= base;                   // leg
+  const L = 6.75, T = 6.25, R = 25.25, r = 1.5;
+  if (x < L || x > R || y < T) return false;
+  if (y < T + r && (x < L + r || x > R - r)) { const cx = x < 16 ? L + r : R - r; return (x - cx) ** 2 + (y - T - r) ** 2 <= r * r; }
+  if (y <= 15.5) return true;
+  // each side is the curve (25.25,15.5) (25.25,21) (21.25,24.75) (16,26.75)
+  for (let lo = 0, hi = 1, i = 0; i < 24; i++) { const t = (lo + hi) / 2, u = 1 - t;
+    const by = u ** 3 * 15.5 + 3 * u * u * t * 21 + 3 * u * t * t * 24.75 + t ** 3 * 26.75;
+    if (by < y) lo = t; else hi = t;
+    if (i === 23) { const bx = u ** 3 * 25.25 + 3 * u * u * t * 25.25 + 3 * u * t * t * 21.25 + t ** 3 * 16; return y <= 26.75 && Math.abs(x - 16) <= bx - 16; } }
 }
 
 const px = Buffer.alloc(SIZE * (SIZE * 4 + 1));

@@ -1,7 +1,7 @@
 /* Styles for the extension's own pages: settings.html and popup.html. Colours match the website. */
 :root {
-  --text: #333231;
-  --muted: #5f5c58;
+  --text: #10302f;
+  --muted: #4d6462;
   --surface: #eff5f4;
   --border: #d5e0de;
   --accent: #0b5f66;

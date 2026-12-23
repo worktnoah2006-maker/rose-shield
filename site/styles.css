@@ -17,13 +17,13 @@
   --navy-deep: #0f2147;     /* header and footer bands */
   --accent: #b0315a;        /* rose: buttons, links, highlights */
   --accent-dark: #8c2547;
-  --flag: #fff4d6;          /* "Some sign" flags: background */
-  --flag-border: #e0b44c;   /* "Some sign" flags: underline and edge */
+  --flag: #fff1c9;          /* "Some sign" flags: background */
+  --flag-border: #a87c12;   /* "Some sign" flags: underline and edge */
   --flag-clear: #ffe2cf;    /* "Clear sign" flags: background */
-  --flag-clear-border: #d2691e;
+  --flag-clear-border: #c25e14;
   --flag-strong: #ffd6cc;   /* "Strong sign" flags: background */
   --flag-strong-border: #b23a1e;
-  --flag-faint: #f1efe9;    /* "Faint sign" flags: background */
+  --flag-faint: #eceae5;    /* "Faint sign" flags: background */
   --flag-faint-border: #8a8478;
   --max-width: 44rem;       /* comfortable reading width */
 }
@@ -1208,3 +1208,10 @@ main.container .toc li { margin: 0; }
   select { max-width: 100%; }
   .stage, .chat-msg { min-width: 0; max-width: 100%; }
 }
+
+/* the shield beside the name (docs/brand-guidelines.md, section 5) */
+.logo { display: inline-flex; align-items: center; gap: 0.6rem; }
+.logo .brand-mark { width: 28px; height: 28px; flex: none; }
+img.pic__mark { background: none; vertical-align: -3px; }
+/* 400% zoom */
+@media (max-width: 480px) { #business-select { width: 100%; min-width: 0; } .example-for { flex-wrap: wrap; } .flow3, .flow-device { min-width: 0; } .flow3 { overflow-wrap: anywhere; } .flow-box { min-width: 0 !important; } }

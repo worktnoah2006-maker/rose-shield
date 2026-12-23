@@ -44,7 +44,7 @@
     const a = document.createElement('a');
     a.href = 'get-started.html';
     a.textContent = 'Answer a few questions';
-    $('rules-source').append(a, ' to get rules that fit your business. ');
+    $('rules-source').append(a, ' to get rules that fit you. ');
   }
   const change = document.createElement('a');
   change.href = 'setup.html';

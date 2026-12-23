@@ -26,7 +26,7 @@
 
   const CSS_TEXT = [
     ':host { all: initial; display: block; }',
-    '.row { font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #5f5c58; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }',
+    '.row { font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #4d6462; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }',
     'button { font: inherit; font-weight: 600; background: #fff; color: #4b5bab; border: 1px solid #4b5bab; border-radius: 6px; padding: 3px 12px; cursor: pointer; }',
     'button:focus-visible { outline: 2px solid #4b5bab; outline-offset: 2px; }',
     'button:disabled { opacity: .6; cursor: default; }',
