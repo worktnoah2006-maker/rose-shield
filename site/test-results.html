@@ -35,7 +35,7 @@
     <!-- P19.1 Heading -->
     <div class="page-head">
       <h1>Test results</h1>
-      <p class="lead">We test two things: how often private details are hidden, and how many parts worth checking are flagged. We made the tests ourselves. They are small and made up, so expect it to do less well on real text.</p>
+      <p class="lead">We test two things: how often private details are hidden, and how many parts worth checking are flagged. We made the tests ourselves. They are small and made up, so expect it to do less well on real text. They are not an independent check, and they don’t score other languages or special fields such as shipping or engineering.</p>
       <p class="early-note">Hiding and flags both miss things. No flag doesn't mean no problem.</p>
     </div>
 
@@ -43,24 +43,25 @@
     <!-- P19.1b Hiding -->
     <section aria-labelledby="hiding-h">
       <h2 id="hiding-h">How often hiding works</h2>
-      <p>An AI that had never seen our code or website wrote 60 made-up messages, 36 of them from outside Canada and the US. We never tuned anything on them. <strong>Caught</strong> means the whole detail was hidden, or R.O.S.E. Shield asked about it, on the first day with no names listed.</p>
+      <p>An AI wrote 50 made-up messages, as 50 different people from many countries. We didn't tune version 0.6.0 on them, with two exceptions. One showed us a bug, a name found inside a longer word, which we fixed. Some showed us that Shield stayed quiet about health words in messages about a person, so we changed when it asks. <strong>Caught</strong> means the whole detail was hidden, or R.O.S.E. Shield asked about it, on the first day with no names listed.</p>
       <table class="ref-table">
-        <caption>Version 0.5.0, December 2026: 212 of 239 details caught (89%). Version 0.4.0 caught 80 (33%).</caption>
+        <caption>Version 0.6.0, December 2026: 233 of 260 details caught (90%). Version 0.2.1 caught 96 (37%).</caption>
         <thead><tr><th scope="col">Kind of detail</th><th scope="col">Caught</th><th scope="col">Good to know</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Names</th><td><span class="found"><i style="--v:85%" aria-hidden="true"></i>85%</span>56 of 66</td><td>Asks first for most</td></tr>
-          <tr><th scope="row">ID numbers</th><td><span class="found"><i style="--v:85%" aria-hidden="true"></i>85%</span>35 of 41</td><td></td></tr>
-          <tr><th scope="row">Payment amounts</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>46 of 46</td><td>Always asks first</td></tr>
-          <tr><th scope="row">Case, order and policy numbers</th><td><span class="found"><i style="--v:88%" aria-hidden="true"></i>88%</span>15 of 17</td><td></td></tr>
-          <tr><th scope="row">Street addresses</th><td><span class="found"><i style="--v:73%" aria-hidden="true"></i>73%</span>11 of 15</td><td></td></tr>
-          <tr><th scope="row">Phone numbers</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>13 of 13</td><td></td></tr>
-          <tr><th scope="row">Account numbers</th><td><span class="found"><i style="--v:92%" aria-hidden="true"></i>92%</span>11 of 12</td><td></td></tr>
-          <tr><th scope="row">Email addresses</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>11 of 11</td><td></td></tr>
-          <tr><th scope="row">Dates of birth</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>10 of 10</td><td></td></tr>
-          <tr><th scope="row">Passwords and access keys</th><td><span class="found"><i style="--v:50%" aria-hidden="true"></i>50%</span>4 of 8</td><td></td></tr>
+          <tr><th scope="row">Names</th><td><span class="found"><i style="--v:93%" aria-hidden="true"></i>93%</span>92 of 99</td><td>Asks first for most</td></tr>
+          <tr><th scope="row">Payment amounts</th><td><span class="found"><i style="--v:83%" aria-hidden="true"></i>83%</span>43 of 52</td><td>Asks first</td></tr>
+          <tr><th scope="row">ID numbers</th><td><span class="found"><i style="--v:96%" aria-hidden="true"></i>96%</span>24 of 25</td><td></td></tr>
+          <tr><th scope="row">Account numbers</th><td><span class="found"><i style="--v:91%" aria-hidden="true"></i>91%</span>21 of 23</td><td></td></tr>
+          <tr><th scope="row">Phone numbers</th><td><span class="found"><i style="--v:94%" aria-hidden="true"></i>94%</span>17 of 18</td><td></td></tr>
+          <tr><th scope="row">Street addresses</th><td><span class="found"><i style="--v:80%" aria-hidden="true"></i>80%</span>12 of 15</td><td></td></tr>
+          <tr><th scope="row">Email addresses</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>9 of 9</td><td></td></tr>
+          <tr><th scope="row">Case, order and policy numbers</th><td><span class="found"><i style="--v:88%" aria-hidden="true"></i>88%</span>7 of 8</td><td></td></tr>
+          <tr><th scope="row">Dates of birth</th><td><span class="found"><i style="--v:86%" aria-hidden="true"></i>86%</span>6 of 7</td><td></td></tr>
+          <tr><th scope="row">Passwords and access keys</th><td><span class="found"><i style="--v:50%" aria-hidden="true"></i>50%</span>2 of 4</td><td></td></tr>
         </tbody>
       </table>
-      <p>With the names listed first, all 66 names were caught. About 1 detail in 9 still got through, so read your message before you send it. Health information wasn't counted, because R.O.S.E. doesn't hide it.</p>
+      <p>About 1 detail in 10 still got through, so read your message before you send it. With the names listed first, all 99 names were caught.</p>
+      <p><strong>Health details are much harder.</strong> Of 24, Shield asked about 6 in full and about part of 11 more. The other 7 got through. Before we changed when it asks, it was 5 in full and part of 10. Most were described in everyday words, such as “falling more, confused at night”.</p>
     </section>
 
     <!-- P19.2 How to read them -->
@@ -97,14 +98,14 @@
       <p>These are simple pattern checks. They're fast and work on any computer. They look nothing up, so they can't tell whether a claim is right.</p>
       <!-- PATTERN-RESULTS -->
       <table class="ref-table">
-        <caption>Version 0.5.0, December 2026</caption>
+        <caption>Version 0.6.0, December 2026</caption>
         <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
         <tbody>
           <tr><th scope="row">8 answers kept back</th><td><span class="found"><i style="--v:69%" aria-hidden="true"></i>69%</span>9 of 13 parts</td><td>2 of 12 flags</td></tr>
           <tr><th scope="row">10 answers with padding, repeats and vague parts</th><td><span class="found"><i style="--v:26%" aria-hidden="true"></i>26%</span>5 of 19 parts</td><td>1 of 6 flags</td></tr>
         </tbody>
       </table>
-      <p>On our other 20 answers the checks now find 32 of 33 parts. We don't count that result, because we used those answers to improve the checks.</p>
+      <p>Padding and vague parts are the weakest area: the instant checks find about 1 in 4, so don’t count on them to catch empty praise. On our other 20 answers the checks now find 32 of 33 parts. We don't count that result, because we used those answers to improve the checks.</p>
       <!-- PATTERN-RESULTS -->
     </section>
 
@@ -114,7 +115,7 @@
       <p><strong>Found</strong> here means: of the marked parts R.O.S.E.'s instant checks missed, how many Claude's review caught.</p>
       <p>Claude (Opus 5.5) reviewed each answer without seeing the marked parts, and R.O.S.E.'s rules decided which of its flags to keep. Our first 5 answers are left out, because we have since used them to improve the instant checks.</p>
       <table class="ref-table">
-        <caption>Version 0.4.0, December 2026</caption>
+        <caption>Version 0.5.0, December 2026</caption>
         <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
         <tbody>
           <tr><th scope="row">4 answers kept back</th><td><span class="found"><i style="--v:67%" aria-hidden="true"></i>67%</span>2 of 3 parts</td><td>0 of its 2 flags</td></tr>
@@ -128,6 +129,7 @@
     <section aria-labelledby="self-h">
       <h2 id="self-h">See for yourself</h2>
       <p>The answers, the marked parts and the results are published with <a href="https://github.com/worktnoah2006-maker/rose-shield">the code on GitHub</a>, in the <code>extension/test</code> and <code>claude-addon/test</code> folders.</p>
+      <p>The 50 messages in the hiding table aren't published, because some made-up emails and phone numbers in them could belong to someone. An older set of 60 messages is there instead. It has since helped us improve hiding, so its score is higher: 223 of 239.</p>
     </section>
   </main>
 

@@ -36,7 +36,8 @@
   <main id="main" class="container page-intro">
     <div class="page-head">
       <h1>How R.O.S.E. Shield works</h1>
-      <p class="lead">R.O.S.E. Shield works on chatgpt.com and claude.ai, in Chrome or Edge on a computer. It checks what goes out to the AI and what comes back.</p>
+      <p class="lead">R.O.S.E. Shield works on chatgpt.com and claude.ai, in Chrome or Edge on a computer. It checks what goes out to the AI and what comes back. It doesn’t check facts: its flags show you where to look.</p>
+      <p><strong>Not for regulated records yet,</strong> such as patient records or criminal justice records. <a href="privacy.html#unsuitable-h">What it isn’t suitable for</a>.</p>
     </div>
 
     <!-- P3.1 Rules -->
@@ -47,6 +48,7 @@
         <li>"Never send client or customer names."</li>
         <li>"Hide ID numbers, such as Social Insurance and Social Security numbers."</li>
         <li>"Warn me before sending payment amounts."</li>
+        <li>"Ask before hiding health information."</li>
         <li>"Hide passwords and access keys."</li>
       </ul>
       <p>Every rule starts on. Switch off what you don't need. You can also list the client names, company names and other private terms you always want hidden, one per line. A team can share these as a settings file. No code is needed.</p>
@@ -70,31 +72,40 @@
       <table class="hide-table">
         <tbody>
           <tr><th scope="row">Hides</th><td>Names on your list, and names after a title such as Mr. or Dr. ID, account and card numbers, including many formats from other countries. Street addresses, postal codes, phone numbers, emails and dates of birth. Case, file and order numbers. Passwords, access keys and IP addresses. Any word you list, such as a product’s code name.</td></tr>
-          <tr><th scope="row">Asks you first</th><td>Other words that look like names (a setting hides them all without asking; it starts off). Payment amounts.</td></tr>
-          <tr><th scope="row">Doesn’t hide</th><td>Health information. Ideas, how something works, or the story itself. Clues that point to a person together, such as a job title, age, town or event. Anything in photos, pictures or scans. Names it doesn’t spot. What you type in the Claude desktop app.</td></tr>
+          <tr><th scope="row">Asks you first</th><td>Other words that look like names (a setting hides them all without asking; it starts off). Payment amounts. Common health words, such as conditions, symptoms, medicines, tests and treatments.</td></tr>
+          <tr><th scope="row">Doesn’t hide</th><td>Health details that aren’t on its word list, so it misses some. Ideas, how something works, or the story itself. Clues that point to a person together, such as a job title, age, town or event. Anything in photos, pictures or scans. Names it doesn’t spot. What you type in the Claude desktop app.</td></tr>
         </tbody>
       </table>
       <p>Many names, titles and number formats from other countries are spotted, but not all, and more are missed in text that isn’t in English. The site and the flags are in English. Add the names that matter to your list, and read your message before you send it.</p>
       <p>To keep something visible, such as a listing’s address or an ancestor’s birth date, switch that rule off in Settings.</p>
+      <h3 id="lang-h">Other languages</h3>
+      <ul>
+        <li><strong>Names:</strong> your own list works in any language. It also knows common first names from many countries, and titles in several European languages, such as Mme, Herr, Señor and Signora.</li>
+        <li><strong>Numbers:</strong> email addresses, IBANs and card numbers don’t depend on the language. It knows many ID and file labels, such as passeport, Kundennummer or codice fiscale.</li>
+        <li><strong>Flags read English.</strong> Text in another language is mostly left unflagged.</li>
+        <li><strong>Not measured:</strong> our published tests don’t score each language on its own, so expect more misses and list the names that matter.</li>
+      </ul>
     </section>
 
     <!-- P3.3 Pause -->
     <section id="pause" aria-labelledby="pause-h">
       <h2 id="pause-h"><span class="step-number">3.</span>It asks before sending sensitive details</h2>
-      <p>Some things aren't secret, but you want a second thought before an AI sees them. For those, R.O.S.E. Shield stops and asks you first.</p>
-      <div class="warning-card" role="note" aria-label="Example warning">
+      <p>Some details depend on the job: the AI may need a price or a medicine to help. For names it isn’t sure of, payment amounts and health words, R.O.S.E. Shield asks first, once for the whole message.</p>
+      <div class="warning-card" role="note" aria-label="Example question">
         <span class="label">Example: what R.O.S.E. Shield shows you</span>
-        <p><strong>Your rule:</strong> Warn me before sending payment amounts.<br>
-        This message includes <strong>$250,000</strong>.</p>
-        <p class="fake-buttons"><span class="fake-button">Hide them</span> <span class="fake-button">Send them as written</span></p>
+        <p><strong>Hide these before you send?</strong><br>
+        &#9745; <strong>Priya Shah</strong> (name)<br>
+        &#9745; <strong>$250,000</strong> (payment amount)<br>
+        &#9745; <strong>asthma</strong> (health detail)</p>
+        <p class="fake-buttons"><span class="fake-button">Hide ticked and continue</span> <span class="fake-button">Send as written</span></p>
       </div>
-      <p>You decide. R.O.S.E. Shield never sends it without asking.</p>
+      <p>Untick what the AI needs. Tired of being asked? Choose <strong>Always do this</strong> for payment amounts, names or health details, and change it later in Settings. For a word wrongly taken for a name, say <strong>It’s not a name</strong> once. Nothing it spots goes as written unless you choose that. It can’t ask about what it misses.</p>
     </section>
 
     <!-- P3.4 Restore -->
     <section id="restore" aria-labelledby="restore-h">
       <h2 id="restore-h"><span class="step-number">4.</span>It puts the real details back in the answer</h2>
-      <p>The AI writes its answer using the placeholders. R.O.S.E. Shield then swaps the real details back in, on your device, so you get a finished answer you can use. It keeps the real details in your browser’s memory only and deletes them when the browser closes. After that, old chats show the placeholders.</p>
+      <p>The AI writes its answer using the placeholders. R.O.S.E. Shield then swaps the real details back in, on your device, so you get a finished answer you can use. It keeps the real details in your browser’s memory only and deletes them when the browser closes. After that, old chats show the placeholders. If a job runs over several days, copy the finished answer into your own document before you close the browser.</p>
       <div class="example">
         <div class="example-box">
           <span class="label">What the AI wrote</span>

@@ -4,9 +4,9 @@
  * Going out: when you press Enter or click Send, R.O.S.E. Shield checks your message
  * against your rules. If it finds details to hide, it stops that send, swaps the details
  * for placeholders such as [NAME_1] in the message box, and shows what it hid. Press Enter
- * or Send again to send the safe version. Payment amounts and guessed names (a common first
- * name followed by a capitalized word, such as "Sarah Chen") get a choice first. With "Hide every
- * name it spots without asking" on in Settings, guessed names are hidden straight away.
+ * or Send again to send the safe version. Payment amounts, guessed names (names that aren't on the
+ * list) and health words are asked about first, all in one question. Each kind can be set to
+ * "always" in the question or in Settings, and then it isn't asked about again.
  *
  * Coming back: once a reply has finished, it puts your details back in place of the
  * placeholders (on your screen only), highlights the parts worth checking, and adds a
@@ -50,7 +50,13 @@
   });
   STORE.onChange(function (c) {
     let changed = false;
-    if ('settings' in c) { settings = STORE.settingsFrom(c.settings); changed = true; }
+    if ('settings' in c) {
+      // New rules or a new name on the list: a message already let through is checked again.
+      const before = JSON.stringify([settings.rules, settings.terms]);
+      settings = STORE.settingsFrom(c.settings);
+      if (JSON.stringify([settings.rules, settings.terms]) !== before) approved = null;
+      changed = true;
+    }
     ['feedback', 'aiFeedback', 'learned'].forEach(function (k) {
       if (!(k in c)) return;
       const before = JSON.stringify(offsets);
@@ -102,6 +108,30 @@
   document.addEventListener('focusin', function (e) { const b = composerFrom(e.target); if (b) lastBox = b; }, true);
   // Buttons that look like a send button even if the site list doesn't name them.
   const SENDISH = 'button[type="submit"], button[aria-label*="send" i], button[data-testid*="send" i]';
+  function boxesIn(el) {
+    return Array.from(el.querySelectorAll('textarea, [contenteditable]:not([contenteditable="false"])')).map(composerFrom)
+      .filter(function (b, i, a) { return b && b.getClientRects().length && a.indexOf(b) === i; });
+  }
+  // The typing box a button belongs to: the nearest one around it. An "edit your message" box has a
+  // Send button of its own, and must not be mistaken for the main message box.
+  function boxFor(btn) {
+    for (let p = btn.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const list = boxesIn(p);
+      if (list.length) return list.indexOf(lastBox) !== -1 ? lastBox : list.find(function (b) { return b.matches(SITE.composer); }) || list[list.length - 1];
+    }
+    return findComposer() || (lastBox && lastBox.isConnected ? lastBox : null);
+  }
+  // "Send" or "Save" beside an edit box, on a button with no other sign of what it does.
+  function editButton(target) {
+    const btn = target.closest('button');
+    if (!btn || !/^\s*(?:send|resend|save|submit|update|save (?:&|and) submit)\s*$/i.test(btn.textContent) || btn.closest('[role="dialog"]')) return null;
+    for (let p = btn.parentElement, i = 0; p && p !== document.body && i < 6; p = p.parentElement, i++) {
+      const list = boxesIn(p);
+      const main = document.querySelector(SITE.sendButton);
+      if (list.length) return !main || boxFor(main) !== list[0] ? btn : null;
+    }
+    return null;
+  }
   function findComposer() {
     const list = Array.from(document.querySelectorAll(SITE.composer)).filter(isEditable);
     return list.find(function (el) { return el.getClientRects().length; }) || list[0] || null;
@@ -139,16 +169,24 @@
   }
 
   let leadSeen = null;
-  // Sends the message as if the person pressed Enter (used by "Send as written").
-  function pressSend(box) {
+  // Does again what the person did to send: the same button, Enter in the same box, or the same form.
+  // how: { by: 'click' | 'enter' | 'submit', el }
+  function sendAgain(box, how) {
+    const text = approved = norm(readText(box));
     const btn = document.querySelector(SITE.sendButton);
     box.focus();
-    if (btn && !btn.disabled) btn.click();
+    if (how.by === 'click' && how.el.isConnected && !how.el.disabled) how.el.click();
+    else if (how.by === 'submit' && how.el.isConnected) how.el.requestSubmit();
+    else if (btn && !btn.disabled && boxFor(btn) === box) btn.click();
     else box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+    // If the site didn't take it, say so.
+    setTimeout(function () {
+      if (text && !barHost && box.isConnected && box.getClientRects().length && norm(readText(box)) === text) showBar({ title: 'Your message hasn’t been sent yet.', text: 'Press Enter or Send again to send it.' });
+    }, 900);
   }
 
   // true = let the send go ahead.
-  function guard(box) {
+  function guard(box, how) {
     if (settings.paused) return true;
     const text = readText(box);
     if (!text.trim()) return true;
@@ -167,51 +205,46 @@
         buttons: [['Send as written', 'send'], ['Don’t show this note again', 'off']],
         onChoice: function (choice) {
           hideBar();
-          if (choice === 'off') STORE.get(['settings']).then(function (d) {
-            STORE.set({ settings: Object.assign(STORE.settingsFrom(d.settings), { leadNote: false }) });
-          });
-          if (choice === 'send') pressSend(box); else box.focus();
+          if (choice === 'off') saveSettings({ leadNote: false });
+          // Not a way around the checks: it goes through them like any other send.
+          if (choice === 'send') { if (guard(box, how)) sendAgain(box, how); } else box.focus();
         },
       });
       return false;
     }
-    // Names are hidden without asking? Then say which ones were guesses, so each can be put back.
-    let choices = {}, guessed = [];
-    let r = protectWith(text, choices);
-    if (r.status === 'needs-choice' && settings.autoNames) {
-      guessed = unique(r.warned.filter(function (w) { return w.ask === 'name'; }));
-      choices = { name: 'hide', guessed: guessed };
-      r = protectWith(text, choices);
-    }
-    if (r.status === 'needs-choice') { askNext(box, r.warned, choices); return false; }
+    const warned = warnedIn(text);
+    if (warned.some(function (w) { return !standing(w.ask); })) { askOnce(box, how, {}); return false; }
+    const r = protectWith(text, {});
     if (!r.hidden.length) { approved = null; hideNotice(); return true; }
-    applySafe(box, r, guessed);
+    applySafe(box, r, unique(warned.filter(function (w) { return w.ask === 'name' && standing('name') === 'hide'; })));
     return false;
   }
 
-  // choices: { name, amount } = 'hide' | 'send', once the visitor has chosen.
-  function protectWith(text, choices) {
+  function saveSettings(change) {
+    settings = Object.assign({}, settings, change);
+    return STORE.get(['settings']).then(function (d) { return STORE.set({ settings: Object.assign(STORE.settingsFrom(d.settings), change) }); });
+  }
+  // What the person set for a kind: 'hide', 'send', or '' to ask. The question lists kinds in this order.
+  const KINDS = [
+    { ask: 'name', key: 'names', title: 'Names it spotted', always: 'names', hidden: 'other names it spots are always hidden' },
+    { ask: 'health', key: 'health', title: 'Health details', always: 'health details', hidden: 'health details are always hidden', sent: 'health details are always sent as written' },
+    { ask: 'amount', key: 'amounts', title: 'Payment amounts', always: 'payment amounts', hidden: 'payment amounts are always hidden', sent: 'payment amounts are always sent as written' },
+  ];
+  function standing(ask) {
+    const v = settings.ask[KINDS.find(function (k) { return k.ask === ask; }).key];
+    return v === 'ask' ? '' : v;
+  }
+  // choice: { answered: true once the question has been answered, send: [words to send as written this time] }.
+  // Whatever wasn't in the question (the message was edited meanwhile) is hidden.
+  function protectWith(text, choice) {
+    const pick = function (ask) { return standing(ask) || (choice.answered ? 'hide' : undefined); };
     return E.protect(text, { rules: settings.rules, terms: settings.terms, notNames: settings.notNames, vault: vault,
-      nameChoice: choices.name, amountChoice: choices.amount });
+      nameChoice: pick('name'), amountChoice: pick('amount'), healthChoice: pick('health'), sendWords: choice.send });
   }
-  // After a choice: ask the next question, or make the message safe.
-  function decide(box, choices) {
-    const r = protectWith(readText(box), choices);
-    if (r.status === 'needs-choice') { askNext(box, r.warned, choices); return; }
-    if (r.hidden.length) { applySafe(box, r, choices.guessed); return; }
-    approved = norm(readText(box));
-    showBar({
-      title: 'Nothing was hidden. Your message hasn’t been sent yet.',
-      text: (r.sentAsWritten.length ? 'These will be sent as written: ' + r.sentAsWritten.map(function (s) { return s.value; }).join(', ') + '. ' : '') +
-        'Press Enter or Send again to send your message.',
-    });
-    box.focus();
-  }
-  // Guessed names first, then payment amounts.
-  function askNext(box, warned, choices) {
-    const names = warned.filter(function (w) { return w.ask === 'name'; });
-    if (names.length && !choices.name) askAboutNames(box, names, choices);
-    else askAboutAmounts(box, warned.filter(function (w) { return w.ask === 'amount'; }), choices);
+  // Everything Shield isn't sure about in this text, whatever the standing choices are.
+  function warnedIn(text) {
+    const r = E.protect(text, { rules: settings.rules, terms: settings.terms, notNames: settings.notNames, vault: vault });
+    return r.status === 'needs-choice' ? r.warned : [];
   }
   function unique(list) {
     return list.map(function (w) { return w.text; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -221,8 +254,121 @@
     const set = settings.notNames.slice();
     const has = function (v) { return set.some(function (x) { return x.toLowerCase() === v.toLowerCase(); }); };
     values.forEach(function (v) { if (!has(norm(v))) set.push(norm(v)); });
-    settings = Object.assign({}, settings, { notNames: set });
-    STORE.set({ settings: settings });
+    saveSettings({ notNames: set });
+  }
+
+  // The one question about a message: every name, health detail and payment amount Shield isn't sure
+  // about, each with its own tick (ticked = hide). off: { word: true } for ones the person unticked.
+  function askOnce(box, how, off, always) {
+    always = always || {};
+    const seen = {};
+    const items = warnedIn(readText(box)).filter(function (w) { return !standing(w.ask); }).map(function (w) { return { ask: w.ask, text: w.of || w.text, k: (w.of || w.text).toLowerCase() }; })
+      .filter(function (w) { if (seen[w.k]) return false; return (seen[w.k] = true); });
+    if (!items.length) { finish(box, how, [], {}, false); return; }
+    const kinds = KINDS.map(function (k) { return Object.assign({ items: items.filter(function (w) { return w.ask === k.ask; }) }, k); }).filter(function (k) { return k.items.length; });
+    showBar({
+      kind: 'ask',
+      title: 'Hide ' + (items.length === 1 ? 'this' : 'these') + ' before you send?',
+      text: 'Your message hasn’t been sent yet. Ticked ones are swapped for stand-ins such as [NAME_1].',
+      say: kinds.map(function (k) { return k.title + ': ' + k.items.map(function (w) { return w.text; }).join(', ') + '.'; }).join(' '),
+      build: function (card) { kinds.forEach(function (k) { card.appendChild(kindList(k)); }); },
+      buttons: [['Hide ticked and continue', 'hide'], ['Send as written', 'send']],
+      onChoice: function (choice) {
+        const sendAll = choice === 'send';
+        const send = items.filter(function (w) { return sendAll || off[w.k]; }).map(function (w) { return w.text; });
+        const set = {};
+        kinds.forEach(function (k) { if (always[k.key]) set[k.key] = sendAll || k.items.every(function (w) { return off[w.k]; }) ? 'send' : 'hide'; });
+        finish(box, how, send, set, sendAll);
+      },
+    });
+
+    function kindList(k) {
+      const box1 = make('fieldset', 'kind');
+      box1.appendChild(make('legend', null, k.title));
+      const list = make('div', 'ticks');
+      const boxes = [];
+      k.items.forEach(function (w) {
+        const row = make('span', 'tickrow');
+        const label = make('label');
+        const tick = make('input');
+        tick.type = 'checkbox';
+        tick.checked = !off[w.k];
+        tick.setAttribute('aria-label', 'Hide ' + w.text);
+        tick.addEventListener('change', function () { off[w.k] = !tick.checked; settle(); });
+        boxes.push(tick);
+        label.append(tick, make('span', null, w.text));
+        row.appendChild(label);
+        if (k.ask === 'name') {
+          const b = make('button', 'choice quiet', 'It’s not a name');
+          b.type = 'button';
+          b.setAttribute('aria-label', w.text + ' is not a name');
+          b.addEventListener('click', function () { rememberNotNames([w.text]); askOnce(box, how, off, always); });
+          row.appendChild(b);
+        }
+        list.appendChild(row);
+      });
+      box1.appendChild(list);
+      const foot = make('p', 'foot');
+      const label = make('label', 'muted');
+      const all = make('input');
+      all.type = 'checkbox';
+      all.checked = !!always[k.key];
+      all.addEventListener('change', function () { always[k.key] = all.checked; });
+      label.append(all, make('span', null, 'Always do this for ' + k.always));
+      foot.appendChild(label);
+      let toggle = null;
+      if (k.items.length > 3) {
+        toggle = make('button', 'choice quiet');
+        toggle.type = 'button';
+        toggle.addEventListener('click', function () {
+          const on = !boxes.every(function (b) { return b.checked; });
+          boxes.forEach(function (b, i) { b.checked = on; off[k.items[i].k] = !on; });
+          settle();
+        });
+        foot.appendChild(toggle);
+      }
+      box1.appendChild(foot);
+      // "Always" needs one clear answer for the whole kind. Names can be always hidden, not always sent.
+      function settle() {
+        const n = boxes.filter(function (b) { return b.checked; }).length;
+        all.disabled = n < boxes.length && (n > 0 || !k.sent);
+        if (all.disabled) { all.checked = false; always[k.key] = false; }
+        label.title = all.disabled ? (k.sent ? 'Tick all of them or none of them first.' : 'Tick all of them first.') : 'You can change this in Settings.';
+        if (toggle) toggle.textContent = n === boxes.length ? 'Untick all' : 'Tick all';
+      }
+      settle();
+      return box1;
+    }
+  }
+
+  // The question was answered. send: words to send as written. set: choices to keep from now on.
+  function finish(box, how, send, set, sendAll) {
+    const kept = [];
+    const ask = Object.assign({}, settings.ask);
+    KINDS.forEach(function (k) {
+      if (!set[k.key]) return;
+      if (set[k.key] === 'send' && !k.sent) { kept.push('Shield will still ask about names. To stop it, switch off the names rule in Settings.'); return; }
+      ask[k.key] = set[k.key];
+      kept.push('From now on, ' + (set[k.key] === 'hide' ? k.hidden : k.sent) + '. You can change this in Settings.');
+    });
+    if (Object.keys(set).length) saveSettings({ ask: ask });
+    const text = readText(box);
+    const r = protectWith(text, { answered: true, send: send });
+    if (r.hidden.length) { applySafe(box, r, [], kept.join(' ')); return; }
+    approved = norm(text);
+    if (!sendAll) {
+      showBar({
+        title: 'Nothing was hidden. Your message hasn’t been sent yet.',
+        text: (r.sentAsWritten.length ? 'These will be sent as written: ' + r.sentAsWritten.map(function (s) { return s.value; }).join(', ') + '. ' : '') +
+          'Press Enter or Send again to send your message. ' + kept.join(' '),
+      });
+      box.focus();
+      return;
+    }
+    // "Send as written", and nothing else in it needs hiding: send it now.
+    hideBar();
+    sendAgain(box, how);
+    if (kept.length) showBar({ title: 'Saved.', text: kept.join(' ') });
   }
 
   // Added once to a message that has placeholders, so the AI keeps them as written
@@ -233,11 +379,18 @@
     return text.indexOf(NOTE) !== -1 ? text : text.replace(/\s+$/, '') + '\n' + NOTE;
   }
 
-  // guessed: names hidden without asking, each with a "Not a name" button.
-  function applySafe(box, r, guessed) {
+  // guessed: names hidden without asking, each with a "Not a name" button. kept: a choice just saved.
+  function applySafe(box, r, guessed, kept) {
     let wrote = withNote(r.safeText);
     writeText(box, wrote);
     approved = norm(readText(box));
+    // Some editors refuse a change. Then the real details are still there, so nothing is approved.
+    const now = readText(box);
+    if (r.hidden.some(function (h) { return now.indexOf(h.placeholder) === -1 || (h.value.length > 2 && now.indexOf(h.value) !== -1 && r.safeText.indexOf(h.value) === -1); })) {
+      approved = null;
+      showBar({ title: 'Shield couldn’t change your message.', text: 'It hasn’t been sent. Take these out yourself, then send it: ' + r.hidden.map(function (h) { return h.value; }).join(', ') + '.' });
+      return;
+    }
     saveVault();
     const seen = {};
     const rows = r.hidden.filter(function (h) { if (seen[h.placeholder]) return false; seen[h.placeholder] = true; return true; })
@@ -245,7 +398,7 @@
     const count = r.hidden.length;
     showBar({
       title: 'Hid ' + count + (count === 1 ? ' detail.' : ' details.') + ' Your message hasn’t been sent yet.',
-      text: 'The AI will see the words in square brackets. You’ll see your own words again in its answer. Check your message, then press Enter or Send again to send it.',
+      text: 'The AI will see the words in square brackets. You’ll see your own words again in its answer. Check your message, then press Enter or Send again to send it.' + (kept ? ' ' + kept : ''),
       rows: rows,
       guessed: guessed || [],
       onNotName: function (value, placeholder) {
@@ -260,54 +413,20 @@
     });
   }
 
-  function askAboutAmounts(box, warned, choices) {
-    showBar({
-      kind: 'ask',
-      title: 'Hide the payment amounts?',
-      text: 'Your message hasn’t been sent yet. It has ' + unique(warned).join(', ') + ', and your rules say to ask first.',
-      buttons: [['Hide them', 'hide'], ['Send them as written', 'send']],
-      onChoice: function (choice) { decide(box, Object.assign({}, choices, { amount: choice })); },
-    });
-  }
-
-  // Names that aren't on the visitor's list, guessed from common first names.
-  function askAboutNames(box, warned, choices) {
-    let values = unique(warned);
-    const one = values.length === 1;
-    showBar({
-      kind: 'ask',
-      title: one ? 'This may be a name. Hide it?' : 'These may be names. Hide them?',
-      text: 'Your message hasn’t been sent yet. ' + (one ? 'This isn’t on your list.' : 'These aren’t on your list.'),
-      names: values,
-      perName: !one,
-      onNotName: function (value) {
-        rememberNotNames([value]);
-        values = values.filter(function (v) { return v !== value; });
-        if (!values.length) decide(box, choices);
-        return values.length;
-      },
-      buttons: [[one ? 'Hide it' : 'Hide them', 'hide'], [one ? 'It’s not a name' : 'None are names', 'send']],
-      onChoice: function (choice) {
-        if (choice === 'send') rememberNotNames(values);
-        decide(box, Object.assign({}, choices, { name: 'hide' }));
-      },
-    });
-  }
-
   window.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
     const box = composerFrom(e.target);
-    if (box && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (box && !guard(box, { by: 'enter', el: box })) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('click', function (e) {
-    const btn = e.target instanceof Element && !isOurs(e.target) ? e.target.closest(SITE.sendButton + ', ' + SENDISH) : null;
+    const btn = e.target instanceof Element && !isOurs(e.target) ? e.target.closest(SITE.sendButton + ', ' + SENDISH) || editButton(e.target) : null;
     if (!btn) return;
-    const box = findComposer() || (lastBox && lastBox.isConnected ? lastBox : null);
-    if (box && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    const box = boxFor(btn);
+    if (box && !guard(box, { by: 'click', el: btn })) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('submit', function (e) {
-    const box = e.target instanceof Element ? e.target.querySelector(SITE.composer) : null;
-    if (box && isEditable(box) && !guard(box)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    const box = e.target instanceof Element ? boxesIn(e.target)[0] : null;
+    if (box && !guard(box, { by: 'submit', el: e.target })) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 
   /* ---------- Is this page protected? ---------- */
@@ -580,7 +699,7 @@
   }
   function saveExample(type, text) {
     saving = saving.then(function () { return STORE.get(['learned']); }).then(function (d) {
-      return STORE.set({ learned: STORE.addExample(d.learned, type, text) });
+      return STORE.set({ learned: STORE.addExample(d.learned, type, text, settings.terms) });
     });
   }
 
@@ -606,6 +725,17 @@
     '.warn strong { color: #b3261e; }',
     'table { border-collapse: collapse; margin-top: 6px; font-size: 13px; }',
     'td { padding: 2px 10px 2px 0; vertical-align: top; }',
+    // The buttons stay in view when a long list scrolls.
+    '.stick { position: sticky; bottom: 0; background: #fff; margin: 4px -32px -10px -14px; padding: 8px 32px 12px 14px; }',
+    'fieldset.kind { border: 0; border-top: 1px solid #e4ebea; margin: 8px 0 0; padding: 6px 0 0; min-width: 0; }',
+    'legend { font-weight: 600; padding: 0 6px 0 0; }',
+    '.ticks { display: flex; flex-wrap: wrap; gap: 2px 16px; max-height: 132px; overflow: auto; }',
+    '.tickrow { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }',
+    'label { display: inline-flex; gap: 6px; align-items: center; min-height: 24px; cursor: pointer; overflow-wrap: anywhere; }',
+    'label:has(input:disabled) { opacity: .6; cursor: default; }',
+    'input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: #0b5f66; }',
+    'input:focus-visible { outline: 2px solid #0b5f66; outline-offset: 2px; }',
+    '.foot { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: center; font-size: 13px; margin: 2px 0 0; }',
     'code { font: 12px/1.4 ui-monospace, Consolas, monospace; background: #f4f3f0; padding: 0 4px; border-radius: 4px; }',
   ].join('\n');
 
@@ -721,34 +851,10 @@
       });
       card.appendChild(table);
     }
-    if (o.names && o.names.length) {
-      const table = make('table');
-      o.names.forEach(function (value) {
-        const tr = make('tr');
-        tr.appendChild(make('td', null, value));
-        // With several names, each can be marked "Not a name" on its own.
-        if (o.perName) {
-          const b = make('button', 'choice quiet', 'Not a name');
-          b.type = 'button';
-          b.setAttribute('aria-label', value + ' is not a name');
-          b.addEventListener('click', function () {
-            tr.remove();
-            const next = root.querySelector('button.main');
-            if (next) next.focus();
-            o.onNotName(value);
-          });
-          const cell = make('td');
-          cell.appendChild(b);
-          tr.appendChild(cell);
-        }
-        table.appendChild(tr);
-      });
-      card.appendChild(table);
-      card.appendChild(make('p', 'muted', '“Not a name” is remembered on this computer. You can clear the list in Settings.'));
-    }
-    if (o.sent && o.sent.length) card.appendChild(make('p', 'muted', 'Sent as written: ' + o.sent.join(', ') + '.'));
+    if (o.build) o.build(card);
+    if (o.sent && o.sent.length) card.appendChild(make('p', 'muted', 'Will go as written: ' + o.sent.join(', ') + '.'));
     if (o.buttons) {
-      const row = make('div', 'row');
+      const row = make('div', o.build ? 'row stick' : 'row');
       o.buttons.forEach(function (b, i) {
         const btn = make('button', i === 0 ? 'main' : 'outline', b[0]);
         btn.type = 'button';
@@ -764,7 +870,7 @@
     card.appendChild(close);
     root.appendChild(card);
     placeBar();
-    say([o.title, o.text || ''].concat((o.rows || []).map(function (r) { return r[1] + ' became ' + r[0] + '.'; }), o.names || []).join(' '), o.kind === 'warning');
+    say([o.title, o.text || ''].concat((o.rows || []).map(function (r) { return r[1] + ' became ' + r[0] + '.'; }), o.say || []).join(' '), o.kind === 'warning');
     // A question needs an answer, so the keyboard goes to it. Other notices leave you in your message.
     const first = asks && root.querySelector('button.main');
     if (first) first.focus();
@@ -841,7 +947,7 @@
     const left = s.unknown.filter(function (u) { return !vault.byPlaceholder.has(u); });
     const gone = left.filter(function (u) { const m = /^\[([A-Z_]+)_(\d+)\]$/.exec(u); return m && +m[2] <= (vault.counters[m[1]] || 0); });
     const strange = left.filter(function (u) { return gone.indexOf(u) === -1; });
-    if (gone.length) details.appendChild(make('p', 'muted', gone.slice(0, 3).join(', ') + (gone.length === 1 ? ' stays' : ' stay') + ' as written: the real details are deleted when you close the browser, and Shield no longer has them.'));
+    if (gone.length) details.appendChild(make('p', 'muted', 'Shield can’t put back ' + gone.slice(0, 3).join(', ') + (gone.length > 3 ? ' and ' + (gone.length - 3) + ' more' : '') + ': the real details went when the browser closed. To avoid this, keep the browser open until you’ve finished with a chat.'));
     if (strange.length) details.appendChild(make('p', 'muted', 'This answer has placeholders R.O.S.E. Shield didn’t make, such as ' + strange.slice(0, 3).join(', ') + '. They were left as they are.'));
 
     if (visible.length) {
@@ -869,6 +975,7 @@
           open: s.explained[f.n], onOpen: function (open) { s.explained[f.n] = open; },
           rated: s.rated[f.n], onRate: function (choice) { rate(el, s, f, choice); },
           onDismiss: function () { s.dismissed[f.n] = true; record(f, 'dismissed', 1); again(); },
+          search: V.searchUrl((f.parts.find(function (p) { return p.id === 'citation' || p.id === 'casename'; }) || {}).id, f.text, STORE.privateWords({ entries: vault.entries() }, settings)),
           // Answer quality: offer a follow-up question asking for a better answer. Never sent for you.
           ask: 'Ask the AI for a better answer',
           onAsk: F.TYPES[main].family === 'quality' && window.ROSE_ASK

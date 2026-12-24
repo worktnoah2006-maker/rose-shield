@@ -171,7 +171,7 @@ NAME|email sandra: {sandra whitfield}
 NAME|田中 is a name: {山田}様
 NAME|My aunt {June Carter} was born there
 `.trim().split('\n');
-let bad=0,n=0;const run=(t,o)=>{const v=new E.Vault();const r=E.protect(t,Object.assign({rules,terms:[],notNames:[],vault:v,nameChoice:'hide',amountChoice:'hide'},o));return{r,v};};
+let bad=0,n=0;const run=(t,o)=>{const v=new E.Vault();const r=E.protect(t,Object.assign({rules,terms:[],notNames:[],vault:v,nameChoice:'hide',amountChoice:'hide',healthChoice:'hide'},o));return{r,v};};
 function spans(t,r){let sp=0,op=0;return r.hidden.map(h=>{const i=r.safeText.indexOf(h.placeholder,sp),s=op+i-sp;op=s+h.value.length;sp=i+h.placeholder.length;return{s,e:op,k:h.kind};});}
 for(const line of CASES){
   const cut=line.indexOf('|'),kind=line.slice(0,cut),raw=line.slice(cut+1).replace(/\\n/g,'\n');

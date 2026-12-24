@@ -35,7 +35,7 @@
     <!-- P20.1 Heading -->
     <div class="page-head">
       <h1>What's new</h1>
-      <p class="lead latest-version">The latest version of R.O.S.E. Shield is <strong>0.5.0</strong>. To see yours, click its button: the version is at the bottom.</p>
+      <p class="lead latest-version">The latest version of R.O.S.E. Shield is <strong>0.6.0</strong>. To see yours, click its button: the version is at the bottom.</p>
     </div>
 
     <!-- P20.2 Update -->
@@ -51,39 +51,43 @@
     </section>
 
     <!-- P20.3 This version -->
-    <section aria-labelledby="v050-h">
-      <h2 id="v050-h">Version 0.5.0</h2>
+    <section aria-labelledby="v060-h">
+      <h2 id="v060-h">Version 0.6.0</h2>
+      <p>This covers everything since 0.2.1. Versions 0.3 to 0.5 were never published.</p>
       <h3>Hiding</h3>
       <ul>
+        <li><strong>Common health words</strong> are spotted, and Shield asks before hiding them. It misses some.</li>
+        <li><strong>One question per message</strong> for names, payment amounts and health words, each with a tick, and <strong>Always do this</strong> if you’d rather not be asked.</li>
         <li><strong>Passwords, access keys and IP addresses</strong> can be hidden.</li>
         <li><strong>More names, titles, addresses and number formats</strong> from other countries. It still misses some.</li>
-        <li><strong>Hide every name it spots without asking,</strong> a new setting that starts off.</li>
-        <li><strong>Health information:</strong> the "Hide health information" rule is gone, because Shield can't spot it.</li>
+        <li><strong>Hide every name it spots without asking,</strong> a setting that starts off.</li>
       </ul>
       <h3>Your data</h3>
       <ul>
-        <li><strong>Real details are deleted when you close the browser.</strong> They're no longer written to disk. Older chats then show placeholders (stand-ins such as [NAME_1]).</li>
-        <li>Your names list and settings stay on your computer. Shield doesn't encrypt them.</li>
+        <li><strong>Real details are deleted when you close the browser.</strong> They’re no longer written to disk. Older chats then show placeholders (stand-ins such as [NAME_1]).</li>
+        <li>Your names list and settings stay on your computer. Shield doesn’t encrypt them.</li>
       </ul>
       <h3>Files and teams</h3>
       <ul>
-        <li><strong>Excel (.xlsx) and CSV files</strong> are checked when you attach them. See <a href="guide-files.html">what is and isn't checked</a>.</li>
+        <li><strong>Text, CSV, Word, Excel and PDF files</strong> are checked when you attach them. See <a href="guide-files.html">what is and isn’t checked</a>.</li>
         <li><strong>Share a setup with your team</strong> by <a href="guide-first-message.html#team-h">saving it as a file</a>.</li>
       </ul>
       <h3>Flags</h3>
       <ul>
-        <li><strong>"Legal citation" is now "Citation or reference":</strong> laws and sections, academic references and DOIs too. It still looks nothing up.</li>
-        <li><strong>Everyday</strong> now switches off only the "case with no citation" flag.</li>
+        <li>An answer map and checklist, four levels, and 15 kinds of flag, including four about answer quality.</li>
+        <li>Your own flags, learning from your clicks, and a note on leading questions.</li>
+        <li><strong>Citation or reference</strong> covers court cases, laws and sections, academic references and DOIs. Citations and case names have <strong>Search for it</strong>.</li>
       </ul>
     </section>
 
     <!-- P20.4 The add-on -->
     <section aria-labelledby="claude-new-h">
-      <h2 id="claude-new-h">R.O.S.E. for Claude 0.4.0</h2>
+      <h2 id="claude-new-h">R.O.S.E. for Claude 0.5.0</h2>
+      <p>This covers the changes since the last published version.</p>
       <ul>
-        <li>The same new hiding: passwords, access keys, IP addresses and more formats from other countries. No health rule.</li>
-        <li>Opens Excel (.xlsx) and CSV files.</li>
-        <li>The wider "Citation or reference" flag.</li>
+        <li>The same new hiding in files it opens: passwords, access keys, IP addresses and more formats from other countries. Common health words are hidden in files too, unless you switch that off.</li>
+        <li>Opens Excel (.xlsx) and CSV files, as well as text, Word and PDF.</li>
+        <li>The answer map, checklist, levels and new kinds of flag, and your own flags.</li>
         <li>It has <a href="claude.html">its own page</a>. What you type is still not hidden.</li>
       </ul>
       <p>To update, <a href="downloads/rose-for-claude.mcpb" download>download it</a> and open the file again.</p>
@@ -93,7 +97,6 @@
     <section aria-labelledby="older-h">
       <h2 id="older-h">Older versions</h2>
       <ul class="whats-new">
-        <li><span class="ver">0.4.0<small>Dec 2026</small></span><span>An answer map and checklist, four levels, four answer-quality flags (15 in all), your own flags, learning from your clicks, checks on attached files, and a note on leading questions. R.O.S.E. for Claude 0.3.0 had the same.</span></li>
         <li><span class="ver">0.2.1<small>20 Dec 2026</small></span><span>Fewer flags on things that are fine: no "very certain wording" flag after "almost" or "nearly" ("almost never"), or on words inside quotation marks, and counts such as "3 times" aren't treated as figures. The same words flagged more than once now show as one flag ("appears 3 times"), with every place still highlighted.</span></li>
         <li><span class="ver">0.2.0<small>19 Dec 2026</small></span><span>A second opinion: press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into your browser looks for what Shield's own checks missed, on your computer. A welcome page lets you choose "Everyday" or "For my work". Account numbers written after "is" or "was" ("my account is 4417…") are now hidden. New permissions, explained under <a href="use.html#perm-h">What it's allowed to do</a>.</span></li>
         <li><span class="ver">0.1.9<small>16 Dec 2026</small></span><span>Highlights stay readable on dark pages, such as ChatGPT's dark theme. Flags Canadian case citations, such as "R v Jordan, 2016 SCC 27", as citations to check (it had missed some, and called others "no citation").</span></li>

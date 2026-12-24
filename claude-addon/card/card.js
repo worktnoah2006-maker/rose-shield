@@ -123,6 +123,8 @@ function checklist(c) {
       rated: s.rated[f.n], onRate: function (v) { rate(f, v); },
       onDismiss: function () { callTool('rose_feedback', { source: f.source, type: f.type, choice: 'dismiss' }); s.gone[f.n] = true; draw(); },
       ticked: f.ticked, onTick: f.key ? function (on) { f.ticked = on; callTool('rose_ticks', { set: { key: f.key, on: on } }); draw(); } : null,
+      search: V.searchUrl(f.type, f.quote, Object.keys(details).map(function (k) { return details[k]; })),
+      onSearch: app ? function (url) { app.openLink({ url: url }).catch(function () {}); } : null,
       open: s.open[f.n], onOpen: function (o) { s.open[f.n] = o; },
     });
   }
@@ -177,6 +179,7 @@ function showFile(c) {
   card.append(header(n ? 'Hid ' + n + ' detail' + (n === 1 ? '' : 's') + ' in ' + c.name + ' before Claude read it.' : 'Opened ' + c.name + ': nothing to hide.'));
   if (n) card.append(detailsTable(c.hidden, 'Show what was hidden'));
   if (c.amountsLeft) card.append(make('p', 'muted small', c.amountsLeft + ' payment amount' + (c.amountsLeft === 1 ? ' was' : 's were') + ' left as written.'));
+  if (c.healthLeft) card.append(make('p', 'muted small', c.healthLeft + ' health word' + (c.healthLeft === 1 ? ' was' : 's were') + ' left as written: that is your choice in set-up.'));
   if (c.truncated) card.append(make('p', 'muted small', 'The file is long: Claude received only the first part.'));
   return card;
 }
@@ -212,7 +215,7 @@ function render(result) {
 if (window.ROSE_PREVIEW) {
   render(window.ROSE_PREVIEW);
 } else {
-  app = new App({ name: 'R.O.S.E.', version: '0.4.0' }, {}, { autoResize: true });
+  app = new App({ name: 'R.O.S.E.', version: '0.5.0' }, {}, { autoResize: true });
   app.ontoolresult = render;
   app.connect().catch(function () { root.append(showMessage('R.O.S.E. couldn’t connect to Claude’s app.', true)); });
 }

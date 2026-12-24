@@ -17,6 +17,13 @@
  * Lower case. A name with accents is listed with and without them.
  */
 window.ROSE_FIRST_NAMES = new Set((
+  // Added in 0.6.0, from many countries
+  'kev jimbo wes gaz baz seren ilinca terje torbjorn øystein oystein håkon aili paivi gösta gosta ' +
+  'wilber wilmer rigoberto eusebio evaristo efrain efraín abelardo anselmo agnieszka eliška eliska ' +
+  'bohumil ladislav nneka kelechi amaka serwaa prossy nakato mekdes almaz haile dawit yonas pushpa ' +
+  'vijaya fatiha yacine mekki hicham zineb houda soumaya turki bandar majed sultan hessa waleed ' +
+  'ahmet hüseyin huseyin efe kaan volkan tuğba tugba michiko seoyeon haeun weiwei lihua jianhua ' +
+  'oceane beryl mavis enid hyacinth percival shanique lakeisha ' +
   // Women's names
   'aaliyah abby abigail ada adriana adrienne agnes aileen aimee aisha alana alanna alberta alexa ' +
   'alexandra alexandria alexis alice alicia alina alisha alison allison alma alyssa amanda amelia amina ' +
@@ -378,6 +385,32 @@ window.ROSE_FIRST_NAMES = new Set((
 
 // Common surnames. Ones that are also everyday words (Baker, Hill, Young) are left out.
 window.ROSE_SURNAMES = new Set((
+  // Added in 0.6.0, from many countries
+  'castellan pritchard haugen myklebust feldman wimmer hofstätter hofstatter ceban lupu mureșan ' +
+  'muresan quispe pemberton hanley kemble ashcombe harrow whitman oyelaran nyström nystrom ' +
+  'østergaard ostergaard haugland virtanen korhonen nieminen mäkinen makinen laine heikkinen ' +
+  'pedersen nilsen kristiansen berntsen halvorsen iversen karlsson nilsson pettersson sandberg ' +
+  'bergström bergstrom krajewski kaminski kamiński lewandowski zielinski zieliński szymański ' +
+  'szymanski woźniak wozniak dąbrowski dabrowski kozłowski kozlowski jankowski mazur krawczyk ' +
+  'piotrowski grabowski nowakowski pawłowski pawlowski zawadzka krajewska wisniewska wisniewski ' +
+  'svoboda novotný novotny dvořák dvorak černý procházka prochazka kučera kucera veselý horák horak ' +
+  'němec nemec ionescu radu dumitru stan stoica gheorghe matei ciobanu rusu dimitrov dimitrova ' +
+  'georgiev georgieva todorov todorova nikolov nikolova papadakis nikolaidis pappas kaya çelik ' +
+  'celik şahin sahin yıldız yildiz öztürk ozturk aydın aydin ozdemir doğan dogan kılıç kilic aslan ' +
+  'çetin cetin koç okoro eze obi nwosu achebe balogun ogunleye afolabi olawale abiodun agyeman ' +
+  'sesay koroma conteh bangura mwangi njoroge kariuki otieno ochieng odhiambo wanjala oduya ' +
+  'ssekandi nakato mugisha museveni tesfaye bekele girma alemu dlamini khumalo mokoena mthembu ' +
+  'sithole pillay govender moodley botha coetzee merwe pretorius swanepoel deshpande iyengar naidu ' +
+  'chowdhury mukherjee chatterjee ghosh rawat negi bisht rathore chauhan dhillon grewal bajwa ' +
+  'benali hamidouche belkacem bouzid mansoori harbi qahtani ghamdi otaibi zahrani shammari dosari ' +
+  'mutairi hashimi haddad mansour warsame bélanger belanger simard caron beaulieu cloutier dubé ' +
+  'dube lacombe verdier delacroix treviño trevino villarreal cisneros cordero escobedo quintanilla ' +
+  'zavala barragán barragan paredes antunes moura vasconcelos nogueira cavalcanti queiroz ferrante ' +
+  'bertoni lombardi galli fontana barbieri inoue kimura hayashi mori pruszynski bunting fairley ' +
+  'hallam lawson kettering maddox renshaw thackeray wainwright braithwaite ramsbottom entwistle ' +
+  'ormerod postlethwaite cholmondeley featherstone hargreave hargreaves dunleavy fitzpatrick ' +
+  'o\'hagan o\'reilly o\'connor o\'sullivan mcdermott mcgrath mckenzie mclaughlin sutherland drummond ' +
+  'farquhar ' +
   'abbott abdi abdullahi abrams acosta adams adebayo adeyemi agarwal aguilar aguirre ahmadi akhtar ' +
   'alexander allen alvarado alvarez andersen anderson anderssen andersson andrews appiah arslan asante ' +
   'atkinson avila ayala bailey baldwin banerjee barnes barrera barrett becker beltran beltrán benkirane ' +

@@ -39,7 +39,7 @@
     <!-- P7.1 Heading and P7.2 intro -->
     <div class="page-head">
       <h1>Set up R.O.S.E. Shield</h1>
-      <p class="lead">A few quick questions, then you see your rules and try them on an example. About a minute or two.</p>
+      <p class="lead">Up to five quick questions, then you see your rules and try them on an example. About a minute.</p>
       <p class="privacy-note">You don't have to answer: <a href="use.html">skip to installing</a>, and every rule starts on. Your answers are saved only in this browser.</p>
     </div>
 
@@ -65,33 +65,17 @@
       <!-- Work -->
       <div data-path="work" hidden>
         <fieldset class="q">
-          <legend>What kind of work is it?</legend>
+          <legend>What kind of work is it? <span class="q-hint">The only one you have to answer.</span></legend>
           <div class="chips" data-q="business" data-type="radio" data-labels="business"></div>
         </fieldset>
         <fieldset class="q">
-          <legend>How many people work there?</legend>
-          <div class="chips" data-q="size" data-type="radio"></div>
-        </fieldset>
-        <fieldset class="q">
-          <legend>What is your role?</legend>
-          <div class="chips" data-q="role" data-type="radio"></div>
-        </fieldset>
-        <fieldset class="q">
-          <legend>What private information do you handle? <span class="q-hint">Choose all that apply.</span></legend>
+          <legend>What private information do you handle? <span class="q-hint">Optional.</span></legend>
           <div class="chips" data-q="info" data-type="checkbox"></div>
           <p class="health-answer" hidden></p>
         </fieldset>
         <fieldset class="q">
-          <legend>What worries you most about using AI at work? <span class="q-hint">Choose all that apply.</span></legend>
+          <legend>What worries you most about using AI at work? <span class="q-hint">Optional.</span></legend>
           <div class="chips" data-q="worries" data-type="checkbox"></div>
-        </fieldset>
-        <fieldset class="q">
-          <legend>Which kinds of AI tools do you use? <span class="q-hint">Choose all that apply.</span></legend>
-          <div class="chips" data-q="tools" data-type="checkbox"></div>
-        </fieldset>
-        <fieldset class="q">
-          <legend>Today, who checks AI-written work before it goes out?</legend>
-          <div class="chips" data-q="checks" data-type="radio"></div>
         </fieldset>
       </div>
 
@@ -212,8 +196,8 @@
     function showPath() {
       form.querySelectorAll('[data-path]').forEach(function (div) { div.hidden = div.dataset.path !== chosen(); });
     }
-    // Picking health information says at once that it isn't hidden.
-    const health = (ROSE.NOT_HIDDEN && ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden: R.O.S.E. Shield can’t spot it.';
+    // Picking health information says at once what Shield does with it.
+    const health = ROSE.HEALTH_NOTE || 'Shield spots common health words and asks before hiding them. It misses some.';
     function showHealth() {
       form.querySelectorAll('.health-answer').forEach(function (p) {
         p.textContent = health;
@@ -224,19 +208,7 @@
     showPath();
     showHealth();
 
-    // "None yet" and "Not sure" can't be picked alongside a tool.
-    const tools = form.querySelectorAll('input[name="work-tools"]');
-    function exclusive(input) { return input.value === 'none' || input.value === 'unsure'; }
-    tools.forEach(function (input) {
-      input.addEventListener('change', function () {
-        if (!input.checked) return;
-        tools.forEach(function (other) {
-          if (other !== input && (exclusive(input) || exclusive(other))) other.checked = false;
-        });
-      });
-    });
-
-    // Every question showing needs an answer. Everyday people can leave the tick boxes empty.
+    // Only "for you or for work" and the kind of work need an answer.
     const summary = document.getElementById('form-error');
     const questions = Array.prototype.slice.call(form.querySelectorAll('fieldset.q'));
     questions.forEach(function (box, i) {
@@ -251,7 +223,7 @@
     function needed() {
       return questions.filter(function (box) {
         const path = box.closest('[data-path]');
-        return !path || (path.dataset.path === 'work' && chosen() === 'work');
+        return !path || (chosen() === 'work' && !!box.querySelector('[data-q="business"]'));
       });
     }
     function isAnswered(box) { return !!box.querySelector('input:checked'); }
@@ -284,12 +256,8 @@
       const next = {
         for: path,
         business: one('business'),
-        size: one('size'),
-        role: one('role'),
         info: data.getAll(path + '-info'),
         worries: data.getAll(path + '-worries'),
-        tools: path === 'work' ? data.getAll('work-tools') : [],
-        checks: one('checks'),
       };
       // New answers mean new suggestions, so any earlier rule choices are cleared.
       ROSE.save({ answers: next, rules: null, savedAt: new Date().toISOString() });

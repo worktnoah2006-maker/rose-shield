@@ -89,19 +89,31 @@ const vault = (n) => ({ entries: Array.from({ length: n }, (x, i) => ({ placehol
   ok(d.vault.entries.length === 0 && Date.now() - t < 12000, 'without the background script, the page still starts and a send isn’t held up');
 
   // Old settings.
-  const S = p.ROSE_STORE, rules = p.ROSE.RULES.map((x) => x.id).filter((x) => x !== 'health'), hasSecrets = rules.includes('secrets');
+  const S = p.ROSE_STORE, rules = p.ROSE.RULES.map((x) => x.id);
   let s = S.settingsFrom({ rules: ['names', 'health', 'casename'], flagsVersion: 3, mode: 'work' });
-  ok(!s.rules.includes('health') && (!hasSecrets || s.rules.includes('secrets')) && !s.rules.includes('citation') && s.flagsVersion === 4 && s.autoNames === false, 'version 3 settings: health gone, secrets added, choices kept: ' + s.rules.join(','));
+  ok(s.rules.includes('health') && s.rules.includes('secrets') && !s.rules.includes('citation') && s.flagsVersion === 5 && same(s.ask, { amounts: 'ask', names: 'ask', health: 'ask' }), 'version 3 settings: health and secrets added, choices kept: ' + s.rules.join(','));
   s = S.settingsFrom({ rules: ['names'], flagsVersion: 3, mode: 'everyday' });
   ok(s.rules.includes('citation') && !s.rules.includes('casename'), 'version 3 Everyday: references on, court cases still off');
   s = S.settingsFrom({ rules: ['names'], flagsVersion: 4, mode: 'everyday', autoNames: true });
-  ok(same(s.rules, ['names']) && s.autoNames, 'version 4 settings are left alone');
-  ok(same(S.withMode(S.settingsFrom({ flagsVersion: 4, rules: rules }), 'everyday').rules, rules.filter((x) => x !== 'casename')), 'Everyday switches off only casename');
+  ok(same(s.rules, ['names', 'health']) && same(s.ask, { amounts: 'ask', names: 'hide', health: 'ask' }) && !('autoNames' in s), 'version 4 settings: only health is added, and “hide every name” becomes “always hide” for names');
+  s = S.settingsFrom({ rules: ['names'], flagsVersion: 5, mode: 'everyday', autoNames: true, ask: { amounts: 'send', names: 'send', health: 'hide' } });
+  ok(same(s.rules, ['names']) && same(s.ask, { amounts: 'send', names: 'ask', health: 'hide' }), 'version 5 settings are left alone; names can’t be set to “always send”');
+  ok(same(S.settingsFrom({ rules: [], flagsVersion: 5, ask: { amounts: 'x', health: 1 } }).ask, { amounts: 'ask', names: 'ask', health: 'ask' }) && same(S.settingsFrom({ rules: [], ask: 'hide' }).ask, { amounts: 'ask', names: 'ask', health: 'ask' }), 'a damaged choice goes back to asking');
+  const V0 = JSON.parse(read('extension/manifest.json')).version;
+  ok(S.RELEASE.version === V0 && /^\d{4}-\d\d-\d\d$/.test(S.RELEASE.date), 'store.js has the release date of the version in manifest.json (' + V0 + ')');
+  const M = JSON.parse(read('extension/manifest.json'));
+  ok(M.description.length <= 132 && !M.update_url, 'the description fits the stores’ 132 characters: ' + M.description.length);
+  ok(S.fromStore() === false, 'loaded from a folder: Settings shows the zip steps');
+  p.chrome.runtime.getManifest = () => ({ version: '0', update_url: 'https://example.com/crx' });
+  ok(S.fromStore() === true, 'from a store: it doesn’t');
+  const day = (n) => new Date(S.RELEASE.date + 'T12:00:00').getTime() + n * 864e5;
+  ok(S.daysOld(day(0)) === 0 && S.daysOld(day(-3)) === 0 && S.daysOld(day(61)) === 61 && S.ageText(0) === 'released today' && S.ageText(1) === 'released 1 day ago' && S.ageText(61) === 'released 2 months ago', 'the age of this version, in words');
+  ok(same(S.withMode(S.settingsFrom({ flagsVersion: 5, rules: rules }), 'everyday').rules, rules.filter((x) => x !== 'casename')), 'Everyday switches off only casename');
   ok(same(S.parseTerms('1. Ann Lee\r\n• Bo Diaz, ann lee\n"Cy Ng"\tDee Fox; E\n3M\n2nd Street'), ['Ann Lee', 'Bo Diaz', 'Cy Ng', 'Dee Fox', '3M', '2nd Street']), 'a pasted list: bullets, numbers, quotes and repeats go');
   ok(S.parseTerms(Array.from({ length: 6000 }, (x, i) => 'Name ' + i).join('\n')).length === 5000, 'a very long list is cut at 5,000');
 
   // Setup files.
-  const X = p.ROSE_SETUP_FILE, mine = Object.assign(S.defaultSettings(), { terms: ['Ann Lee'], autoNames: true, mode: 'everyday',
+  const X = p.ROSE_SETUP_FILE, mine = Object.assign(S.defaultSettings(), { terms: ['Ann Lee'], ask: { amounts: 'send', names: 'hide', health: 'ask' }, mode: 'everyday',
     rules: ['names', 'citation'], own: [{ id: 'own-a1', name: 'US law', description: 'mentions of US law', phrases: ['HIPAA'], level: 'clear' }], extra: { nosource: ['insiders say'] } });
   ok(!X.build(mine, false).includes('Ann Lee') && X.build(mine, true).includes('Ann Lee'), 'the names list is in the file only when asked for');
   let f = X.read(X.build(mine, true));
@@ -109,12 +121,17 @@ const vault = (n) => ({ entries: Array.from({ length: n }, (x, i) => ({ placehol
   let list = X.changes(theirs, f.data);
   ok(list.some((c) => c.off && /account/i.test(c.text)) && list.some((c) => /Adds your own flag/.test(c.text)) && !list.some((c) => c.names), 'opening says what will change: ' + list.length + ' lines, names already there are not repeated');
   let next = X.apply(theirs, f.data);
-  ok(same(next.terms, ['ann lee', 'Bo Diaz']) && same(next.rules, ['names', 'citation']) && next.own.length === 1 && next.autoNames && theirs.own.length === 0, 'applying merges names and leaves the old settings object alone');
+  ok(same(next.terms, ['ann lee', 'Bo Diaz']) && same(next.rules, ['names', 'citation']) && next.own.length === 1 && same(next.ask, mine.ask) && theirs.own.length === 0, 'applying merges names and leaves the old settings object alone');
   ok(X.changes(next, f.data).length === 0, 'opening the same file twice changes nothing');
   const good = JSON.parse(X.build(mine, true));
   const refused = (change, why) => { const o = JSON.parse(JSON.stringify(good)); change(o); const r2 = X.read(JSON.stringify(o)); ok(!!r2.error && !r2.data, 'refused: ' + why + ' (' + r2.error + ')'); };
   ok(!!X.read('hello').error && !!X.read('[]').error && !!X.read('null').error && !!X.read('{"rules":[]}').error, 'refused: not a setup file');
   ok(!!X.read('x'.repeat(3e6)).error, 'refused: too big');
+  ok(list.some((c) => c.off && c.text === 'Payment amounts: always sent as written, without asking') && list.some((c) => c.text === 'Names it spots: always hidden, without asking'), 'opening says what won’t be asked about any more');
+  const older = JSON.parse(JSON.stringify(good)); delete older.ask;
+  ok(good.autoNames === true && same(X.apply(Object.assign(S.defaultSettings(), { ask: { amounts: 'hide', names: 'ask', health: 'send' } }), X.read(JSON.stringify(older)).data).ask, { amounts: 'hide', names: 'hide', health: 'send' }), 'a file from 0.5.0 changes only the choice about names');
+  refused((o) => { o.ask.names = 'send'; }, 'a choice to always send names');
+  refused((o) => { o.ask = ['hide']; }, 'choices of the wrong type');
   refused((o) => { o.version = 2; }, 'another version');
   refused((o) => { o.rules = 'names'; }, 'rules of the wrong type');
   refused((o) => { o.names = ['a'.repeat(300)]; }, 'a name that is too long');
@@ -127,6 +144,19 @@ const vault = (n) => ({ entries: Array.from({ length: n }, (x, i) => ({ placehol
   ok(next.paused === false && next.uploads === true && same(Object.keys(next.extra), ['nosource']) && !next.rules.includes('madeup'), 'fields it doesn’t know are ignored (it can’t pause Shield or stop file checks)');
   ok(X.read(JSON.stringify(Object.assign({}, good, { names: ['Bo\u202eDiaz\n<b>'] }))).data.names[0] === 'Bo Diaz <b>', 'control characters are taken out of names');
   ok(!!X.read(JSON.stringify(good), () => 'no').error, 'own flags go through the same check as ones typed in Settings');
+
+  // Nothing real in saved examples, and no "Search for it" with a hidden person's surname.
+  const c2 = { console, setTimeout }; c2.window = c2; c2.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }; c2.sessionStorage = c2.localStorage; c2.addEventListener = () => {}; vm.createContext(c2);
+  ['site/first-names.js', 'site/flags.js', 'site/check-view.js', 'site/rose-setup.js', 'site/engine.js', 'extension/store.js'].forEach((f) => vm.runInContext(read(f), c2));
+  const kept = c2.ROSE_STORE.addExample(null, 'vague', 'Emily Ross pays $400 for asthma at Bluefin', ['Bluefin']).examples[0].text;
+  ok(!/Emily|Ross|400|asthma|Bluefin/i.test(kept), 'details sent as written are swapped out of saved examples');
+  const priv = c2.ROSE_STORE.privateWords({ entries: [{ kind: 'NAME', value: 'Maria Chen' }] }, { terms: ['Oakfield Joinery'] });
+  const link = (q) => c2.ROSE_VIEW.searchUrl('casename', q, priv);
+  ok(!link('Chen v. Lakeside Freight') && !link('Oakfield v. Lakeside') && !!link('Marsh v. Oduya'), 'no search link for a hidden person’s surname');
+  // A placeholder typed by the person keeps its number.
+  const v2 = new c2.ROSE_ENGINE.Vault(), typed = 'As [NAME_1] said, call Sarah Chen.';
+  const r2 = c2.ROSE_ENGINE.protect(typed, { rules: c2.ROSE.activeRules(null), terms: ['Sarah Chen'], vault: v2 });
+  ok(/\[NAME_2\]/.test(r2.safeText) && v2.restore(r2.safeText).text === typed, 'a typed [NAME_1] never turns into somebody else');
 
   console.log(bad ? bad + ' FAILED' : 'all passed');
   process.exit(bad ? 1 : 0);

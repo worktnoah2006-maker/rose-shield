@@ -4,7 +4,7 @@
 
 R.O.S.E. Shield is a browser extension for Chrome and Edge. It works inside ChatGPT and Claude:
 
-- **Before you send,** it hides sensitive details (names on your list, ID and account numbers, addresses and postal codes, phone numbers and more) by swapping them for placeholders such as `[NAME_1]`.
+- **Before you send,** it hides sensitive details (names, ID and account numbers, addresses, phone numbers, passwords and more, and it asks about common health words) by swapping them for placeholders such as `[NAME_1]`.
 - **In the answer,** it puts your details back on your screen and flags the parts worth checking: a map of the answer and a checklist, with 15 kinds of flag in 4 levels.
 - **Second opinion (from 0.2.0):** press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into Chrome looks for what Shield's own checks missed, on your computer, then goes over its own flags again. (In Edge, hiding and flags work, but Edge's built-in AI is still off by default, so the second opinion needs Chrome for now.)
 
@@ -14,7 +14,7 @@ It runs on your computer. It has no server and never sends your messages or deta
 
 ## R.O.S.E. for Claude
 
-An add-on for Claude's desktop app (Windows and Mac), in [`claude-addon/`](claude-addon/README.md). After each answer, a R.O.S.E. card under it points to the parts worth checking, with the same map, checklist and 15 kinds of flag as Shield. Claude's review of its own answer is held to R.O.S.E.'s rules and marked as coming from the same company's AI. Files Claude reads through R.O.S.E. get their details swapped for placeholders first. What you type isn't hidden. Download the `.mcpb` file from the website's [download page](https://worktnoah2006-maker.github.io/rose-shield/use.html#claude-h).
+An add-on for Claude's desktop app (Windows and Mac), in [`claude-addon/`](claude-addon/README.md). After each answer, a R.O.S.E. card under it points to the parts worth checking, with the same map, checklist and 15 kinds of flag as Shield. Claude's review of its own answer is held to R.O.S.E.'s rules and marked as coming from the same company's AI. Files Claude reads through R.O.S.E. get their details swapped for placeholders first. What you type isn't hidden. Download the `.mcpb` file from the website's [download page](https://worktnoah2006-maker.github.io/rose-shield/claude.html).
 
 ## Install
 

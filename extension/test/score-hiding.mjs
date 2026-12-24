@@ -1,5 +1,6 @@
 // TEST ONLY (not in the download zip). How often Shield's hiding works, on made-up messages that were
-// written by an AI that never saw Shield's code or website, and never used for tuning.
+// written by an AI that never saw Shield's code or website. Its misses guided part of 0.6.0, so from then on
+// it is a regression set, not a fair score. The website uses newer messages, which aren't published.
 //   node extension/test/score-hiding.mjs [folder with engine.js] [set.json]
 // "First day" = no names listed. A detail counts as hidden or asked about only when all of it is covered.
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
@@ -12,7 +13,7 @@ const E = w.ROSE_ENGINE, rules = w.ROSE.activeRules(null);
 
 // Where each hidden part sat in the original message.
 function spans(msg, terms, choice) {
-  const r = E.protect(msg, { rules, terms, notNames: [], vault: new E.Vault(), nameChoice: choice, amountChoice: choice });
+  const r = E.protect(msg, { rules, terms, notNames: [], vault: new E.Vault(), nameChoice: choice, amountChoice: choice, healthChoice: choice });
   let sp = 0, op = 0; const out = [];
   for (const h of r.hidden) { const i = r.safeText.indexOf(h.placeholder, sp); const s = op + i - sp; out.push({ s, e: s + h.value.length, text: h.value }); op = s + h.value.length; sp = i + h.placeholder.length; }
   if (out.some((o) => msg.slice(o.s, o.e) !== o.text)) throw new Error('could not line up the hidden parts');

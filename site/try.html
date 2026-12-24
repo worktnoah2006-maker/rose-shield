@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
-  <style>.pre-line { white-space: pre-line; overflow-wrap: anywhere; } #message-text u { text-underline-offset: 3px; } .health-note { font-weight: 600; }</style>
+  <style>.pre-line { white-space: pre-line; overflow-wrap: anywhere; } #message-text u { text-underline-offset: 3px; } .health-note { font-weight: 600; } .ask-kind { border: 0; padding: 0; margin: 0.75rem 0; } .ask-kind legend { font-weight: 600; padding: 0; } .ask-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; } .ask-kind label { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; } .ask-note { font-size: 0.875rem; } .ask-not { min-height: 32px; }</style>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -41,7 +41,7 @@
     <div class="page-head">
       <h1>Try R.O.S.E. Shield</h1>
       <p class="lead">Pick an example. R.O.S.E. Shield hides private details behind placeholders (stand-ins such as [NAME_1]) before the message is sent, then flags the parts of the AI's answer that are worth checking.</p>
-      <p class="privacy-note">A practice version: the examples are made up, no real AI is connected, and nothing leaves this page. The hiding and the flags come from the same code the extension uses.</p>
+      <p class="privacy-note">A practice version: the examples are made up, no real AI is connected, and nothing leaves this page. The hiding and the flags come from the same code the extension uses. The flags don’t check facts: they show where to look.</p>
     </div>
 
     <!-- P9.3 Pick an example -->
@@ -74,11 +74,13 @@
       <h2 id="out-h"><span class="step-number">3.</span>What the AI receives</h2>
       <div class="warning-card pop" id="warn" role="group" aria-labelledby="warn-label" tabindex="-1" hidden>
         <span class="label" id="warn-label">R.O.S.E. Shield asks first</span>
-        <p><strong id="warn-what"></strong><br><span id="warn-why"></span></p>
+        <p><strong id="warn-title"></strong><br>Your message hasn’t been sent yet. Ticked ones are swapped for stand-ins such as [NAME_1].</p>
+        <div id="warn-list"></div>
         <div class="choice-row">
-          <button type="button" class="choice" id="warn-hide"></button>
-          <button type="button" class="choice" id="warn-send"></button>
+          <button type="button" class="choice" id="warn-hide">Hide ticked and continue</button>
+          <button type="button" class="choice" id="warn-send">Send as written</button>
         </div>
+        <p class="ask-note">“Always do this” works for this demo only. In the extension you can change it in Settings.</p>
       </div>
       <div class="stage" id="out-stage" hidden>
         <div class="chat-msg">

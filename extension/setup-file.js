@@ -4,8 +4,8 @@
  *
  *   build(settings, withNames)     -> the file's text. Without withNames, no name is in it.
  *   read(text, checkOwn)           -> { data } or { error: 'plain words' }. Nothing is changed.
- *   apply(settings, data)          -> new settings. Rules, "What you use AI for" and "hide without
- *                                     asking" become the file's. Lists only grow: names, your own flags
+ *   apply(settings, data)          -> new settings. Rules, "What you use AI for" and the choices under
+ *                                     "When Shield isn't sure" become the file's. Lists only grow: names, your own flags
  *                                     and added words are added to what's there.
  *   changes(settings, data)        -> what apply() would do, as [{ text, off, names }] (off: it switches
  *                                     something off)
@@ -32,7 +32,8 @@ window.ROSE_SETUP_FILE = (function () {
     const out = {
       kind: KIND, version: VERSION,
       note: withNames ? 'This file holds a list of names. Share it only with people who may see them.' : 'This file holds settings only. It has no names from the names list.',
-      mode: s.mode, autoNames: !!s.autoNames, rules: s.rules,
+      // autoNames is for 0.5.0, which can open this file too.
+      mode: s.mode, autoNames: s.ask.names === 'hide', ask: Object.assign({}, s.ask), rules: s.rules,
       own: s.own.map(function (o) { return { id: o.id, name: o.name, description: o.description, phrases: o.phrases, level: o.level, off: !!o.off }; }),
       extra: s.extra,
     };
@@ -73,12 +74,16 @@ window.ROSE_SETUP_FILE = (function () {
       if (!Array.isArray(d.rules) || d.rules.length > 200 || d.rules.some(function (r) { return typeof r !== 'string'; })) refuse('Its rules can’t be read.');
       if (d.mode !== 'work' && d.mode !== 'everyday') refuse('Its “What you use AI for” choice can’t be read.');
       if (typeof d.autoNames !== 'boolean') refuse('Its choice about names can’t be read.');
+      // A file from 0.5.0 has the choice about names only: the other two stay as they are here.
+      const ASK = window.ROSE_STORE.ASK, ask = has(d, 'ask') ? d.ask : { names: d.autoNames ? 'hide' : 'ask' };
+      if (!isObject(ask) || Object.keys(ASK).some(function (k) { return has(ask, k) && ASK[k].indexOf(ask[k]) === -1; })) refuse('Its choices about what to ask can’t be read.');
       const own = has(d, 'own') ? d.own : [];
       if (!Array.isArray(own) || own.length > MAX.own) refuse('Its list of flags can’t be read.');
       const extra = has(d, 'extra') ? d.extra : {};
       if (!isObject(extra)) refuse('Its added words can’t be read.');
       const data = {
-        mode: d.mode, autoNames: d.autoNames,
+        mode: d.mode,
+        ask: Object.keys(ASK).reduce(function (o, k) { if (has(ask, k)) o[k] = ask[k]; return o; }, {}),
         rules: known.filter(function (id) { return d.rules.indexOf(id) !== -1; }),
         own: own.map(function (o) {
           if (!isObject(o) || typeof o.id !== 'string' || !/^own-[a-z0-9-]{1,40}$/.test(o.id) || !has(F.LEVELS, o.level)) refuse('One of its flags can’t be read.');
@@ -113,7 +118,7 @@ window.ROSE_SETUP_FILE = (function () {
     const extra = Object.assign({}, s.extra);
     Object.keys(d.extra).forEach(function (id) { extra[id] = (extra[id] || []).concat(added(extra[id] || [], d.extra[id])); });
     return Object.assign({}, s, {
-      mode: d.mode, autoNames: d.autoNames, rules: d.rules.slice(), extra: extra, setupDone: true,
+      mode: d.mode, ask: Object.assign({}, s.ask, d.ask), rules: d.rules.slice(), extra: extra, setupDone: true,
       own: s.own.map(function (o) { return d.own.find(function (n) { return n.id === o.id; }) || o; })
         .concat(d.own.filter(function (n) { return !s.own.some(function (o) { return o.id === n.id; }); })),
       terms: s.terms.concat(added(s.terms, d.names)).slice(0, window.ROSE_STORE.MAX_TERMS),
@@ -130,7 +135,11 @@ window.ROSE_SETUP_FILE = (function () {
       if (!was && now) out.push({ text: 'Switches on: ' + say(id) });
     });
     if (s.mode !== d.mode) out.push({ text: 'Changes “What you use AI for” to ' + (d.mode === 'everyday' ? 'Everyday' : 'For my work') });
-    if (s.autoNames !== d.autoNames) out.push(d.autoNames ? { text: 'Switches on: hide every name it spots without asking' } : { text: 'Switches off: hide every name it spots without asking. It asks about each one instead', off: true });
+    [['amounts', 'Payment amounts'], ['names', 'Names it spots'], ['health', 'Health details']].forEach(function (p) {
+      const now = d.ask[p[0]];
+      if (now === undefined || now === s.ask[p[0]]) return;
+      out.push({ text: p[1] + ': ' + { ask: 'Shield will ask each time', hide: 'always hidden, without asking', send: 'always sent as written, without asking' }[now], off: now === 'send' || s.ask[p[0]] === 'hide' });
+    });
     d.own.forEach(function (n) {
       const o = s.own.find(function (x) { return x.id === n.id; });
       if (!o) out.push({ text: 'Adds your own flag “' + n.name + '”: ' + n.description });

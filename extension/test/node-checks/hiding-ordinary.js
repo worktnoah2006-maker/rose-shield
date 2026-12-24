@@ -120,7 +120,7 @@ Is the M1 MacBook with 8GB of memory enough, or do I need 16GB?
 const SKIP=/Jane Eyre/;
 let bad=0,n=0;
 for(const t of ORDINARY){
-  const v=new E.Vault();const r=E.protect(t,{rules,terms:[],notNames:[],vault:v,nameChoice:'hide',amountChoice:'hide'});
+  const v=new E.Vault();const r=E.protect(t,{rules,terms:[],notNames:[],vault:v,nameChoice:'hide',amountChoice:'hide',healthChoice:'hide'});
   if(SKIP.test(t))continue;
   n++;if(r.safeText!==t){bad++;console.log('FAIL',t,'->',r.hidden.map(h=>h.kind+':'+h.value).join(' | '));}
 }

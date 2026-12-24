@@ -49,18 +49,19 @@
     return pdfjs;
   }
 
-  // Guessed names are hidden: there's no one to ask name by name. Payment amounts are left as written
-  // unless the person ticks "Also hide payment amounts" on the card.
-  function protectOptions(vault, amounts) {
-    return { rules: settings.rules, terms: settings.terms, notNames: settings.notNames, vault: vault, nameChoice: 'hide', amountChoice: amounts ? 'hide' : 'send' };
-  }
-  // The function files.js hides with. found and amounts, if given, collect what it came across.
-  function hider(vault, hideAmounts, found, amounts) {
-    const options = protectOptions(vault, hideAmounts);
+  // Guessed names are hidden: there's no one to ask name by name. The card has a tick for health words
+  // and one for payment amounts. They start as the person's own choice in Settings (ask), and when
+  // there is none, health words are hidden and payment amounts stay as written.
+  function startTicks() { return { health: settings.ask.health !== 'send', amounts: settings.ask.amounts === 'hide' }; }
+  // The function files.js hides with. ticks: { health, amounts } = true to hide that kind. found and
+  // left, if given, collect what was hidden and what was left as written.
+  function hider(vault, ticks, found, left) {
+    const options = { rules: settings.rules, terms: settings.terms, notNames: settings.notNames, vault: vault, file: true,
+      nameChoice: 'hide', healthChoice: ticks.health ? 'hide' : 'send', amountChoice: ticks.amounts ? 'hide' : 'send' };
     const hide = function (text) {
       const p = E.protect(text, options);
       if (found) p.hidden.forEach(function (h) { found.push(h); });
-      if (amounts) p.sentAsWritten.forEach(function (a) { amounts.push(a.value); });
+      if (left) p.sentAsWritten.forEach(function (a) { left.push(a); });
       return p.safeText;
     };
     // Cells under a heading such as "Client" are names, whatever they look like.
@@ -71,27 +72,35 @@
       if (found) found.push({ kind: kind, value: v, placeholder: placeholder });
       return placeholder;
     };
+    // Cells under "Diagnosis" or "Allergies" are health details, on Shield's list of words or not.
+    if (settings.rules.indexOf('health') !== -1 && ticks.health) hide.asHealth = function (value) {
+      const v = value.replace(/\s+/g, ' ').trim();
+      const placeholder = vault.placeholderFor('HEALTH', v);
+      if (found) found.push({ kind: 'HEALTH', value: v, placeholder: placeholder });
+      return placeholder;
+    };
     return hide;
   }
   function bytesOf(file) { return file.arrayBuffer().then(function (ab) { return new Uint8Array(ab); }); }
 
-  // -> Promise<[{ file, bytes, kind, found: [{ kind, value }], amounts: [..], unchecked: [..], scanned, error, why }]>
+  // found: what a safe copy would hide. left: health words and payment amounts it would leave as written.
+  // -> Promise<[{ file, bytes, kind, found: [{ kind, value }], left: [{ kind, value }], unchecked: [..], scanned, error, why }]>
   function inspect(files) {
     return Promise.all(files.map(function (file) {
       const kind = FILES.kindOf(file.name);
-      if (!kind) return { file: file, kind: null, found: [], amounts: [], unchecked: [], why: FILES.whyNot(file.name) };
-      if (file.size > 20 * 1024 * 1024) return { file: file, kind: kind, found: [], amounts: [], unchecked: [], error: 'It’s too big to check (over 20 MB).' };
+      if (!kind) return { file: file, kind: null, found: [], left: [], unchecked: [], why: FILES.whyNot(file.name) };
+      if (file.size > 20 * 1024 * 1024) return { file: file, kind: kind, found: [], left: [], unchecked: [], error: 'It’s too big to check (over 20 MB).' };
       return bytesOf(file).then(function (bytes) {
         return FILES.read(bytes, file.name, getPdfjs).then(function (r) {
-          const out = { file: file, kind: kind, bytes: bytes, found: [], amounts: [], unchecked: r.unchecked || [], scanned: r.scanned };
+          const out = { file: file, kind: kind, bytes: bytes, found: [], left: [], unchecked: r.unchecked || [], scanned: r.scanned };
           if (r.scanned) return out;
-          const hide = hider(new E.Vault(), false, out.found, out.amounts);
+          const hide = hider(new E.Vault(), startTicks(), out.found, out.left);
           // Spreadsheets are checked by making the safe copy, so what's listed is what it would hide.
           if (FILES.isTable(file.name)) return FILES.safeCopy(bytes, file.name, hide, getPdfjs).then(function () { return out; });
           hide(r.text);
           return out;
         });
-      }).catch(function (err) { return { file: file, kind: kind, found: [], amounts: [], unchecked: [], error: err && err.plain ? 'It’s ' + err.plain + '.' : 'It couldn’t be read. It may be damaged or protected with a password.' }; });
+      }).catch(function (err) { return { file: file, kind: kind, found: [], left: [], unchecked: [], error: err && err.plain ? 'It’s ' + err.plain + '.' : 'It couldn’t be read. It may be damaged or protected with a password.' }; });
     }));
   }
 
@@ -189,7 +198,13 @@
     }
     const rows = [];
     let more = 0;
-    const amounts = [].concat.apply([], withDetails.map(function (r) { return r.amounts.slice(0, 1000); })).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    // What there is of one kind, hidden or not, for the ticks: "such as asthma and insulin".
+    const start = startTicks();
+    const some = function (kind) {
+      return [].concat.apply([], withDetails.map(function (r) { return r.found.concat(r.left).filter(function (x) { return x.kind === kind; }).slice(0, 1000); }))
+        .map(function (x) { return x.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    };
+    const health = some('HEALTH'), amounts = some('AMOUNT');
     const missed = unread.map(function (r) { return r.file.name; })
       .concat(withDetails.filter(function (r) { return r.unchecked.length; }).map(function (r) { return r.unchecked.join(', ') + ' in ' + r.file.name; }));
     withDetails.forEach(function (r) {
@@ -209,7 +224,10 @@
         (more > 0 ? ' ' + more + ' more not shown here.' : '') +
         (missed.length ? ' Not checked: ' + missed.join('; ') + '.' : ''),
       rows: rows,
-      tick: amounts.length ? { label: 'Also hide payment amounts, such as ' + amounts.slice(0, 2).join(' and ') } : null,
+      ticks: [
+        health.length ? { id: 'health', on: start.health, label: 'Hide health words, such as ' + health.slice(0, 2).join(' and ') } : null,
+        amounts.length ? { id: 'amounts', on: start.amounts, label: 'Also hide payment amounts, such as ' + amounts.slice(0, 2).join(' and ') } : null,
+      ].filter(Boolean),
       buttons: [['Save a safe copy', 'safe'], ['Upload the original anyway', 'go'], ['Cancel', 'cancel']],
       onChoice: function (c, ticked) {
         if (c === 'go') return release();
@@ -232,12 +250,12 @@
     });
   }
 
-  function saveSafeCopies(list, hideAmounts) {
+  function saveSafeCopies(list, ticks) {
     let vault;
     // The saved details as they are now: a message sent a moment ago may have used new numbers.
     return STORE.get(['vault']).then(function (d) {
       vault = E.Vault.fromJSON(d.vault);
-      const hide = hider(vault, hideAmounts);
+      const hide = hider(vault, Object.assign(startTicks(), ticks));
       return Promise.all(list.map(function (r) { return FILES.safeCopy(r.bytes, r.file.name, hide, getPdfjs); }));
     }).then(function (copies) {
       return STORE.set({ vault: vault.toJSON() }).then(function () {
@@ -304,20 +322,22 @@
       o.rows.forEach(function (r) { const tr = make('tr'); tr.append(make('td', null, r[0]), make('td', null, r[1])); t.appendChild(tr); });
       box.appendChild(t);
     }
-    let tick = null;
-    if (o.tick) {
+    const ticked = {};
+    (o.ticks || []).forEach(function (k) {
       const label = make('label');
-      tick = make('input');
+      const tick = make('input');
       tick.type = 'checkbox';
-      label.append(tick, make('span', null, o.tick.label));
+      tick.checked = ticked[k.id] = !!k.on;
+      tick.addEventListener('change', function () { ticked[k.id] = tick.checked; });
+      label.append(tick, make('span', null, k.label));
       box.appendChild(label);
-    }
+    });
     if (o.buttons) {
       const row = make('div', 'row');
       o.buttons.forEach(function (b, i) {
         const btn = make('button', i === 0 ? 'main' : 'outline', b[0]);
         btn.type = 'button';
-        btn.addEventListener('click', function () { if (b[1] === 'close') hideCard(); if (o.onChoice) o.onChoice(b[1], !!(tick && tick.checked)); });
+        btn.addEventListener('click', function () { if (b[1] === 'close') hideCard(); if (o.onChoice) o.onChoice(b[1], ticked); });
         row.appendChild(btn);
       });
       box.appendChild(row);

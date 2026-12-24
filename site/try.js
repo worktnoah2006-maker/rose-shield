@@ -3,7 +3,7 @@
  * 1. Shows the visitor's rules (saved on P8, or our starting rules).
  * 2. Lets them pick a ready-made example (examples.js) from a group.
  * 3. On "Send": the message goes through the real engine (engine.js) with their rules. As in the
- *    extension, it asks first about names it isn't sure of and about payment amounts.
+ *    extension, it asks once about names it isn't sure of, payment amounts and health words.
  * 4. The ready-made AI answer goes through the real checks, so the flags are the ones the extension's
  *    own checks would raise. The second opinion isn't part of the demo.
  * 5. A summary lists what was hidden, what was left, and what was flagged.
@@ -16,7 +16,7 @@
   const E = window.ROSE_ENGINE;
   const FLAGS = window.ROSE_FLAGS;
   const VIEW = window.ROSE_VIEW;
-  const HEALTH = (ROSE.NOT_HIDDEN && ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden: R.O.S.E. Shield can’t spot it.';
+  const HEALTH = ROSE.HEALTH_NOTE || 'Shield spots common health words and asks before hiding them. It misses some.';
   // Every rule there is, to work out what a switched-off rule would have caught.
   const ALL = ROSE.RULES.map(function (r) { return r.id; });
   document.head.appendChild(document.createElement('style')).textContent = VIEW.CSS;
@@ -114,14 +114,15 @@
 
   let example = null;
   let vault = null;
-  let choices = {};     // nameChoice and amountChoice, as the visitor answers
+  let choices = {};     // nameChoice, amountChoice, healthChoice, notNames and sendWords, as the visitor answers
+  const always = {};    // "Always do this" answers, for this demo only: { names: 'hide', amounts: 'send', ... }
   let result = null;    // what protect() returned
 
   function protect(ruleIds, v, more) {
     return E.protect(example.message, Object.assign({ rules: ruleIds, terms: example.terms || [], notNames: [], vault: v }, more));
   }
   // Everything Shield would hide with these rules, if every question were answered "Hide".
-  function spotted(ruleIds) { return protect(ruleIds, new E.Vault(), { nameChoice: 'hide', amountChoice: 'hide' }).hidden; }
+  function spotted(ruleIds) { return protect(ruleIds, new E.Vault(), { nameChoice: 'hide', amountChoice: 'hide', healthChoice: 'hide' }).hidden; }
 
   // Put text in an element, with every one of these words wrapped in a tag.
   function fill(el, text, words, tag, cls) {
@@ -163,7 +164,7 @@
     $('list-note').hidden = !ex.terms;
     $('list-note').textContent = ex.terms ? 'For this example, “' + ex.terms.join('”, “') + '” is on your own list of names and terms to always hide.' : '';
     $('health-note').hidden = !ex.health;
-    $('health-note').textContent = ex.health ? HEALTH + ' Here, ' + listText(ex.health.map(function (w) { return '“' + w + '”'; })) + ' would reach the AI as written.' : '';
+    $('health-note').textContent = ex.health ? HEALTH : '';
     ['out-section', 'in-section', 'done-section', 'warn', 'out-stage', 'reply-box', 'panel'].forEach(function (id) { $(id).hidden = true; });
     $('typing').classList.remove('show');
     $('out-note').textContent = '';
@@ -180,32 +181,102 @@
     scrollTo($('out-section'));
   });
 
-  // Ask the next question, or send. Names are asked about first, then amounts, as in the extension.
+  // The three kinds of thing Shield asks about. ask: on a finding; kind: in "Always do this".
+  const ASKS = {
+    name: { kind: 'names', choice: 'nameChoice', title: 'Names it spotted', always: 'names', canSend: false },
+    health: { kind: 'health', choice: 'healthChoice', title: 'Health details', always: 'health details', canSend: true },
+    amount: { kind: 'amounts', choice: 'amountChoice', title: 'Payment amounts', always: 'payment amounts', canSend: true },
+  };
+
+  function tickRow(label, checked) {
+    const wrap = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = checked;
+    wrap.append(box, label);
+    return { wrap: wrap, box: box };
+  }
+
+  // One question for the whole message, as in the extension; or send if there is nothing to ask.
   function step() {
+    Object.keys(ASKS).forEach(function (ask) {
+      const a = ASKS[ask];
+      if (always[a.kind]) choices[a.choice] = always[a.kind];
+    });
     const r = protect(rules, vault, choices);
     if (r.status !== 'needs-choice') { result = r; send(); return; }
-    const names = r.warned.filter(function (w) { return w.ask === 'name' && !choices.nameChoice; });
-    const asked = names.length ? names : r.warned.filter(function (w) { return w.ask === 'amount'; });
-    const list = unique(asked.map(function (w) { return w.text; }));
-    const one = list.length === 1;
-    // The same words as the extension's notice.
-    $('warn-what').textContent = names.length
-      ? (one ? 'This may be a name. Hide it?' : 'These may be names. Hide them?')
-      : 'Hide the payment amounts?';
-    $('warn-why').textContent = 'Your message hasn’t been sent yet. ' + (names.length
-      ? (one ? list[0] + ' isn’t on your list' : list.join(', ') + ' aren’t on your list') + ', so Shield can’t be sure ' + (one ? 'it’s a person' : 'they’re people') + '. It asks rather than guess.'
-      : 'It has ' + list.join(', ') + ', and your rules say to ask first: the AI sometimes needs the figures to help. Balances, totals and prices count too.');
-    $('warn-hide').textContent = names.length && one ? 'Hide it' : 'Hide them';
-    $('warn-send').textContent = names.length ? (one ? 'It’s not a name' : 'None are names') : 'Send them as written';
-    const answer = function (choice) {
+
+    // Every finding to ask about, once each.
+    const items = [];
+    r.warned.forEach(function (w) {
+      if (!ASKS[w.ask] || choices[ASKS[w.ask].choice]) return;
+      if (!items.some(function (x) { return x.text === w.text && x.ask === w.ask; })) items.push({ text: w.text, ask: w.ask, word: w.of || w.text });
+    });
+
+    $('warn-title').textContent = items.length === 1 ? 'Hide this before you send?' : 'Hide these before you send?';
+    const list = $('warn-list');
+    list.textContent = '';
+    const boxes = {};
+    Object.keys(ASKS).forEach(function (ask) {
+      const a = ASKS[ask];
+      const mine = items.filter(function (x) { return x.ask === ask; });
+      if (!mine.length) return;
+      const group = document.createElement('fieldset');
+      group.className = 'ask-kind';
+      const legend = document.createElement('legend');
+      legend.textContent = a.title;
+      group.appendChild(legend);
+      const all = tickRow('Always do this for ' + a.always, false);
+      // "Always" needs one clear answer for the whole kind. Names can be always hidden, not always sent.
+      function settle() {
+        const n = mine.filter(function (x) { return x.box.checked; }).length;
+        all.box.disabled = n < mine.length && (n > 0 || !a.canSend);
+        if (all.box.disabled) all.box.checked = false;
+      }
+      mine.forEach(function (x) {
+        const line = document.createElement('div');
+        line.className = 'ask-row';
+        const row = tickRow(x.text, true);
+        x.box = row.box;
+        x.box.addEventListener('change', settle);
+        line.appendChild(row.wrap);
+        if (ask === 'name') {
+          const not = document.createElement('button');
+          not.type = 'button';
+          not.className = 'choice ask-not';
+          not.textContent = 'It’s not a name';
+          not.setAttribute('aria-label', x.text + ' is not a name');
+          not.addEventListener('click', function () {
+            choices.notNames = (choices.notNames || []).concat(x.text);
+            $('warn').hidden = true;
+            step();
+          });
+          line.appendChild(not);
+        }
+        group.appendChild(line);
+      });
+      group.appendChild(all.wrap);
+      boxes[ask] = all.box;
+      list.appendChild(group);
+    });
+
+    const answer = function (hideTicked) {
       return function () {
-        choices[names.length ? 'nameChoice' : 'amountChoice'] = choice;
+        Object.keys(boxes).forEach(function (ask) {
+          const a = ASKS[ask];
+          const mine = items.filter(function (x) { return x.ask === ask; });
+          const off = mine.filter(function (x) { return !hideTicked || !x.box.checked; });
+          const choice = off.length === mine.length ? 'send' : 'hide';
+          choices[a.choice] = choice;
+          if (choice === 'hide') choices.sendWords = (choices.sendWords || []).concat(off.map(function (x) { return x.word; }));
+          if (boxes[ask].checked) always[a.kind] = choice;
+        });
         $('warn').hidden = true;
         step();
       };
     };
-    $('warn-hide').onclick = answer('hide');
-    $('warn-send').onclick = answer('send');
+    $('warn-hide').onclick = answer(true);
+    $('warn-send').onclick = answer(false);
     $('warn').hidden = false;
     $('warn').focus({ preventScroll: true });
   }
@@ -367,12 +438,12 @@
     const hid = unique(result.hidden.map(named));
     if (hid.length) item('Hidden before sending:', listText(hid) + '.');
     const asWritten = values(result.sentAsWritten);
-    if (asWritten.length) item('Sent after asking you:', listText(asWritten) + ', as written.');
+    if (asWritten.length) item('Sent as written, as you chose:', listText(asWritten) + '.');
     // What a switched-off rule would have caught.
     const kept = values(result.hidden).concat(asWritten);
     const off = unique(spotted(ALL).filter(function (x) { return kept.indexOf(x.value) === -1; }).map(named));
     if (off.length) item('Sent as written, because the rule is off:', listText(off) + '.');
-    if (example.health) item('Not hidden:', 'the health details. ' + HEALTH);
+    if (example.health) item('Health words:', HEALTH);
     function types(res) {
       const out = [];
       res.flags.forEach(function (f) { f.parts.forEach(function (p) { out.push(p.id); }); });

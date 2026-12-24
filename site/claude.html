@@ -35,9 +35,10 @@
     <!-- P21.1 Heading -->
     <div class="page-head">
       <h1>R.O.S.E. for Claude</h1>
-      <p class="lead">A free add-on for Claude’s desktop app, on Windows and Mac computers. It flags parts of Claude’s answers worth checking, and can open files with private details hidden.</p>
+      <p class="lead">A free add-on for Claude’s desktop app, on Windows and Mac computers. It flags parts of Claude’s answers worth checking, and can open files with private details hidden. The add-on’s wording and flags are in English.</p>
       <div class="warning-card" role="note">
-        <p><strong>It doesn’t hide what you type, or files you attach.</strong> Claude receives both as they are. For typed messages, use <a href="use.html">R.O.S.E. Shield</a> on claude.ai in Chrome or Edge instead.</p>
+        <p><strong>Want typed messages hidden? Use claude.ai in Chrome or Edge with <a href="use.html">R.O.S.E. Shield</a>.</strong> It’s the same Claude and the same account, in a browser tab, and you attach or drag in files as usual.</p>
+        <p>Get this add-on if you’re staying in the desktop app and want flags, and a way to open files with details hidden. In the app, it doesn’t hide what you type, or files you attach: Claude receives both as they are.</p>
       </div>
       <p class="phone-note"><strong>You seem to be on a phone or tablet.</strong> R.O.S.E. for Claude doesn’t work there. Open this page on a computer to get it.</p>
       <p class="button-row"><a class="button needs-computer" href="downloads/rose-for-claude.mcpb" download>Download R.O.S.E. for Claude (.mcpb, 1.1 MB)</a> <a class="button button-outline" href="#install-h">How to install it</a></p>
@@ -47,7 +48,7 @@
     <!-- P21.2 What it does, with a picture of the card -->
     <section aria-labelledby="does-h">
       <h2 id="does-h">What it does</h2>
-      <p>After an answer, a card under it marks parts worth checking, with a reason for each: an answer map, a checklist and 15 kinds of flag. A flag is not a verdict. It never says an answer is right or wrong.</p>
+      <p>After an answer, a card under it marks parts worth checking, with a reason for each: an answer map, a checklist and 15 kinds of flag. It doesn’t check facts: a flag shows you where to look. It never says an answer is right or wrong.</p>
       <div class="pic pic--wide" role="img" aria-label="Picture of the Claude app: an answer, and under it the R.O.S.E. card with 2 flags, a small map, and a checklist with one flag ticked">
         <div class="pic__bar"><span class="pic__url">Claude</span></div>
         <div class="pic__body">
@@ -80,8 +81,8 @@
       <ul>
         <li><strong>Opens:</strong> text files (.txt, .md, .csv, .json, .html and similar, up to 1 MB), and Word (.docx), Excel (.xlsx) and PDF files with text in them (up to 10 MB).</li>
         <li><strong>Doesn’t open:</strong> photos, scans, old .doc or .xls files, or files that usually hold passwords or keys.</li>
-        <li><strong>In files,</strong> names it guesses are hidden without asking, and payment amounts are left as written.</li>
-        <li><strong>It misses some details,</strong> and it doesn’t hide health information or ideas. The file name itself isn’t hidden either.</li>
+        <li><strong>In files,</strong> names it guesses and common health words are hidden without asking, and payment amounts are left as written. The set-up can change the last two.</li>
+        <li><strong>It misses some details.</strong> It doesn’t hide ideas, or the file name itself. It misses some health words too.</li>
       </ul>
     </section>
 
@@ -104,7 +105,7 @@
           </div>
         </li>
         <li>
-          <p><strong>Answer the set-up, or skip it.</strong> All four are optional: <strong>Everyday use</strong> (switches off only the flag for court case names), names to always hide, a settings code from <a href="get-started.html">the setup page</a> (it starts with ROSE-RULES), and your own flags.</p>
+          <p><strong>Answer the set-up, or skip it.</strong> All are optional: <strong>Everyday use</strong> (switches off only the flag for court case names), names to always hide, whether to leave health words as written or hide payment amounts in files, a settings code from <a href="get-started.html">the setup page</a> (that page says Shield, and the same code works here; it starts with ROSE-RULES), and your own flags.</p>
           <div class="pic" role="img" aria-label="The set-up, with Everyday use and Names and terms to always hide">
             <div class="pic__bar"><span class="pic__url">R.O.S.E. set-up</span></div>
             <div class="pic__body"><div class="pic__row"><span>Everyday use</span><span class="pic__btn">Off</span></div><div>Names and terms to always hide</div><div class="pic__btn pic__muted">Jane Doe, Acme</div></div>
@@ -112,6 +113,7 @@
         </li>
       </ol>
       <p>Claude’s app may warn you about installing an extension from a file. R.O.S.E. isn’t made by Anthropic; its <a href="https://github.com/worktnoah2006-maker/rose-shield">code is open to read</a>. A work or school account may not allow it.</p>
+      <p><strong>For your IT team:</strong> it is one .mcpb file that runs on the computer, with no server and no network requests of its own. It reads files only when Claude is asked to open them through it, and keeps settings and feedback counts on the computer. It isn’t in Anthropic’s list of extensions and isn’t reviewed by Anthropic. <a href="privacy.html">Privacy</a> and <a href="terms.html">Terms</a>.</p>
       <p><strong>To update,</strong> download the newest file from this page and install it the same way. <strong>To remove it,</strong> uninstall it under Settings &gt; Extensions, then delete the <code>.rose-for-claude</code> folder in your user folder.</p>
     </section>
 

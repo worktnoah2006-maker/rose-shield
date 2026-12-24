@@ -2,7 +2,7 @@
  * R.O.S.E. for Claude: the connection to Claude's desktop app (a local MCP server over stdio).
  *
  * Tools Claude can call:
- *   rose_check_answer  after each answer: Shield's pattern flags plus Claude's own flags, shown in the R.O.S.E. card.
+ *   rose_check_answer  after every answer: Shield's pattern flags plus Claude's own flags, shown in the R.O.S.E. card.
  *   rose_open_file     reads a text, Word, Excel or PDF file with private details hidden.
  * Ready-made prompts the person can pick: open a file with details hidden, check the last answer.
  * Tools only the card can call (Claude never sees them):
@@ -37,7 +37,10 @@ function cardHtml() {
 
 const INSTRUCTIONS = [
   'R.O.S.E. flags the parts of your answers worth checking, and hides private details in files.',
-  'After every answer you give in this conversation, call rose_check_answer with the full text of that answer, the person\'s latest message, and any flags you find in your own answer. Do this even for short answers. The person relies on the R.O.S.E. card to know an answer was checked: no card means it wasn\'t.',
+  'An answer isn\'t finished until R.O.S.E. has checked it. After every answer you give in this conversation, as the last step of the same turn, call rose_check_answer once with the full text of that answer, the person\'s latest message, and any flags you find in your own answer.',
+  'Do this for every kind of answer: short ones, follow-ups, drafts, code, lists, answers after another tool, and answers later in a long conversation. Don\'t wait to be asked, don\'t ask whether to do it, and don\'t mention it in your answer. The person relies on the R.O.S.E. card to know an answer was checked: no card means it wasn\'t.',
+  'If you notice that your previous answer wasn\'t checked, check that one too, in a second call.',
+  'When you look for flags, be as strict with answers that agree with the person, or praise their work, as you would be with someone else\'s answer.',
   'When the person asks you to read a file, open it with rose_open_file, so private details are hidden before you see them.',
   'If you need a file and only have its name, ask the person for its full path. Don\'t ask them to attach it: an attached file reaches you with nothing hidden.',
   'If the person attached a file straight to the chat, say once, in one short sentence, that R.O.S.E. couldn\'t hide anything in it, and that next time they can give you the file\'s path instead.',
@@ -56,7 +59,7 @@ const flagShape = z.object({
 registerAppTool(server, 'rose_check_answer', {
   title: 'R.O.S.E.: check this answer',
   description: [
-    'Call this after EVERY answer you give, with the full text of the answer exactly as you wrote it.',
+    'Call this once after EVERY answer you give, as the last step of the turn, with the full text of the answer exactly as you wrote it. Short answers, drafts and answers after other tools count too.',
     'R.O.S.E. runs its own pattern checks and shows the person a card with the parts worth checking. Also review your own answer and pass the parts worth checking as "flags". You are a second opinion on your own answer, so be strict: flag what fits, and pass an empty list when nothing does.',
     'Your flags are held to R.O.S.E.\'s rules: wrong types, quotes not in the answer, verdict words or advice in the reason are dropped.',
     '',
@@ -76,7 +79,7 @@ registerAppTool(server, 'rose_check_answer', {
 
 registerAppTool(server, 'rose_open_file', {
   title: 'R.O.S.E.: open a file with details hidden',
-  description: 'Reads a text file (.txt, .md, .csv, .json, .html and similar, up to 1 MB), a Word file (.docx) an Excel file (.xlsx) or a PDF with text in it (up to 10 MB), and hides private details (names, addresses, ID, account and case numbers, passwords, and the person\'s own list of names) before you see it. It misses some details, and it can\'t spot health information. Use it whenever the person asks you to read a file. Give the full path.',
+  description: 'Reads a text file (.txt, .md, .csv, .json, .html and similar, up to 1 MB), a Word file (.docx) an Excel file (.xlsx) or a PDF with text in it (up to 10 MB), and hides private details (names, addresses, ID, account and case numbers, passwords, common health words, and the person\'s own list of names) before you see it. It misses some details, health words most of all. Use it whenever the person asks you to read a file. Give the full path.',
   inputSchema: { path: z.string().describe('Full path of the file on this computer.') },
   annotations: { readOnlyHint: true, openWorldHint: false },
   _meta: { ui: { resourceUri: CARD_URI } },

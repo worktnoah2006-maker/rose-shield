@@ -8,8 +8,10 @@
  *               mode: 'work' | 'everyday' (chosen at setup; Everyday switches court cases off),
  *               alwaysCheck: bool (second opinion on every finished answer while the side panel is open; starts off),
  *               setupDone: bool (the welcome page's choice was made),
- *               autoNames: bool (hide every name it spots without asking; starts off),
- *               flagsVersion: 4 (older saves are brought up to date once: see settingsFrom),
+ *               ask: { amounts: 'ask' | 'hide' | 'send', names: 'ask' | 'hide', health: 'ask' | 'hide' | 'send' }
+ *                    (what happens to each kind Shield isn't sure about; all start at 'ask'. Up to 0.5.0 there
+ *                    was only autoNames: true, which is now names: 'hide'),
+ *               flagsVersion: 5 (older saves are brought up to date once: see settingsFrom),
  *               own: [{ id: 'own-…', name, description, phrases: [..], level }] (your own flags),
  *               extra: { type: [words] } (words you added to a built-in flag type),
  *               leadNote: bool (the before-send note on leading questions; starts on),
@@ -152,7 +154,15 @@ window.ROSE_STORE = (function () {
   }
 
   // Every rule starts on, as on the website when there is no setup.
-  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [], mode: 'work', alwaysCheck: false, setupDone: false, autoNames: false, flagsVersion: 4, own: [], extra: {}, leadNote: true, uploads: true }; }
+  function defaultSettings() { return { rules: window.ROSE.activeRules(null), terms: [], paused: false, notNames: [], mode: 'work', alwaysCheck: false, setupDone: false, ask: { amounts: 'ask', names: 'ask', health: 'ask' }, flagsVersion: 5, own: [], extra: {}, leadNote: true, uploads: true }; }
+  // Guessed names can't be set to 'send': switching the names rule off does that.
+  const ASK = { amounts: ['ask', 'hide', 'send'], names: ['ask', 'hide'], health: ['ask', 'hide', 'send'] };
+  function askFrom(saved) {
+    const a = saved.ask && typeof saved.ask === 'object' ? saved.ask : { names: saved.autoNames === true ? 'hide' : 'ask' };
+    const out = {};
+    Object.keys(ASK).forEach(function (k) { out[k] = ASK[k].indexOf(a[k]) !== -1 ? a[k] : 'ask'; });
+    return out;
+  }
   function settingsFrom(saved) {
     const d = defaultSettings();
     if (!saved) { window.ROSE_FLAGS.setOwn([]); return d; }
@@ -164,8 +174,8 @@ window.ROSE_STORE = (function () {
       mode: saved.mode === 'everyday' ? 'everyday' : 'work',
       alwaysCheck: !!saved.alwaysCheck,
       setupDone: !!saved.setupDone,
-      autoNames: saved.autoNames === true,
-      flagsVersion: 4,
+      ask: askFrom(saved),
+      flagsVersion: 5,
       own: Array.isArray(saved.own) ? saved.own : [],
       extra: saved.extra && typeof saved.extra === 'object' ? saved.extra : {},
       leadNote: saved.leadNote !== false,
@@ -180,9 +190,11 @@ window.ROSE_STORE = (function () {
       // 0.5.0: passwords and access keys are hidden, and references of every kind are flagged for
       // everyday use too (Everyday used to switch legal citations off).
       if (version < 4) add(out.mode === 'everyday' ? ['secrets', 'citation'] : ['secrets']);
+      // 0.6.0: health words are asked about.
+      if (version < 5) add(['health']);
     }
-    // In the usual order, without rules this version doesn't have (health information, from 0.5.0).
-    out.rules = window.ROSE.RULES.map(function (r) { return r.id; }).filter(function (id) { return id !== 'health' && rules.indexOf(id) !== -1; });
+    // In the usual order, without rules this version doesn't have.
+    out.rules = window.ROSE.RULES.map(function (r) { return r.id; }).filter(function (id) { return rules.indexOf(id) !== -1; });
     window.ROSE_FLAGS.setOwn(out.own);
     return out;
   }
@@ -219,8 +231,11 @@ window.ROSE_STORE = (function () {
     F.allIds().forEach(function (id) { l.base[id] = combined(d, id); });
     return l;
   }
-  function addExample(learned, type, text) {
+  // Examples are saved to disk, so details the person chose to send as written are swapped out too.
+  function addExample(learned, type, text, terms) {
     const l = learnedFrom(learned);
+    const E = window.ROSE_ENGINE;
+    if (E) text = E.protect(text, { rules: window.ROSE.RULES.map(function (r) { return r.id; }), terms: terms || [], vault: new E.Vault(), nameChoice: 'hide', healthChoice: 'hide', amountChoice: 'hide' }).safeText;
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
     if (t.length < 3 || l.examples.some(function (e) { return e.type === type && e.text === t; })) return l;
     l.examples.push({ id: 'ex-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: type, text: t, at: new Date().toISOString().slice(0, 10) });
@@ -270,13 +285,36 @@ window.ROSE_STORE = (function () {
     if (window.chrome && chrome.runtime && chrome.runtime.getManifest) return Promise.resolve(chrome.runtime.getManifest().version);
     return fetch('manifest.json').then(function (r) { return r.json(); }).then(function (m) { return m.version; }).catch(function () { return ''; });
   }
+  // When this version came out. Change both together with manifest.json's version.
+  const RELEASE = { version: '0.6.0', date: '2026-12-24' };
+  const OLD_AFTER = 60;   // days: then the toolbar panel has a quiet reminder
+  function daysOld(now) { return Math.max(0, Math.floor(((now || Date.now()) - new Date(RELEASE.date + 'T00:00:00').getTime()) / 86400000)); }
+  function ageText(days) {
+    if (days < 1) return 'released today';
+    if (days < 60) return 'released ' + days + (days === 1 ? ' day ago' : ' days ago');
+    return 'released ' + Math.floor(days / 30) + ' months ago';
+  }
+  // Installed from a store? Then the browser added update_url to the manifest and updates Shield by itself.
+  function fromStore() { return !!(window.chrome && chrome.runtime && chrome.runtime.getManifest && chrome.runtime.getManifest().update_url); }
   function showVersion() {
+    const days = daysOld();
     version().then(function (v) {
-      document.querySelectorAll('.rose-version').forEach(function (el) { el.textContent = v ? 'Version ' + v : ''; });
+      document.querySelectorAll('.rose-version').forEach(function (el) { el.textContent = v ? 'Version ' + v + ', ' + ageText(days) : ''; });
     });
+    document.querySelectorAll('.rose-old').forEach(function (el) { el.hidden = days < OLD_AFTER; });
+  }
+  // The person's own words: details behind placeholders, and the names list. A surname by itself
+  // ("Chen v. Lakeside") counts too, unless it's an everyday word.
+  function privateWords(vault, s) {
+    const entries = vault && Array.isArray(vault.entries) ? vault.entries : [];
+    const common = window.ROSE_COMMON_WORDS;
+    const names = entries.filter(function (e) { return e.kind === 'NAME'; }).map(function (e) { return e.value; }).concat((s && s.terms) || []);
+    const parts = [].concat.apply([], names.map(function (n) { return String(n).split(/[\s,]+/); }))
+      .filter(function (w) { return w.length > 2 && /^\p{Lu}/u.test(w) && !(common && common.has(w.toLowerCase())); });
+    return entries.map(function (e) { return e.value; }).concat((s && s.terms) || [], parts);
   }
   const UPDATES_URL = 'https://worktnoah2006-maker.github.io/rose-shield/whats-new.html';
 
   return { setTick: setTick, learnedFrom: learnedFrom, learnedOffsets: learnedOffsets, undoLearning: undoLearning, resetLearning: resetLearning, addExample: addExample, combined: combined,
-    withMode: withMode, LEGAL_FLAGS: LEGAL_FLAGS, version: version, showVersion: showVersion, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms, MAX_TERMS: MAX_TERMS, MAX_TERM: MAX_TERM };
+    withMode: withMode, LEGAL_FLAGS: LEGAL_FLAGS, version: version, showVersion: showVersion, fromStore: fromStore, RELEASE: RELEASE, OLD_AFTER: OLD_AFTER, daysOld: daysOld, ageText: ageText, privateWords: privateWords, ASK: ASK, UPDATES_URL: UPDATES_URL, get: get, set: set, remove: remove, onChange: onChange, defaultSettings: defaultSettings, settingsFrom: settingsFrom, parseTerms: parseTerms, MAX_TERMS: MAX_TERMS, MAX_TERM: MAX_TERM };
 })();

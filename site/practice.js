@@ -141,7 +141,7 @@ window.ROSE_PRACTICE = (function () {
     }
 
     function two() {
-      safe = E.protect(MESSAGE, { rules: window.ROSE.activeRules(null), terms: TERMS, notNames: [], vault: vault, nameChoice: 'hide', amountChoice: 'hide' });
+      safe = E.protect(MESSAGE, { rules: window.ROSE.activeRules(null), terms: TERMS, notNames: [], vault: vault, nameChoice: 'hide', amountChoice: 'hide', healthChoice: 'hide' });
       const n = safe.hidden.length;
       const table = el('table');
       const head = table.insertRow();

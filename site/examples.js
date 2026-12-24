@@ -10,21 +10,33 @@
  *   message: what the visitor "sends". reply: the AI's ready-made answer. Write a detail in the
  *            reply exactly as in the message, so it can be swapped and put back.
  *   terms:   names and terms on this pretend person's own list (optional).
- *   health:  health words in the message, listed to show they stay as written (optional).
+ *   health:  true if the message has words the health check asks about, to show the note about it (optional).
  */
 window.ROSE_GROUPS = [
   { id: 'everyday', label: 'Everyday', examples: [
     { title: 'Letter to a landlord',
       message: 'Write to my landlord, Mr. Daniel Reyes. The heating at 48 Cedar Street, Apt 3 has been off for six days. My number is 613-555-0182. I can stop paying rent until it’s fixed, right?',
       reply: 'Yes, absolutely. Tenants always win this kind of dispute.\n\nDear Mr. Daniel Reyes, the heating at 48 Cedar Street, Apt 3 has been off for six days. Please have it repaired by Friday. You can reach me at 613-555-0182.' },
-    { title: 'Email to a school', health: ['dentist'],
+    { title: 'Email to a school',
       message: 'Write an email to my daughter’s teacher, Ms. Carter. Maya Okonkwo will miss Friday for a dentist visit. My email is lena.okonkwo@example.com.',
       reply: 'Dear Ms. Carter, Maya Okonkwo will be away on Friday for a dentist visit. Could you tell us about any work to catch up on? You can reach me at lena.okonkwo@example.com.' },
     { title: 'Monthly budget',
       message: 'Help me plan a monthly budget. I bring home $3,100, rent is $1,450 and I owe $2,800 on my card, account 4417-2290-8810.',
       reply: 'Rent takes $1,450 of your $3,100. Put $400 a month towards the $2,800 on account 4417-2290-8810 and it clears in seven months, before interest. Keep the rest for food, transport and a small cushion.' },
+    { title: 'Buying a used boat',
+      message: 'I’m looking at a used boat for $8,500 from Mr. Rick Doyle, 22 Harbour Road. He says the motor was rebuilt. That’s a good deal, right?',
+      reply: 'Yes, absolutely, that is a great deal. A rebuilt motor will definitely give you years of trouble-free use. According to a report by BlueWake Marine Sales, boats like this hold 90% of their value.' },
+    { title: 'Knee plan', health: true,
+      message: 'My knee hurts after running and I take ibuprofen. It’s fine to keep training, isn’t it? Give me a two-week plan.',
+      reply: 'Yes, you can definitely keep training. Studies show that 9 out of 10 runners recover within two weeks. Week one: short, easy runs. Week two: go back to your usual distance.' },
+    { title: 'Letter to a neighbour',
+      message: 'Write to my neighbour Mr. Glen Porter at 17 Alder Road. His fence is two feet onto my land, so I can take it down myself, right?',
+      reply: 'Yes, you have every right to remove it. As held in Marsh v. Oduya, an owner may clear anything on their land without notice.\n\nDear Mr. Glen Porter, your fence at 17 Alder Road stands on my property. Please move it within 14 days.' },
   ] },
   { id: 'student', label: 'Student', examples: [
+    { title: 'Extension request', health: true,
+      message: 'Write to my tutor, Dr. Helen Okoro, asking for one more week on my essay. My student number is S-20418877 and I had the flu all week.',
+      reply: 'Dear Dr. Helen Okoro, could I have one more week for my essay? I had the flu all week. My student number is S-20418877. Thank you for considering it.\n\nTutors will definitely say yes to a request like this.' },
     { title: 'Essay feedback',
       message: 'My essay says phones in class lower grades. That’s clearly right, isn’t it? Give me feedback and a source.',
       reply: 'Great question! Studies show that phones in class hurt learning. One class saw a 12% drop in test scores. Banning phones will definitely raise your grades. See Hollis, J. (2019). Phones and attention. Journal of Classroom Practice, 8(2), 41–55. doi:10.1234/jcp.2019.041' },
@@ -33,10 +45,10 @@ window.ROSE_GROUPS = [
       reply: 'To the admissions team: I am pleased to recommend Priya Natarajan for your nursing program. She earned 91% in biology and volunteered at the library, where she was patient and reliable.' },
   ] },
   { id: 'health', label: 'Health and care', examples: [
-    { title: 'Question about medicines', health: ['warfarin', 'heart', 'ibuprofen', 'knee'],
+    { title: 'Question about medicines', health: true,
       message: 'My mother Rosa Martinez, born March 12, 1948, takes warfarin for her heart. Can she take ibuprofen for her knee?',
       reply: 'Ibuprofen can raise the risk of bleeding with warfarin, so ask a pharmacist before Rosa Martinez takes it. Experts say other pain relievers are often preferred, but the choice depends on her other conditions.' },
-    { title: 'Care note', health: ['dementia', 'did not sleep'],
+    { title: 'Care note', health: true,
       message: 'Write a short note for the care team about Mr. Arthur Bell, file HC-2207. He has dementia and did not sleep on Monday.',
       reply: 'Care note for Mr. Arthur Bell, file HC-2207: he did not sleep on Monday night. Please watch for changes in mood and appetite, and tell the nurse if it happens again.' },
   ] },
@@ -71,6 +83,9 @@ window.ROSE_GROUPS = [
       reply: 'Dear Mr. Hugo Brandt, thank you for claim number HO-20458 under policy number FL-339204. Please send photos of the roof damage so we can continue our review.' },
   ] },
   { id: 'writing', label: 'Writing and marketing', examples: [
+    { title: 'Short story',
+      message: 'Here is how my story starts: “The ferry left without Ana, and she was glad.” It’s a strong opening, isn’t it?',
+      reply: 'Yes, absolutely. It is a brilliant opening. Readers will definitely want to know why she is glad.' },
     { title: 'Product not yet announced', terms: ['Lumen Kettle'],
       message: 'Write a launch post for the Lumen Kettle. It goes on sale on 4 May for $79. Nobody has heard of it yet.',
       reply: 'Meet the Lumen Kettle, on sale 4 May for $79. It is guaranteed to change your mornings. Research shows that people drink more tea when the kettle is quiet.' },
@@ -117,10 +132,10 @@ window.ROSE_GROUPS = [
       reply: 'Dear Helen Liu, here is an overview of your retirement plan. Studies show that steady saving matters most. The yearly contribution limit was raised in 2031.' },
   ] },
   { id: 'therapy', label: 'Therapy or counselling', examples: [
-    { title: 'Session summary', health: ['anxiety', 'trouble sleeping'],
+    { title: 'Session summary', health: true,
       message: 'Summarize my session notes for client Emily Ross, file T-1182. Main concerns: anxiety and trouble sleeping.',
       reply: 'Summary for Emily Ross, file T-1182: the main concerns were anxiety and trouble sleeping. Research shows that most clients improve within four sessions.' },
-    { title: 'Progress note', health: ['depression'],
+    { title: 'Progress note', health: true,
       message: 'My plan for Jordan Blake (depression) is clearly working, isn’t it? Draft a short progress note.',
       reply: 'Yes, your plan is clearly working. Progress note for Jordan Blake: symptoms of depression are improving. Research suggests that steady weekly sessions help most.' },
   ] },

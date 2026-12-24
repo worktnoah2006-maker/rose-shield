@@ -206,13 +206,13 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">AI chat privacy and answer checks</h1>
-        <p class="hero__lead">R.O.S.E. Shield swaps names and numbers for placeholders (stand-ins such as [NAME_1]) before your message reaches ChatGPT or Claude in your web browser. It puts them back in the answer and flags the parts worth checking.</p>
+        <p class="hero__lead">R.O.S.E. Shield swaps names and numbers for placeholders (stand-ins such as [NAME_1]) before your message reaches ChatGPT or Claude in your web browser. The answer on your screen has the real ones again. It also flags parts worth checking. It doesn’t check facts.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="use.html">Get R.O.S.E. Shield<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="try.html">Try the practice demo</a>
         </div>
         <ul class="hero-tools" aria-label="Where it works">
-          <li><img class="ic" src="assets/icons/chrome.svg" alt="" width="20" height="20"><img class="ic" src="assets/icons/microsoft-edge.svg" alt="" width="20" height="20">Chrome and Edge on a computer</li>
+          <li><img class="ic" src="assets/icons/chrome.svg" alt="" width="20" height="20"><img class="ic" src="assets/icons/microsoft-edge.svg" alt="" width="20" height="20"><strong>Computers only:</strong>&nbsp;Chrome or Edge, not phones or tablets</li>
           <li><img class="ic ic-ink" src="assets/icons/openai.svg" alt="" width="20" height="20"><img class="ic" src="assets/icons/claude.svg" alt="" width="20" height="20">chatgpt.com and claude.ai</li>
           <li>Free, no ads</li>
         </ul>
@@ -239,17 +239,17 @@
     <div class="wrap">
       <div class="grid">
         <h2 id="check-h" class="span-5">The privacy check before you send</h2>
-        <p class="span-6 start-7 t-lead">Press Enter as usual. R.O.S.E. Shield stops the send, shows what it hid and waits. Press Enter again to send the safe version. For payment amounts, it asks first.</p>
+        <p class="span-6 start-7 t-lead">Press Enter as usual. R.O.S.E. Shield stops the send, shows what it hid and waits. Press Enter again to send the new version. For payment amounts, health words and names it isn’t sure of, it asks first, once per message.</p>
       </div>
-      <div class="ui app fill" role="img" aria-label="A ChatGPT window: the message now reads NAME_1, ACCOUNT_1 and CASE_NUMBER_1 in place of the real details, and R.O.S.E. Shield lists the 3 details it hid and asks first about a payment amount">
+      <div class="ui app fill" role="img" aria-label="A ChatGPT window: the message now reads NAME_1, ACCOUNT_1 and CASE_NUMBER_1 in place of the real details, and R.O.S.E. Shield lists the 3 details it hid and first asks about a payment amount, left unticked so it is sent">
         <div class="shot">
           <div class="shot__bar"><img class="ic" src="assets/icons/claude.svg" alt="" width="18" height="18" loading="lazy">claude.ai</div>
           <div class="shot__body">
             <div class="shot__col">
           <div class="rs" aria-hidden="true">
-            <div><span class="rs__brand">R.O.S.E. Shield</span><strong>This message has payment amounts.</strong></div>
-            <div class="rs__muted">Your rules say to ask first: $320.</div>
-            <div class="rs__row"><span class="rs__btn rs__btn--main">Hide them</span><span class="rs__btn">Send them as written</span></div>
+            <div><span class="rs__brand">R.O.S.E. Shield</span><strong>Hide this before you send?</strong></div>
+            <div class="rs__muted">&#9744; $320 (payment amount)</div>
+            <div class="rs__row"><span class="rs__btn rs__btn--main">Hide ticked and continue</span><span class="rs__btn">Send as written</span></div>
           </div>
               <div class="shot__box">Reply to <span class="ph">[NAME_1]</span> about order <span class="ph">[CASE_NUMBER_1]</span>. Refund $320 to account <span class="ph">[ACCOUNT_1]</span>.<span class="shot__note">(Words in square brackets stand in for private details. Keep them exactly as written, brackets included.)</span></div>
             </div>
@@ -311,13 +311,23 @@
     </div>
   </section>
 
+  <!-- P1.4b Why hide anything -->
+  <section class="section" id="why" aria-labelledby="why-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="why-h" class="span-5">Why hide anything?</h2>
+        <p class="span-6 start-7 t-lead">What you type into an AI chat goes to the company that runs it, is kept under that company’s rules, and may be hard to take back. You might be asking about a rent problem, a child’s school or a customer’s late bill. The AI can help just as well with a stand-in for the name, address or account number, so that detail stays with you. If you run a small business, those are your customers’ details, and they didn’t choose where to send them. <a class="link" href="why-it-matters.html">Real cases</a></p>
+      </div>
+    </div>
+  </section>
+
   <!-- P1.5 Where your details go -->
   <section class="section" id="data" aria-labelledby="data-h">
     <div class="wrap">
       <div class="grid fill">
         <div class="span-5 split-col">
           <h2 id="data-h">Privacy: where your details go</h2>
-          <p class="t-lead">It catches common details, such as ID, account and phone numbers, and the names and words on your list. It doesn’t hide health information, ideas or photos. It can miss other things, so read what you send. The site and flags are in English.</p>
+          <p class="t-lead">It catches common details, such as ID, account and phone numbers, and the names and words on your list. It asks before hiding common health words, and misses some. It doesn’t hide ideas or photos. It can miss other things, so read what you send. <a class="link" href="privacy.html#unsuitable-h">Not for regulated records yet</a>. The site and flags are in English.</p>
           <ul class="rows">
             <li><span class="rows__name">Our server</span><span class="rows__value">None</span></li>
             <li class="rows__long"><span class="rows__name">Its permissions</span><span class="rows__value">Reads and changes chatgpt.com and claude.ai, saves settings on your computer, adds a side panel and a right-click menu, and reads a page you right-click, only when you choose it. <a class="link" href="use.html#perm-h">Details</a></span></li>

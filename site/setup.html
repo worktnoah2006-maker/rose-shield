@@ -56,7 +56,7 @@
         <h2 id="out-h">Before you send: hide or warn</h2>
         <p class="health-note" id="health-note" hidden></p>
         <ul class="rule-choices" id="rules-out"></ul>
-        <p class="rule-group-note" id="health-small">Health information isn't on this list because Shield can't spot it. It reaches the AI as written.</p>
+        <p class="rule-group-note" id="health-small">For health words, Shield asks first. It misses some.</p>
       </section>
 
       <!-- P8.4 Rules for what comes back -->
@@ -158,7 +158,7 @@
 
     if ((a.info || []).indexOf('health') !== -1 || a.business === 'health' || a.business === 'therapy') {
       const note = document.getElementById('health-note');
-      note.textContent = (ROSE.NOT_HIDDEN && ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden: R.O.S.E. Shield can’t spot it.';
+      note.textContent = ROSE.HEALTH_NOTE || 'Shield spots common health words and asks before hiding them. It misses some.';
       note.hidden = false;
       document.getElementById('health-small').hidden = true;
     }

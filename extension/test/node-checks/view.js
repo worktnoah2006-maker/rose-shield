@@ -37,7 +37,7 @@ F.setOwn([]);
 
 // Practice run
 const vault=new E.Vault();
-const safe=E.protect(P.MESSAGE,{rules:ctx.ROSE.activeRules(null),terms:P.TERMS,notNames:[],vault,nameChoice:'hide',amountChoice:'hide'});
+const safe=E.protect(P.MESSAGE,{rules:ctx.ROSE.activeRules(null),terms:P.TERMS,notNames:[],vault,nameChoice:'hide',amountChoice:'hide',healthChoice:'hide'});
 ok('practice: 3 details hidden',safe.hidden.length===3,safe.hidden);
 const raw=P.answerFor(v=>safe.hidden.find(h=>h.value===v).placeholder);
 ok('practice: the answer has no details in it',!/Priya|example\.com|0142/.test(raw),raw);
@@ -47,4 +47,7 @@ const ids=r.flags.flatMap(f=>f.parts.map(p=>p.id));
 ok('practice: '+r.flags.length+' flags, more than one kind',r.flags.length>=3&&new Set(ids).size>=3,ids);
 const ex=E.check(P.EXAMPLE.text,{vault:new E.Vault(),userMessage:P.EXAMPLE.question,flagOn:()=>true}).flags;
 ok('example: '+ex.length+' flags, 3 levels or more',ex.length>=5&&new Set(ex.map(f=>f.level)).size>=3,ex.map(f=>f.level+':'+f.parts.map(p=>p.id).join('+')+':'+f.text));
+// 0.6.0: "Search for it" only for references and case names, and never with a private detail in it.
+{const V=ctx.ROSE_VIEW;ok(V.searchUrl('citation','2019 ONSC 1234',[])==='https://www.google.com/search?q=2019%20ONSC%201234'&&V.searchUrl('casename','the Hall decision',['Ann Lee']).includes('Hall'),'search: references and case names');
+ok(!V.searchUrl('number','73% of claims',[])&&!V.searchUrl('citation','Smith (2020) on [NAME_1]',[])&&!V.searchUrl('citation','ann  LEE v. Hall, 2020',['Ann Lee'])&&!V.searchUrl('citation','see CASE_NUMBER_2 (2020)',[]),'search: no link for other flags, placeholders or your own details');}
 console.log(bad?bad+' failed':'all passed');

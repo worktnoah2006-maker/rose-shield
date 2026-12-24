@@ -72,6 +72,19 @@ window.ROSE_VIEW = (function () {
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
   }
 
+  // The address of an ordinary web search for a reference an answer names, or '' when there must be no
+  // link: only references and case names can be looked up this way, and never words that hold a
+  // placeholder or one of the person's own details. privateWords: details Shield hid, and the names list.
+  // Nothing is sent until the person presses the link.
+  const SEARCHABLE = ['citation', 'casename'];
+  function searchUrl(type, quote, privateWords) {
+    const q = String(quote || '').replace(/\s+/g, ' ').trim();
+    if (SEARCHABLE.indexOf(type) === -1 || q.length < 4 || /\[?[A-Z][A-Z_]*_\d+\]?/.test(q)) return '';
+    const low = q.toLowerCase();
+    if ((privateWords || []).some(function (w) { w = String(w || '').replace(/\s+/g, ' ').trim().toLowerCase(); return w.length > 1 && low.indexOf(w) !== -1; })) return '';
+    return 'https://www.google.com/search?q=' + encodeURIComponent(q.slice(0, 200));
+  }
+
   /* ---------- Drawing ---------- */
 
   const CSS = [
@@ -138,6 +151,8 @@ window.ROSE_VIEW = (function () {
     '.rv-btn { min-height: 28px; font-size: 13px !important; border: 1px solid #a5a19a; background: #fff; color: var(--rv-ink); border-radius: 999px; padding: 2px 12px; cursor: pointer; }',
     '.rv-btn:hover { background: var(--rv-soft); }',
     '.rv-btn[aria-pressed="true"] { background: var(--rv-accent); border-color: var(--rv-accent); color: #fff; }',
+    'a.rv-btn { display: inline-flex; align-items: center; text-decoration: none; }',
+    '.rv a:focus-visible { outline: 2px solid var(--rv-accent); outline-offset: 2px; }',
     '.rv-btn.quiet { border-color: transparent; color: var(--rv-muted); text-decoration: underline; padding: 2px 6px; }',
     '.rv-btn.ask { border-color: var(--rv-ai); color: var(--rv-ai); font-weight: 600; }',
     '.rv-link { background: none; border: 0; padding: 0; color: var(--rv-accent-dark); text-decoration: underline; cursor: pointer; }',
@@ -222,7 +237,7 @@ window.ROSE_VIEW = (function () {
 
   // One flag's card. o: { n, level, title, type, source (a badge such as "Second opinion"), quote, count,
   //   onQuote, quoteTitle, reasons: [{ title, lead, reason }], note, onUndo, rated, onRate, onDismiss,
-  //   ask, askTitle, onAsk, status, ticked, onTick, open, onOpen }
+  //   ask, askTitle, onAsk, status, ticked, onTick, open, onOpen, search (from searchUrl), onSearch(url) }
   function item(o) {
     const li = make('li', 'rv-item' + (o.ticked ? ' is-ticked' : ''));
     li.dataset.n = o.n;
@@ -278,7 +293,7 @@ window.ROSE_VIEW = (function () {
     if (o.onOpen) more.addEventListener('toggle', function () { o.onOpen(more.open); });
     li.appendChild(more);
 
-    if (o.onRate || o.onDismiss || o.onAsk) {
+    if (o.onRate || o.onDismiss || o.onAsk || o.search) {
       const row = make('div', 'rv-acts');
       if (o.onRate) [['useful', 'Useful'], ['notuseful', 'Not useful']].forEach(function (p) {
         const b = button('rv-btn', p[1], function () { o.onRate(p[0]); });
@@ -286,6 +301,17 @@ window.ROSE_VIEW = (function () {
         b.dataset.k = p[0] + '-' + o.n;
         row.appendChild(b);
       });
+      if (o.search) {
+        const a = make('a', 'rv-btn', 'Search for it');
+        a.href = o.search;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.title = 'Opens a Google search in a new tab. The quoted words go to Google.';
+        a.setAttribute('aria-label', 'Search for it: opens a Google search for the quoted words in a new tab');
+        a.dataset.k = 'search-' + o.n;
+        if (o.onSearch) a.addEventListener('click', function (e) { e.preventDefault(); o.onSearch(o.search); });
+        row.appendChild(a);
+      }
       if (o.onAsk) {
         const b = button('rv-btn ask', o.ask || 'Ask the AI', o.onAsk);
         b.title = o.askTitle || 'Puts a follow-up question in the chat box. You press Send.';
@@ -322,5 +348,5 @@ window.ROSE_VIEW = (function () {
     if (to) to.focus({ preventScroll: true });
   }
 
-  return { CSS: CSS, layout: layout, key: key, top: top, item: item, bars: bars, keepFocus: keepFocus, goTo: goTo };
+  return { CSS: CSS, layout: layout, key: key, searchUrl: searchUrl, top: top, item: item, bars: bars, keepFocus: keepFocus, goTo: goTo };
 })();

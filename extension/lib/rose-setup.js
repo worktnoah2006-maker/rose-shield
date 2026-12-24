@@ -82,11 +82,8 @@ window.ROSE = (function () {
     charity: 'charities', media: 'writing, marketing and media work', other: 'most businesses',
   };
 
-  // Answers people can give that no rule covers. Pages show the sentence instead of a rule (0.5.0:
-  // health details can't be recognized, so there is no rule that says they are hidden).
-  const NOT_HIDDEN = {
-    health: 'R.O.S.E. doesn’t hide health information, such as conditions, medicines or test results, so leave it out or add the exact words to your own list.',
-  };
+  // Shown beside the health rule (0.6.0): what its check can and can't do.
+  const HEALTH_NOTE = 'Shield spots common health words, such as conditions, medicines and tests, and asks before hiding them. It misses some, so read your message before you send it.';
 
   // Every rule R.O.S.E. Shield can suggest.
   // side "out" = before sending (hide or warn); side "in" = in the AI's answer (flag).
@@ -95,6 +92,7 @@ window.ROSE = (function () {
     { id: 'ids',       side: 'out', text: 'Hide ID numbers, such as Social Insurance, passport, NHS and tax numbers.' },
     { id: 'accounts',  side: 'out', text: 'Hide account and card numbers, including IBANs.' },
     { id: 'secrets',   side: 'out', text: 'Hide passwords and access keys.' },
+    { id: 'health',    side: 'out', text: 'Ask before hiding health information.' },
     { id: 'cases',     side: 'out', text: 'Hide case, file and order numbers.' },
     { id: 'addresses', side: 'out', text: 'Hide home addresses and phone numbers.' },
     { id: 'payments',  side: 'out', text: 'Warn me before sending payment amounts.' },
@@ -114,8 +112,8 @@ window.ROSE = (function () {
     accounting: ['names', 'ids', 'accounts', 'payments'],
     consulting: ['names', 'payments', 'interest'],
     financial: ['names', 'ids', 'accounts', 'interest'],
-    therapy: ['names'],
-    health: ['names', 'ids', 'addresses', 'nosource'],
+    therapy: ['names', 'health'],
+    health: ['names', 'health', 'ids', 'addresses', 'nosource'],
     education: ['names', 'ids', 'citation'],
     trades: ['names', 'addresses', 'payments'],
     hospitality: ['names', 'ids', 'accounts', 'cases'],
@@ -131,23 +129,24 @@ window.ROSE = (function () {
 
   /* ---------- Saving in this browser ---------- */
 
-  const RULES_VERSION = 4;
+  const RULES_VERSION = 5;
 
   // Saves from before the 11 flag types used 4 broad flag rules: switch each to the types it covered.
   // The two types with no older rule (certain, future) start on. Saves from before 0.3 (version 2)
-  // get the 4 answer-quality types switched on. Saves from before 0.5 (version 3) lose the health
-  // rule, which never worked, and get the rule for passwords and access keys.
+  // get the 4 answer-quality types switched on. Saves from before 0.5 (version 3) get the rule for
+  // passwords and access keys, and saves from before 0.6 (version 4) get the health rule: it only asks.
   function upgrade(data) {
     if (!data || !Array.isArray(data.rules) || data.rulesVersion === RULES_VERSION) return data;
     const next = [];
     function add(id) { if (next.indexOf(id) === -1) next.push(id); }
-    if (data.rulesVersion === 2 || data.rulesVersion === 3) data.rules.forEach(add);
+    if (data.rulesVersion >= 2) data.rules.forEach(add);
     else {
       data.rules.forEach(function (id) { (F.OLD_IDS[id] || [id]).forEach(add); });
       ['certain', 'future'].forEach(add);
     }
-    if (data.rulesVersion !== 3) F.NEW_IN_03.forEach(add);
-    add('secrets');
+    if (!(data.rulesVersion >= 3)) F.NEW_IN_03.forEach(add);
+    if (!(data.rulesVersion >= 4)) add('secrets');
+    add('health');
     data.rules = RULES.map(function (r) { return r.id; }).filter(function (id) { return next.indexOf(id) !== -1; });
     data.rulesVersion = RULES_VERSION;
     return data;
@@ -170,7 +169,7 @@ window.ROSE = (function () {
     if (!answers) { DEFAULT_RULES.forEach(function (id) { add(id, 'A good place to start.'); }); return order(why); }
 
     (answers.info || []).forEach(function (id) {
-      if (!NOT_HIDDEN[id] && REASON_WORDS.info[id]) add(id, 'You said you handle ' + REASON_WORDS.info[id] + '.');
+      if (REASON_WORDS.info[id]) add(id, 'You said you handle ' + REASON_WORDS.info[id] + '.');
     });
     const worries = answers.worries || [];
     if (worries.indexOf('leak') !== -1) {
@@ -212,14 +211,15 @@ window.ROSE = (function () {
   function ruleById(id) { return RULES.find(function (r) { return r.id === id; }); }
 
   /* ---------- Rules code: P8 → the extension's settings page ---------- */
-  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-3: names, cases, citation".
+  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-4: names, cases, citation".
   // It holds rule names only, never answers or details. The visitor copies it on P8 and pastes it
   // into the extension's "Import rules from the website" box.
   // Version 2 (0.3) knows the answer-quality types. A version 1 code was made before they existed,
   // so they're switched on when it's read, as they are for everyone else. Version 3 (0.5) has the
-  // rule for passwords and access keys, switched on when an older code is read, and no health rule.
-  const CODE_PREFIX = 'ROSE-RULES-3:';
-  const OLD_PREFIXES = ['ROSE-RULES-1:', 'ROSE-RULES-2:'];
+  // rule for passwords and access keys, and version 4 (0.6) the one that asks about health words. Both
+  // are switched on when an older code is read.
+  const CODE_PREFIX = 'ROSE-RULES-4:';
+  const OLD_PREFIXES = ['ROSE-RULES-1:', 'ROSE-RULES-2:', 'ROSE-RULES-3:'];
   function rulesCode(rules) {
     const on = RULES.map(function (r) { return r.id; }).filter(function (id) { return rules.indexOf(id) !== -1; });
     return CODE_PREFIX + ' ' + on.join(', ');
@@ -232,12 +232,14 @@ window.ROSE = (function () {
     if (!prefix) return null;
     const ids = s.slice(prefix.length).split(/[\s,]+/).filter(Boolean);
     if (prefix === OLD_PREFIXES[0]) F.NEW_IN_03.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
-    if (prefix !== CODE_PREFIX && ids.indexOf('secrets') === -1) ids.push('secrets');
+    const old = OLD_PREFIXES.indexOf(prefix);
+    if (old !== -1 && old < 2 && ids.indexOf('secrets') === -1) ids.push('secrets');
+    if (old !== -1 && ids.indexOf('health') === -1) ids.push('health');
     return RULES.map(function (r) { return r.id; }).filter(function (id) { return ids.indexOf(id) !== -1; });
   }
 
   return {
-    CHOICES: CHOICES, NOT_HIDDEN: NOT_HIDDEN, RULES: RULES, FAMILIES: F.FAMILIES,
+    CHOICES: CHOICES, HEALTH_NOTE: HEALTH_NOTE, RULES: RULES, FAMILIES: F.FAMILIES,
     load: load, save: save, suggest: suggest, activeRules: activeRules, ruleById: ruleById,
     rulesCode: rulesCode, readRulesCode: readRulesCode,
   };

@@ -1,5 +1,6 @@
 // Starts the BUILT add-on (build/server/index.mjs) the way Claude's app does (stdio), and checks its
 // tools, the card and the rules with made-up details. Run: npm test (after python build.py).
+// ROSE_BUILD=<folder> tests a build in another folder.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BUILD = process.env.ROSE_BUILD || path.join(HERE, '..', 'build');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-addon-test-'));
 const lease = path.join(tmp, 'lease.txt');
 fs.writeFileSync(lease, 'Lease for Sarah Chen, 18 Elm Street.\nTenant account 4417 2231 9087 1123. Rent $1,850 a month.\nProject Falcon starts in May.\n');
@@ -19,7 +21,7 @@ function ok(cond, what) { console.log((cond ? '  ok  ' : '  FAIL') + ' ' + what)
 
 const transport = new StdioClientTransport({
   command: process.execPath,
-  args: [path.join(HERE, '..', 'build', 'server', 'index.mjs')],
+  args: [path.join(BUILD, 'server', 'index.mjs')],
   env: Object.assign({}, process.env, { ROSE_EVERYDAY: 'false', ROSE_NAMES: 'Project Falcon', ROSE_SETTINGS_CODE: '${user_config.settings_code}', ROSE_DATA_DIR: tmp,
     ROSE_OWN_FLAGS: 'US law: mentions of United States laws, courts or agencies; Lies: flag anything false' }),
 });
@@ -31,6 +33,7 @@ const manifestVersion = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manife
 ok(info && info.name === 'rose' && info.version === manifestVersion, 'server says it is "rose" ' + (info && info.version) + ', the manifest\'s version');
 ok(/rose_check_answer/.test(client.getInstructions() || ''), 'server instructions ask Claude to check every answer');
 
+ok(/last step of the same turn/.test(client.getInstructions()) && /wasn.t checked, check that one too/.test(client.getInstructions()), 'server instructions: check as the last step, and catch up on a missed one');
 ok(/attached a file straight to the chat/.test(client.getInstructions() || ''), 'server instructions say an attached file isn\'t hidden');
 const prompts = (await client.listPrompts()).prompts.map((p) => p.name).sort();
 ok(prompts.join() === 'check-last-answer,open-file', 'two ready-made prompts are listed');
@@ -60,6 +63,24 @@ ok(!/Sarah Chen|18 Elm|4417|Falcon/.test(text), 'file: name, address, account an
 ok(/\[NAME_1\]/.test(text) && /\$1,850/.test(text), 'file: placeholders in, payment amount left as written');
 ok(opened.structuredContent.view === 'file' && opened.structuredContent.hidden.length === 4, 'file card lists 4 hidden details');
 ok(!JSON.stringify(opened.structuredContent).includes('Sarah'), 'file card data holds no real detail');
+
+// 0.5.0: health words in files, and the two set-up switches.
+const care = path.join(tmp, 'care.txt');
+fs.writeFileSync(care, 'Care plan for Sarah Chen.\nShe has type 2 diabetes and takes metformin 500mg.\nFee $300 a month.\nI live in North Carolina.\n');
+fs.writeFileSync(path.join(tmp, 'patients.csv'), 'Patient,Diagnosis,Room\nQuorra Vexley,Zorblat condition,12\n');
+const oh = await client.callTool({ name: 'rose_open_file', arguments: { path: care } });
+ok(!/diabetes|metformin/.test(oh.content[0].text) && /\[HEALTH_1\]/.test(oh.content[0].text) && /\$300/.test(oh.content[0].text) && /North Carolina/.test(oh.content[0].text), 'file: health words hidden, amounts left, places left whole');
+ok(oh.structuredContent.hidden.some((h) => h.kind === 'health detail') && oh.structuredContent.amountsLeft === 1 && oh.structuredContent.healthLeft === 0, 'file card: health details listed, one amount left as written');
+const op1 = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'patients.csv') } });
+ok(!/Zorblat|Quorra/.test(op1.content[0].text) && /Diagnosis/.test(op1.content[0].text), 'CSV: a "Diagnosis" column is hidden whole');
+{
+  const env2 = Object.assign({}, process.env, { ROSE_HEALTH_AS_WRITTEN: 'true', ROSE_HIDE_AMOUNTS: 'true', ROSE_SETTINGS_CODE: 'ROSE-RULES-3: names, payments', ROSE_DATA_DIR: tmp });
+  const c2 = new Client({ name: 'rose-test', version: '1.0.0' });
+  await c2.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(BUILD, 'server', 'index.mjs')], env: env2 }));
+  const o2 = await c2.callTool({ name: 'rose_open_file', arguments: { path: care } });
+  ok(/type 2 diabetes/.test(o2.content[0].text) && !/\$300|Sarah/.test(o2.content[0].text) && o2.structuredContent.healthLeft === 2, 'set-up: “Leave health words as written” and “Hide payment amounts” work, and the card says 2 health words were left');
+  await c2.close();
+}
 
 const refused = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, '.env') } });
 ok(refused.isError && /passwords or keys/.test(refused.content[0].text), '.env refused');

@@ -14,6 +14,7 @@
  * bytes: a Uint8Array. hide(text) -> the text with details swapped for placeholders.
  * hide.as(kind, value), when the caller gives one, hides a whole cell as that kind of detail. It's
  * used for columns headed "Name", "Client" and so on, where the heading says what the cells are.
+ * hide.asHealth(value), when given, does the same for columns headed "Diagnosis", "Allergies" and so on.
  * getPdfjs(): resolves pdf.js (the caller loads it: the extension and Node load it differently).
  *
  * Word files: the text of each paragraph is checked as a whole (Word splits text into pieces). A
@@ -290,6 +291,8 @@
   // Columns that hold people's names. "Product name" and "File name" don't count.
   const WHO = 'client|customer|patient|employee|staff|tenant|student|pupil|member|guest|donor|payee|payer|beneficiary|heir|contact|buyer|seller|landlord|spouse|parent|child|teacher|person|recipient';
   const NAME_HEAD = new RegExp('^\\W*(?:(?:(?:' + WHO + '|account holder|cardholder|card holder|full|legal|preferred)(?:[\'’]s)?\\s+)*(?:first|last|middle|given|family|sur|maiden|full)?[ _-]?names?|sur ?name|' + WHO + ')\\W*$', 'i');
+  const HEALTH_HEAD = /^\W*(?:(?:medical|health|known|current|primary|main)\s+)*(?:diagnos[ie]s|conditions?|allerg(?:y|ies)|medications?|medicines?|meds|symptoms?|disabilit(?:y|ies)|illness(?:es)?|treatments?|medical (?:notes?|needs?|history)|health (?:notes?|issues?|problems?))\W*$/i;
+  const NO_HEALTH = /^\W*(?:none|no|nil|n\/?a|yes|unknown|-+|good|fair|poor|new|used|ok|fine|excellent|tbd|various|see notes?)?\W*$/i;
   // Words that turn up in a name column but aren't names.
   const NOT_WHO = /\b(?:total|subtotal|balance|amount|number|phone|email|e-mail|date|address|account|status|type|city|notes?|due|paid|price|qty|quantity|names?|unknown|various|none|n\/?a|tbd|test|yes|no)\b/i;
   function isWho(t) { return t.length <= 80 && /\p{L}{2}/u.test(t) && !/\d|@/.test(t) && !NOT_WHO.test(t) && !NAME_HEAD.test(t) && !knownPrefix(t); }
@@ -390,6 +393,7 @@
       }));
     };
     wrapped.as = hide.as;
+    wrapped.asHealth = hide.asHealth;
     return wrapped;
   }
 
@@ -398,9 +402,11 @@
   function hideCells(cells, hide) {
     const done = cells.map(function (c) {
       const who = hide.as && (NAME_HEAD.test(c.head || '') || (NAME_HEAD.test(c.label || '')));
+      if (HEALTH_HEAD.test(c.text)) return c.text;   // the heading itself
+      if (hide.asHealth && !c.num && c.text.length <= 200 && (HEALTH_HEAD.test(c.head || '') || HEALTH_HEAD.test(c.label || '')) && /\p{L}{3}/u.test(c.text) && !NO_HEALTH.test(c.text) && !HEALTH_HEAD.test(c.text)) return hide.asHealth(c.text);
       return who && !c.num && isWho(c.text.trim()) ? hide.as('NAME', c.text) : null;
     });
-    hide = withNames(hide, new Set(cells.filter(function (c, i) { return done[i] !== null && done[i] !== c.text; }).map(function (c) { return c.text; })));
+    hide = withNames(hide, new Set(cells.filter(function (c, i) { return done[i] !== null && done[i] !== c.text && !/^\s*\[HEALTH_/.test(done[i]); }).map(function (c) { return c.text; })));
     const prefix = cells.map(prefixFor);
     const ask = [];
     cells.forEach(function (c, i) { if (done[i] === null) ask.push(prefix[i] + c.text); });

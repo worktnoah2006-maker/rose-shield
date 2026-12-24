@@ -7,8 +7,10 @@
 
   // Honest wording where the rule can't do everything its name suggests.
   function wording(r) {
+    if (r.id === 'payments' && settings.ask.amounts !== 'ask') return settings.ask.amounts === 'hide' ? 'Hide payment amounts.' : 'Spot payment amounts. They’re always sent as written: you chose that below.';
+    if (r.id === 'health' && settings.ask.health !== 'ask') return settings.ask.health === 'hide' ? 'Hide health information.' : 'Spot health information. It’s always sent as written: you chose that below.';
     if (r.id !== 'names') return r.text;
-    return 'Hide names that follow a title, such as Mr. or Dr., and ' + (settings.autoNames ? 'hide other names it spots' : 'ask about other names it spots') + ', such as "Sarah Chen". It will miss some, so add the names you use to your list below.';
+    return 'Hide names that follow a title, such as Mr. or Dr., and ' + (settings.ask.names === 'hide' ? 'hide other names it spots' : 'ask about other names it spots') + ', such as "Sarah Chen". It will miss some, so add the names you use to your list below.';
   }
 
   function checkbox(rule, text) {
@@ -38,7 +40,7 @@
     window.ROSE.RULES.filter(function (r) { return r.side === 'out'; }).forEach(function (r) {
       $('rules-out').appendChild(checkbox(r, wording(r)));
     });
-    $('not-hidden').textContent = (window.ROSE.NOT_HIDDEN && window.ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden. Leave it out, or add the words you use to your list below.';
+    $('health-note').textContent = window.ROSE.HEALTH_NOTE;
     Object.keys(F.FAMILIES).forEach(function (fam) {
       const h = document.createElement('h3');
       h.textContent = F.FAMILIES[fam].label;
@@ -88,16 +90,26 @@
   }
 
   STORE.showVersion();
+  $('how-to-update').textContent = STORE.fromStore()
+    ? 'Your browser updates Shield for you. To see it, or to update it yourself, open your browser’s extensions page.'
+    : 'To update, download the new zip, replace your rose-shield folder with it, then press the reload arrow on R.O.S.E. Shield’s card on your browser’s extensions page.';
   function renderMode() {
     document.querySelectorAll('input[name="mode"]').forEach(function (r) { r.checked = r.value === settings.mode; });
     $('always-check').checked = settings.alwaysCheck;
     $('lead-note').checked = settings.leadNote;
     $('uploads').checked = settings.uploads;
-    $('auto-names').checked = settings.autoNames;
+    Object.keys(STORE.ASK).forEach(function (k) { $('ask-' + k).value = settings.ask[k]; });
   }
-  $('auto-names').addEventListener('change', function () {
-    settings.autoNames = $('auto-names').checked;
-    STORE.set({ settings: settings }).then(renderRules);
+  Object.keys(STORE.ASK).forEach(function (k) {
+    $('ask-' + k).addEventListener('change', function () {
+      const v = $('ask-' + k).value;
+      settings.ask = Object.assign({}, settings.ask);
+      settings.ask[k] = v;
+      STORE.set({ settings: settings }).then(function () {
+        renderRules();
+        $('ask-done').textContent = 'Saved. ' + { names: 'Names it spots', health: 'Health details', amounts: 'Payment amounts' }[k] + ': ' + { ask: 'Shield asks each time.', hide: 'always hidden.', send: 'always sent as written.' }[v];
+      });
+    });
   });
   $('uploads').addEventListener('change', function () {
     settings.uploads = $('uploads').checked;
@@ -145,6 +157,8 @@
       const now = STORE.settingsFrom(c.settings);
       settings.notNames = now.notNames;
       settings.paused = now.paused;   // or the next save here would undo Pause from the toolbar
+      // "Always do this" in the question on the chat page.
+      if (JSON.stringify(settings.ask) !== JSON.stringify(now.ask)) { settings.ask = now.ask; renderMode(); renderRules(); }
       renderNotNames();
     }
     if ('vault' in c) renderSaved(c.vault);

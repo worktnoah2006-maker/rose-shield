@@ -36,17 +36,19 @@
     <!-- P12.1 Heading -->
     <div class="page-head">
       <h1>Privacy policy</h1>
-      <p class="draft-note">We wrote this ourselves in plain English. A lawyer hasn't reviewed it. Last updated 23 December 2026.</p>
+      <p class="draft-note">We wrote this ourselves in plain English. A lawyer hasn't reviewed it. Last updated 24 December 2026.</p>
     </div>
 
     <section>
     <!-- P12.2 Short version -->
-    <h2>The short version</h2>
-    <ul>
-      <li>We don't receive your messages, your files, the AI's answers or the details our tools hide. They go only where you send them. R.O.S.E. Shield (the browser extension) and R.O.S.E. for Claude (the add-on for Claude's desktop app) do their work on your computer.</li>
-      <li>There are no accounts, cookies, analytics or advertising trackers on this site.</li>
-      <li>The little that is saved, such as your rules, stays on your own computer, and you can delete it at any time.</li>
-    </ul>
+    <h2>In five lines</h2>
+    <ol>
+      <li>We never receive your messages, files, the AI's answers or the details our tools hide.</li>
+      <li>The AI company gets what you send, with the details our tools caught replaced. They miss some.</li>
+      <li>Real details stay in your computer's memory and are deleted when the browser or Claude's app closes.</li>
+      <li>Your settings and names list are saved on your computer, unencrypted, until you delete them.</li>
+      <li>This site has no accounts, cookies or trackers.</li>
+    </ol>
     </section>
 
     <section>
@@ -58,7 +60,8 @@
     <section>
     <!-- P12.4 The tool -->
     <h2>What R.O.S.E. Shield does with your text</h2>
-    <p>The R.O.S.E. Shield browser extension runs on the AI chat websites it supports. On your computer, it reads the message you are about to send and the AI's answers on those sites, so it can hide details and show flags. It never sends your messages, the answers or your details to us. It has no server. The only place your message goes is the AI website you send it to, with the details it caught replaced by placeholders (stand-ins such as [NAME_1]).</p>
+    <p>The R.O.S.E. Shield browser extension runs on the AI chat websites it supports. On your computer, it reads the message you are about to send and the AI's answers on those sites, so it can hide details and show flags. To spot health words, it compares your message with a word list kept on your computer, and asks you before hiding them. It never sends your messages, the answers or your details to us. It has no server. The only place your message goes is the AI website you send it to, with the details it caught replaced by placeholders (stand-ins such as [NAME_1]).</p>
+    <p>A flag on a citation or a case name has a "Search for it" link. Only if you click it, a Google search opens in a new tab with the quoted words, which go to Google.</p>
     <p>The second opinion ("Check deeper", or "Check with R.O.S.E." on text you select on any page) uses the AI built into Chrome, made by Google. It runs on your computer: the text it checks isn't sent to us or to anyone else. Your browser downloads that AI once from its maker, under the browser's own terms. On a page you right-click, the extension reads only the text you selected, and underlines what the second opinion flagged.</p>
     <p>When you attach a text, CSV, Word, Excel or PDF file on those sites, the extension reads it on your computer to look for details before it uploads. If you choose "Save a safe copy", the copy is made on your computer and saved to your Downloads folder. The file isn't sent to us or to anyone else by the extension: it goes only to the AI website, if you upload it there.</p>
     <p>To put your details back in answers, even after a page reloads, the extension keeps each hidden detail with its placeholder in your browser's memory. They aren't written to disk, and they are deleted when the browser closes. After that, old chats show the placeholders. You can delete them sooner with "Forget saved details" in the extension's settings.</p>
@@ -84,20 +87,31 @@
     </ul>
     <p>In the browser extension's own storage:</p>
     <ul>
-      <li><strong>Your settings:</strong> the rules you switched on, your list of names and terms, your own flags and the words you added to flags, whether R.O.S.E. Shield is paused, "Everyday" or "For my work", and whether "Always check" and the checks on files you attach are on.</li>
+      <li><strong>Your settings:</strong> the rules you switched on, what to do without asking for amounts, names and health words, your list of names and terms, the words you said aren't names, your own flags and the words you added to flags, whether R.O.S.E. Shield is paused, "Everyday" or "For my work", and whether "Always check" and the checks on files you attach are on.</li>
       <li><strong>Your feedback on flags:</strong> counts per type of flag, such as "Legal citation: useful", kept separately for Shield's own flags and the second opinion's.</li>
       <li><strong>What R.O.S.E. learned:</strong> parts of AI answers you marked useful (up to 30, each up to 300 characters), saved as examples with the details it caught already replaced by placeholders, and the point each kind of flag was reset to. You can see, undo and delete them under "What R.O.S.E. learned" in the extension's settings.</li>
       <li><strong>Your ticks:</strong> which flags you ticked as checked, saved as short codes with the date (the newest 500). A code is worked out from the answer and the flag. It holds no text, and the text can't be read back from it. "Clear my ticks" in the extension's settings deletes them.</li>
     </ul>
     <p>For R.O.S.E. for Claude:</p>
     <ul>
-      <li><strong>Your settings:</strong> Everyday use, your list of names and terms, the settings code and your own flags, if you gave them. Claude's desktop app keeps them with its extension settings.</li>
+      <li><strong>Your settings:</strong> Everyday use, your list of names and terms, what to do with health words and payment amounts in files, the settings code and your own flags, if you gave them. Claude's desktop app keeps them with its extension settings.</li>
       <li><strong>Your feedback on flags:</strong> counts per type of flag, kept separately for R.O.S.E.'s own checks and Claude's own check, in a small file (<code>.rose-for-claude/feedback.json</code> in your user folder). No text is saved in it.</li>
-      <li><strong>What R.O.S.E. learned:</strong> parts of Claude's answers you marked useful (up to 30, each up to 300 characters, with hidden details still as placeholders), in <code>.rose-for-claude/learned.json</code>. "Reset what R.O.S.E. learned" in the card clears them.</li>
+      <li><strong>What R.O.S.E. learned:</strong> parts of Claude's answers you marked useful (up to 30, each up to 300 characters, with the details it catches swapped for placeholders before saving), in <code>.rose-for-claude/learned.json</code>. "Reset what R.O.S.E. learned" in the card clears them.</li>
       <li><strong>Your ticks:</strong> the same short codes, in <code>.rose-for-claude/ticks.json</code>.</li>
     </ul>
     <p>If you export a settings file to share with a team, it holds your rules and names list in plain text. It goes only where you put it.</p>
     <p>We can't see any of this. To delete it, clear this site's data in your browser settings, use "Forget saved details", "Reset learning" and "Clear my ticks" in the extension, or remove the extension. For R.O.S.E. for Claude, remove the add-on in Claude's settings and delete the <code>.rose-for-claude</code> folder.</p>
+    </section>
+
+    <section>
+    <h2>Limited use of information</h2>
+    <p>R.O.S.E. Shield's use of information it reads in your browser follows the browser stores' user data rules, including the Chrome Web Store User Data Policy and its Limited Use requirements. It uses what it reads only to hide details, put them back and show flags. It doesn't send it to us or to anyone else, doesn't use it for advertising or to judge credit, and no person at R.O.S.E. reads it.</p>
+    </section>
+
+    <section>
+    <h2>Shared computers and records requests</h2>
+    <p>On a computer others use, keep your own browser profile and sign out of the AI site when you finish. <a href="data.html#shared-h">Tips for shared computers</a>.</p>
+    <p>If your work is subject to records or freedom of information requests: the AI company's copy of a chat holds placeholders, the real details are deleted when the browser closes, and we hold no copy. Check your organization's rules on what you must keep, and save it yourself.</p>
     </section>
 
     <section>
@@ -131,7 +145,7 @@
     <section aria-labelledby="unsuitable-h">
     <h2 id="unsuitable-h">What R.O.S.E. isn't suitable for yet</h2>
     <ul>
-      <li>Patient records covered by HIPAA or similar health law. Health information isn't hidden.</li>
+      <li>Patient records covered by HIPAA or similar health law. Shield asks before hiding common health words, but misses some.</li>
       <li>Criminal justice records.</li>
       <li>Anything where one missed detail would do serious harm.</li>
       <li>Work whose rules require an approved vendor or a signed agreement.</li>
@@ -141,7 +155,7 @@
     <section>
     <!-- P12.9 Other -->
     <h2>Children</h2>
-    <p>Our tools are not aimed at children. Details about a child that you type are treated like any others: our tools don't send them to us, the AI company receives whatever isn't hidden, and health information isn't hidden.</p>
+    <p>Our tools are not aimed at children. Details about a child that you type are treated like any others: our tools don't send them to us, the AI company receives whatever isn't hidden, and health words are only asked about when they are on its list.</p>
     </section>
 
     <section>

@@ -5,7 +5,7 @@ const ctx={console};ctx.window=ctx;vm.createContext(ctx);
 for(const f of ['first-names.js','flags.js','rose-setup.js','engine.js'])vm.runInContext(fs.readFileSync(root+'/site/'+f,'utf8'),ctx);
 const E=ctx.ROSE_ENGINE; const vault=new E.Vault();
 const rules=ctx.ROSE.activeRules(null);
-const hide=t=>{const r=E.protect(t,{rules,terms:['Project Falcon'],notNames:[],vault,nameChoice:'hide',amountChoice:'send'});return r.safeText;};
+const hide=t=>{const r=E.protect(t,{rules,terms:['Project Falcon'],notNames:[],vault,nameChoice:'hide',amountChoice:'send',healthChoice:'hide',file:true});return r.safeText;};
 let bad=0;const ok=(c,w)=>{console.log((c?'ok   ':'FAIL ')+w);if(!c)bad++;};
 // build a docx-like zip with deflate, a name split across runs
 function zipDeflate(files){const parts=[],cen=[];let off=0;for(const f of files){const name=Buffer.from(f.name);const data=Buffer.from(f.data);const comp=zlib.deflateRawSync(data);
@@ -89,4 +89,8 @@ ok((await FILES.read(xs.bytes,xs.name)).text.split('Sheet: ').length===4,'xlsx: 
 const fails=async(p,re,w)=>{try{await p;ok(false,w);}catch(e){ok(re.test(e.plain||e.message),w+': '+(e.plain||e.message));}};
 await fails(FILES.read(new Uint8Array([0xd0,0xcf,0x11,0xe0,...new Uint8Array(600)]),'locked.xlsx'),/password/,'a file with a password says so');
 await fails(FILES.unzip(zipDeflate([1,2,3].map(i=>({name:'b'+i,data:Buffer.alloc(80*1024*1024)})))),/too big/,'a zip bomb is stopped');
+// 0.6.0: a "Diagnosis" column is a health detail, on Shield's list of words or not.
+{const h=(x)=>hide(x);h.as=(k,x)=>vault.placeholderFor(k,x.trim());h.asHealth=(x)=>vault.placeholderFor('HEALTH',x.trim());
+const c=await FILES.safeCopy(new TextEncoder().encode('Patient,Diagnosis,Allergies,Town\nQuorra Vexley,Zorblat condition B,none,Leeds\nTibor Ostrander,Asthma,peanuts,York\n'),'p.csv',h);const x=new TextDecoder().decode(c.bytes);
+ok(!/Zorblat|Asthma|peanuts|Quorra/.test(x)&&/Diagnosis,Allergies,Town/.test(x)&&/none,Leeds/.test(x),'health columns hidden cell by cell: '+x.replace(/\n/g,' / '));}
 console.log(bad?bad+' FAILED':'all passed');

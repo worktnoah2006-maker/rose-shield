@@ -28,6 +28,7 @@ const TEXT_EXTENSIONS = ['.txt', '.md', '.markdown', '.csv', '.tsv', '.json', '.
 // Files and folders that usually hold passwords or keys. R.O.S.E. refuses them, even when asked.
 const SECRET_NAME_RE = /^(?:\.env(?:\..*)?|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|.*\.(?:pem|key|p12|pfx|kdbx|keychain|ppk|asc|gpg)|\.npmrc|\.netrc|\.pgpass|\.git-credentials|credentials(?:\..*)?|secrets?(?:\..*)?|.*password.*|.*passwd.*|known_hosts|authorized_keys|anthropic-key\.txt)$/i;
 const SECRET_DIRS = ['.ssh', '.aws', '.gnupg', '.azure', '.kube', '.docker', '.config/gcloud'];
+function isOn(v) { return /^(?:true|1|yes|on)$/i.test(clean(v)); }
 const PLACEHOLDER_ONLY_RE = /^\[[A-Z][A-Z_]*_\d+\]$/;
 
 function clean(v) {
@@ -101,7 +102,10 @@ export function createRose(core, env, dataDir) {
     return { ok: true };
   }
   function addExample(type, quote) {
-    const t = String(quote || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    // What the person typed reaches Claude as it is, so an answer can hold real details: they're
+    // swapped out before anything is saved, with every rule on.
+    const t = ENGINE.protect(String(quote || ''), { rules: SETUP.RULES.map(function (r) { return r.id; }), terms: settings().terms, vault: new ENGINE.Vault(),
+      nameChoice: 'hide', healthChoice: 'hide', amountChoice: 'hide' }).safeText.replace(/\s+/g, ' ').trim().slice(0, 300);
     if (t.length < 3 || !FLAGS.TYPES[type]) return;
     const l = readLearned();
     if (l.examples.some(function (e) { return e.type === type && e.text === t; })) return;
@@ -113,13 +117,14 @@ export function createRose(core, env, dataDir) {
   /* ---------- Settings (from the add-on's set-up in Claude's app) ---------- */
 
   function settings() {
-    const everyday = /^(?:true|1|yes|on)$/i.test(clean(env.ROSE_EVERYDAY));
+    const everyday = isOn(env.ROSE_EVERYDAY);
     const terms = clean(env.ROSE_NAMES).split(/[,;\n]+/).map(function (t) { return t.trim(); }).filter(function (t) { return t.length > 1; });
     const fromCode = SETUP.readRulesCode(clean(env.ROSE_SETTINGS_CODE));
     const rules = fromCode || SETUP.RULES.map(function (r) { return r.id; });  // every rule starts on
     const flagOn = FLAGS.IDS.filter(function (id) { return rules.indexOf(id) !== -1 && !(everyday && LEGAL.indexOf(id) !== -1); })
       .concat(own.map(function (o) { return o.id; }));
-    return { mode: everyday ? 'everyday' : 'work', terms: terms, rules: rules, flagOn: flagOn, fromCode: !!fromCode };
+    return { mode: everyday ? 'everyday' : 'work', terms: terms, rules: rules, flagOn: flagOn, fromCode: !!fromCode,
+      health: isOn(env.ROSE_HEALTH_AS_WRITTEN) ? 'send' : 'hide', amounts: isOn(env.ROSE_HIDE_AMOUNTS) ? 'hide' : 'send' };
   }
 
   /* ---------- Checking an answer ---------- */
@@ -236,15 +241,22 @@ export function createRose(core, env, dataDir) {
       .then(function (read) { return finishOpen(name, read, s); });
   }
 
+  // No one can be asked while Claude reads a file, so guessed names and health words are hidden (the
+  // safer choice) and payment amounts are left as written (they're usually what the person wants help
+  // with). Set-up has a switch for each of the last two.
+  function protectFile(text, s) {
+    return ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, file: true, nameChoice: 'hide', healthChoice: s.health, amountChoice: s.amounts });
+  }
+
   // Spreadsheets are hidden cell by cell, as Shield does, so a whole "Client" column counts as names
   // even when a name alone wouldn't be spotted. The hidden copy stays in memory: no file is written.
   function openTable(bytes, name, s) {
     const hidden = [];
-    let amounts = 0;
+    const left = [];
     const hide = function (text) {
-      const p = ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, nameChoice: 'hide', amountChoice: 'send' });
+      const p = protectFile(text, s);
       p.hidden.forEach(function (h) { hidden.push(h); });
-      amounts += p.sentAsWritten.length;
+      p.sentAsWritten.forEach(function (h) { left.push(h); });
       return p.safeText;
     };
     if (s.rules.indexOf('names') !== -1) hide.as = function (kind, value) {
@@ -253,8 +265,14 @@ export function createRose(core, env, dataDir) {
       hidden.push({ kind: kind, value: v, placeholder: placeholder });
       return placeholder;
     };
+    if (s.rules.indexOf('health') !== -1 && s.health === 'hide') hide.asHealth = function (value) {
+      const v = value.replace(/\s+/g, ' ').trim();
+      const placeholder = vault.placeholderFor('HEALTH', v);
+      hidden.push({ kind: 'HEALTH', value: v, placeholder: placeholder });
+      return placeholder;
+    };
     return FILES.read(bytes, name)
-      .then(function (r) { return FILES.safeCopy(bytes, name, hide).then(function (c) { return FILES.read(c.bytes, c.name); }).then(function (c) { return { text: c.text, unchecked: r.unchecked, hidden: hidden, amounts: amounts }; }); })
+      .then(function (r) { return FILES.safeCopy(bytes, name, hide).then(function (c) { return FILES.read(c.bytes, c.name); }).then(function (c) { return { text: c.text, unchecked: r.unchecked, hidden: hidden, left: left }; }); })
       .catch(function () { refuse('R.O.S.E. couldn\'t read ' + name + '. It may be damaged or protected with a password.'); })
       .then(function (read) { return finishOpen(name, read, s); });
   }
@@ -264,10 +282,8 @@ export function createRose(core, env, dataDir) {
     if (read.scanned) refuse(name + ' has no text R.O.S.E. can read (it may be a scanned page). R.O.S.E. didn\'t open it, so check it yourself before sharing it.');
     if (text.indexOf('\u0000') !== -1) refuse(name + ' doesn\'t look like a text file.');
 
-    // No one can be asked while Claude reads a file, so guessed names are hidden (the safer choice)
-    // and payment amounts are left as written (they're usually what the person wants help with).
-    const r = read.hidden ? { safeText: text, hidden: read.hidden, sentAsWritten: { length: read.amounts } } :
-      ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, nameChoice: 'hide', amountChoice: 'send' });
+    const r = read.hidden ? { safeText: text, hidden: read.hidden, sentAsWritten: read.left } : protectFile(text, s);
+    const leftOf = function (kind) { return r.sentAsWritten.filter(function (x) { return x.kind === kind; }).length; };
     let safe = r.safeText;
     const truncated = safe.length > MAX_TEXT_CHARS;
     if (truncated) safe = safe.slice(0, MAX_TEXT_CHARS);
@@ -278,12 +294,12 @@ export function createRose(core, env, dataDir) {
         hidden.push({ placeholder: h.placeholder, kind: (ENGINE.KINDS[h.kind] || { label: 'detail' }).label });
       }
     });
-    const card = { view: 'file', name: name, hidden: hidden, amountsLeft: r.sentAsWritten.length, truncated: truncated };
+    const card = { view: 'file', name: name, hidden: hidden, amountsLeft: leftOf('AMOUNT'), healthLeft: leftOf('HEALTH'), truncated: truncated };
     const note = 'R.O.S.E. opened ' + name + (hidden.length ? ' and hid ' + hidden.length + ' private detail' + (hidden.length === 1 ? '' : 's') : ' (nothing to hide)') + '. ' +
       (hidden.length ? 'Words in square brackets such as ' + hidden[0].placeholder + ' stand in for private details. Keep them exactly as written, brackets included, and don\'t guess what they stand for. ' : '') +
       (truncated ? 'Only the first ' + MAX_TEXT_CHARS + ' characters are included. ' : '') +
       ((read.unchecked || []).length ? 'Not included, because R.O.S.E. can\'t read it: ' + read.unchecked.join(', ') + '. ' : '') +
-      'When you answer, call rose_check_answer as usual.';
+      'After you answer, call rose_check_answer with your full answer, as after every answer.';
     return { card: card, text: note + '\n\n<file name="' + name + '">\n' + safe + '\n</file>' };
   }
 
@@ -308,8 +324,7 @@ export function createRose(core, env, dataDir) {
     const source = input.source === 'claude' ? 'claude' : 'pattern';
     const choice = ['useful', 'notuseful', 'dismiss'].indexOf(input.choice) !== -1 ? input.choice : null;
     if (!choice || !FLAGS.TYPES[input.type]) return { ok: false };
-    // A part marked useful becomes an example to learn from (the quote is Claude's text, so any
-    // details in it are already placeholders).
+    // A part marked useful becomes an example to learn from, with details swapped out (addExample).
     if (choice === 'useful' && !input.undo && input.quote) addExample(input.type, input.quote);
     const data = readFeedback();
     data[source] = data[source] || {};

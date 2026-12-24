@@ -326,6 +326,7 @@
       open: marks.explained[i], onOpen: function (open) { marks.explained[i] = open; },
       rated: marks.rated[i], onRate: function (choice) { rate(f, i, choice); },
       onDismiss: function () { marks.dismissed[i] = true; record(f.type, 'dismissed', 1); highlight(); renderResults(); },
+      search: V.searchUrl(f.type, f.text, STORE.privateWords(learn.vault, settings)),
       ask: F.TYPES[f.type].family === 'quality' ? 'Ask the AI for a better answer' : 'Ask the AI',
       onAsk: CHAT.indexOf(job.source) !== -1 ? function () { ask(f, i); } : null,
       status: marks.asked[i],
@@ -355,7 +356,7 @@
       if (choice === 'useful') {
         const safe = window.ROSE_ENGINE.Vault.fromJSON(learn.vault).hideKnown(f.text);
         saving = saving.then(function () { return STORE.get(['learned']); }).then(function (d) {
-          return STORE.set({ learned: STORE.addExample(d.learned, f.type, safe) });
+          return STORE.set({ learned: STORE.addExample(d.learned, f.type, safe, settings.terms) });
         });
       }
     }
