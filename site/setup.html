@@ -10,6 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Your setup: R.O.S.E. Shield</title>
+  <style>.health-note { font-weight: 600; max-width: 40rem; }</style>
   <meta name="description" content="Your suggested R.O.S.E. Shield rules and the code to copy into the extension.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="colors.css">
@@ -47,13 +48,15 @@
 
     <div id="has-answers" hidden>
       <!-- P8.2 Summary of answers -->
-      <p class="lead">Based on your answers, here are the rules we suggest. Untick anything you don't need, or tick any extra rules you want.</p>
+      <p class="lead">Every rule starts on. Under each one is why it may matter to you. Untick anything you don't need.</p>
       <p class="answer-summary"><span id="summary-text"></span> <a href="get-started.html">Edit my answers</a></p>
 
       <!-- P8.3 Rules for what you send -->
       <section aria-labelledby="out-h">
         <h2 id="out-h">Before you send: hide or warn</h2>
+        <p class="health-note" id="health-note" hidden></p>
         <ul class="rule-choices" id="rules-out"></ul>
+        <p class="rule-group-note" id="health-small">Health information isn't on this list because Shield can't spot it. It reaches the AI as written.</p>
       </section>
 
       <!-- P8.4 Rules for what comes back -->
@@ -82,6 +85,7 @@
         <textarea id="rules-code" rows="2" readonly spellcheck="false"></textarea>
         <p class="row"><button type="button" class="button button-outline" id="copy-code">Copy the code</button> <span id="copy-done" class="muted" role="status"></span></p>
         <p class="muted">Don't have the extension yet? <a href="use.html">Install it</a>, then come back to this page.</p>
+        <p class="muted">Setting up a team? See <a href="guide-first-message.html#team-h">share one setup with your team</a>.</p>
       </section>
 
       <!-- P8.5 Button -->
@@ -112,7 +116,7 @@
         <h2>Use it</h2>
         <ul>
           <li><a href="get-started.html">Get started</a></li>
-          <li><a href="use.html">Install</a></li>
+          <li><a href="use.html">Install</a></li><li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -129,7 +133,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>
@@ -145,10 +149,19 @@
 
     const a = saved.answers;
     const C = ROSE.CHOICES;
-    const parts = [C.business[a.business]];
-    if (a.size) parts.push(C.size[a.size]);
-    if (a.role) parts.push(C.role[a.role]);
-    document.getElementById('summary-text').textContent = 'Your business: ' + parts.join(' · ') + '.';
+    const personal = a.for === 'personal';
+    // Newer kinds of work, in case rose-setup.js has no label for one.
+    const MORE = { health: 'Health and care', education: 'Education', trades: 'Shop or trades', hospitality: 'Hospitality',
+      property: 'Property', engineering: 'Engineering', charity: 'Charity', media: 'Writing, marketing or media' };
+    const parts = [C.business[a.business] || MORE[a.business], C.size[a.size], C.role[a.role]].filter(Boolean);
+    document.getElementById('summary-text').textContent = personal ? 'For you, not for work.' : 'Your work: ' + parts.join(' · ') + '.';
+
+    if ((a.info || []).indexOf('health') !== -1 || a.business === 'health' || a.business === 'therapy') {
+      const note = document.getElementById('health-note');
+      note.textContent = (ROSE.NOT_HIDDEN && ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden: R.O.S.E. Shield can’t spot it.';
+      note.hidden = false;
+      document.getElementById('health-small').hidden = true;
+    }
 
     const suggested = ROSE.suggest(a);
     let active = ROSE.activeRules(saved);
@@ -183,11 +196,16 @@
       const text = document.createElement('span');
       text.className = 'rule-choice-text';
       const strong = document.createElement('strong');
-      strong.textContent = rule.text;
+      // The one rule worded for work gets everyday words for everyday people.
+      strong.textContent = personal && rule.id === 'names' ? 'Hide people’s names.' : rule.text;
       text.appendChild(strong);
       const why = document.createElement('span');
       why.className = 'rule-why';
-      why.textContent = suggested[rule.id] ? 'Suggested: ' + suggested[rule.id] : 'Optional.';
+      let reason = suggested[rule.id] || 'On from the start.';
+      // Everyday people didn't answer about a business, so no reason mentions one.
+      if (personal && rule.side === 'out') reason = (a.info || []).indexOf(rule.id) !== -1 ? 'You picked this.' : 'On from the start.';
+      else if (personal && /business/.test(reason)) reason = 'On from the start.';
+      why.textContent = reason;
       text.appendChild(why);
       label.appendChild(box);
       label.appendChild(text);

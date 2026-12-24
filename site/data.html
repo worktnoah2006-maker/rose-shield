@@ -37,7 +37,7 @@
     <!-- P6.1 Heading and P6.2 intro -->
     <div class="page-head">
       <h1>How your data is handled</h1>
-      <p class="lead">R.O.S.E. Shield is designed to keep your sensitive details on your own device. This page explains where your data goes, the commitments we make, and what is stored.</p>
+      <p class="lead">The AI company gets your message with the details R.O.S.E. Shield catches swapped for placeholders: stand-ins such as [NAME_1]. It sees everything else as you wrote it. Nothing comes to us.</p>
     </div>
 
     <!-- P6.3 Where your data goes: three boxes with animated arrows -->
@@ -80,20 +80,21 @@
           <span class="flow-sub">The service of your choice</span>
         </div>
       </div>
-      <p>When you submit a request, R.O.S.E. Shield replaces protected details with placeholders before anything leaves your device. The AI provider receives only this placeholder version. When the response returns, R.O.S.E. Shield restores the original details and flags anything that merits review, again entirely on your device. The details it hides are never shared with the AI provider, or with us. It can miss details it doesn't recognize, so always check what it hid before you send.</p>
+      <p>When you submit a request, R.O.S.E. Shield replaces protected details with placeholders before anything leaves your device. The AI provider receives only this placeholder version. When the response returns, R.O.S.E. Shield restores the original details and flags anything that merits review, again entirely on your device. It can miss details, so read what it hid before you send.</p>
     </section>
 
-    <!-- P6.4 Our commitments -->
-    <section aria-labelledby="promises-h">
-      <h2 id="promises-h">Our commitments</h2>
-      <ul class="promise-grid">
-        <li><strong>Local processing</strong> Sensitive information is processed on your own device, never on our servers.</li>
-        <li><strong>Minimal disclosure</strong> The AI provider receives only what it needs to respond, with protected details replaced by placeholders.</li>
-        <li><strong>Full transparency</strong> Every action R.O.S.E. Shield takes is visible to you.</li>
-        <li><strong>Least privilege</strong> R.O.S.E. Shield requests only the access it needs to function.</li>
-        <li><strong>Open for inspection</strong> Our code is openly available <a href="https://github.com/worktnoah2006-maker/rose-shield">on GitHub</a>, so anyone can check that it works as described.</li>
-        <li><strong>No sensitive data in feedback</strong> Your Useful, Not useful and Dismiss clicks are kept on your computer. Any details R.O.S.E. Shield hid are swapped for placeholders first.</li>
-      </ul>
+    <!-- P6.4 What it hides and what it doesn't -->
+    <section aria-labelledby="hides-h">
+      <h2 id="hides-h">What it hides</h2>
+      <table class="hide-table">
+        <tbody>
+          <tr><th scope="row">Hides</th><td>Names on your list, and names after a title such as Mr. or Dr. ID, account and card numbers, including many formats from other countries. Street addresses, postal codes, phone numbers, emails and dates of birth. Case, file and order numbers. Passwords, access keys and IP addresses. Any word you list, such as a product’s code name.</td></tr>
+          <tr><th scope="row">Asks you first</th><td>Other words that look like names (a setting hides them all without asking; it starts off). Payment amounts.</td></tr>
+          <tr><th scope="row">Doesn’t hide</th><td>Health information. Ideas, how something works, or the story itself. Clues that point to a person together, such as a job title, age, town or event. Anything in photos, pictures or scans. Names it doesn’t spot. What you type in the Claude desktop app.</td></tr>
+        </tbody>
+      </table>
+      <p>Many names, titles and number formats from other countries are spotted, but not all, and more are missed in text that isn’t in English. The site and the flags are in English. Add the names that matter to your list, and read your message before you send it.</p>
+      <p>You can check this yourself: the <a href="https://github.com/worktnoah2006-maker/rose-shield">code is open on GitHub</a>, and the <a href="use.html#perm-h">full list of permissions</a> is on the install page.</p>
     </section>
 
     <!-- P6.5 Your data at a glance -->
@@ -101,18 +102,21 @@
       <h2 id="keep-h">Your data at a glance</h2>
       <div class="keep-grid">
         <div class="keep-box keep-yes">
-          <h3>Stored on your device only</h3>
+          <h3>Saved on your computer only</h3>
           <ul>
-            <li>Your rules, and your list of names and terms to always hide</li>
-            <li>The sensitive details behind each placeholder, so they can be put back in answers. They stay until you click <strong>Forget saved details</strong> in R.O.S.E. Shield's settings.</li>
+            <li>Your rules, and your list of names and terms to always hide. They stay until you delete them. R.O.S.E. Shield doesn't encrypt them, so someone using your computer account could read them.</li>
             <li>Counts of your Useful, Not useful and Dismiss clicks, and up to 30 parts of answers you marked useful, with details it caught swapped for placeholders</li>
             <li>Which flags you ticked as checked, saved as short codes with no text in them</li>
           </ul>
         </div>
         <div class="keep-box keep-no">
-          <h3>Never sent to us or to the AI provider</h3>
+          <h3>Kept in memory until the browser closes</h3>
           <ul>
-            <li>The sensitive details behind each placeholder</li>
+            <li>The real details behind each placeholder, so they can be put back in answers. They aren't written to disk. After you close the browser, old chats show the placeholders.</li>
+          </ul>
+          <h3>Never sent to us</h3>
+          <ul>
+            <li>Your messages, files and details. There is no R.O.S.E. server.</li>
             <li>Your rules and your list of names and terms</li>
           </ul>
           <h3>Never stored by R.O.S.E. Shield</h3>
@@ -122,6 +126,13 @@
           </ul>
         </div>
       </div>
+    </section>
+
+    <!-- P6.5b Who makes this -->
+    <section aria-labelledby="who-h">
+      <h2 id="who-h">Who makes this</h2>
+      <p>R.O.S.E. is a small independent project in Ontario, Canada. It is free, with no ads, nothing sold and no server. The <a href="https://github.com/worktnoah2006-maker/rose-shield">code is open</a> for anyone to read. To reach us, email <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a>.</p>
+      <p>Some work needs more than this: see <a href="privacy.html#unsuitable-h">what R.O.S.E. isn't suitable for yet</a>.</p>
     </section>
 
     <!-- P6.6 Button to the next page (P7 Get started). -->
@@ -152,6 +163,7 @@
         <ul>
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="use.html">Install</a></li>
+          <li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -168,7 +180,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

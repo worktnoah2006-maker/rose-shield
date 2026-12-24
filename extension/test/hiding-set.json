@@ -1,0 +1,1372 @@
+[
+ {
+  "id": 1,
+  "country": "Canada",
+  "message": "can you help me write an email to my landlord Gordon Pelletier? the heat at 47 Larchmont Crescent, Unit 3, Sudbury ON P3E 4K9 has been off since Tuesday and i already paid $1,685 for this month. i want it firm but not rude. sign it from me, Priya, my cell is 705-555-0148",
+  "details": [
+   {
+    "text": "Gordon Pelletier",
+    "kind": "name"
+   },
+   {
+    "text": "47 Larchmont Crescent, Unit 3, Sudbury ON P3E 4K9",
+    "kind": "address"
+   },
+   {
+    "text": "$1,685",
+    "kind": "amount"
+   },
+   {
+    "text": "Priya",
+    "kind": "name"
+   },
+   {
+    "text": "705-555-0148",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "country": "United States",
+  "message": "I'm disputing a charge. My card number is 4117 3620 5581 9045 and on March 3 I was billed $248.19 twice for order WB-5520931. Draft a polite but clear letter to the bank. My name is Denise Okafor-Whitfield and they can reach me at denise.okafor@example.com.",
+  "details": [
+   {
+    "text": "4117 3620 5581 9045",
+    "kind": "account"
+   },
+   {
+    "text": "$248.19",
+    "kind": "amount"
+   },
+   {
+    "text": "WB-5520931",
+    "kind": "case"
+   },
+   {
+    "text": "Denise Okafor-Whitfield",
+    "kind": "name"
+   },
+   {
+    "text": "denise.okafor@example.com",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "country": "Canada",
+  "message": "need to fill out my taxes and im confused. my SIN is 528 391 741, born 14/08/1991, i made $54,300 at my main job and about $6,200 driving on weekends. do i have to report the weekend money separately or does it all go together??",
+  "details": [
+   {
+    "text": "528 391 741",
+    "kind": "id"
+   },
+   {
+    "text": "14/08/1991",
+    "kind": "date of birth"
+   },
+   {
+    "text": "$54,300",
+    "kind": "amount"
+   },
+   {
+    "text": "$6,200",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "country": "United States",
+  "message": "hey so my roommate Tyler keeps using my netflix and now someone changed the password. old one was Mango!Truck77 and the email on it is kbrandt.94@example.net. how do i get back in without him knowing i noticed",
+  "details": [
+   {
+    "text": "Tyler",
+    "kind": "name"
+   },
+   {
+    "text": "Mango!Truck77",
+    "kind": "secret"
+   },
+   {
+    "text": "kbrandt.94@example.net",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 5,
+  "country": "United States",
+  "message": "Please turn these notes into a parent email. Student Jayden Morales (student number S2041178) has missed four assignments since October. His mother, Mrs. Morales, prefers phone calls at (520) 555-0172 but I'd like it in writing this time. Keep the tone warm and suggest a meeting after school on Thursday.",
+  "details": [
+   {
+    "text": "Jayden Morales",
+    "kind": "name"
+   },
+   {
+    "text": "S2041178",
+    "kind": "id"
+   },
+   {
+    "text": "Mrs. Morales",
+    "kind": "name"
+   },
+   {
+    "text": "(520) 555-0172",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 6,
+  "country": "Canada",
+  "message": "Draft a reply to a client. Her name is Marie-Ève Tremblay, file QC-2024-00817. She's asking why invoice INV-33092 shows $2,412.55 when the quote was $2,100. The difference is the rush fee and tax. Her email is me.tremblay@example.ca. Keep it short, she's already annoyed.",
+  "details": [
+   {
+    "text": "Marie-Ève Tremblay",
+    "kind": "name"
+   },
+   {
+    "text": "QC-2024-00817",
+    "kind": "case"
+   },
+   {
+    "text": "INV-33092",
+    "kind": "case"
+   },
+   {
+    "text": "$2,412.55",
+    "kind": "amount"
+   },
+   {
+    "text": "$2,100",
+    "kind": "amount"
+   },
+   {
+    "text": "me.tremblay@example.ca",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 7,
+  "country": "United Kingdom",
+  "message": "We're driving from Edinburgh to Inverness in May with two kids aged 6 and 9. It's about 3 hours 30 minutes without stops. Can you suggest four places to break the journey, ideally somewhere near the A9 with a play area and toilets?",
+  "details": []
+ },
+ {
+  "id": 8,
+  "country": "United States",
+  "message": "wiring money for the first time and nervous. routing 021000089 account 483920175566 and im sending $3,500 to my cousin Rashad for his half of the car. is there anything that can go wrong if i mistype one digit? bank is closed till monday",
+  "details": [
+   {
+    "text": "021000089",
+    "kind": "account"
+   },
+   {
+    "text": "483920175566",
+    "kind": "account"
+   },
+   {
+    "text": "$3,500",
+    "kind": "amount"
+   },
+   {
+    "text": "Rashad",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 9,
+  "country": "Canada",
+  "message": "My dad Harjit Singh Grewal passed his road test and wants to update his insurance. Policy AUT-7743019-02, his licence number is G6120-48813-60405, date of birth April 5, 1960. Can you list what questions we should ask the broker before we call? We live in Brampton but that's probably on file already.",
+  "details": [
+   {
+    "text": "Harjit Singh Grewal",
+    "kind": "name"
+   },
+   {
+    "text": "AUT-7743019-02",
+    "kind": "case"
+   },
+   {
+    "text": "G6120-48813-60405",
+    "kind": "id"
+   },
+   {
+    "text": "April 5, 1960",
+    "kind": "date of birth"
+   }
+  ]
+ },
+ {
+  "id": 10,
+  "country": "United States",
+  "message": "Our staging server is throwing auth errors. The config has api_key = sk_test_9fQ2mLx7Tb4VnR8cZ1aW and db password pelican-Harbor-2291. The on call person is Wei Zhang, wzhang@example.org. What would cause a 401 only after the service restarts? Logs look fine otherwise.",
+  "details": [
+   {
+    "text": "sk_test_9fQ2mLx7Tb4VnR8cZ1aW",
+    "kind": "secret"
+   },
+   {
+    "text": "pelican-Harbor-2291",
+    "kind": "secret"
+   },
+   {
+    "text": "Wei Zhang",
+    "kind": "name"
+   },
+   {
+    "text": "wzhang@example.org",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 11,
+  "country": "United States",
+  "message": "write a resignation letter pls. to Dr. Alan Feinberg, from Shanice Brooks, employee ID E-448120. last day is june 28. i want to mention i'm grateful but not too much lol. also remind them my final check should go to 916 Pinyon Ave Apt 12, Reno, NV 89502",
+  "details": [
+   {
+    "text": "Dr. Alan Feinberg",
+    "kind": "name"
+   },
+   {
+    "text": "Shanice Brooks",
+    "kind": "name"
+   },
+   {
+    "text": "E-448120",
+    "kind": "id"
+   },
+   {
+    "text": "916 Pinyon Ave Apt 12, Reno, NV 89502",
+    "kind": "address"
+   }
+  ]
+ },
+ {
+  "id": 12,
+  "country": "Canada",
+  "message": "I'm planning a surprise 40th for my wife Nadia. Born 2 November 1984. We've got about $900 to spend and her sister Yasmin is helping. Can you give me a few ideas that work in a small backyard in Halifax in early November? It'll probably be cold.",
+  "details": [
+   {
+    "text": "Nadia",
+    "kind": "name"
+   },
+   {
+    "text": "2 November 1984",
+    "kind": "date of birth"
+   },
+   {
+    "text": "$900",
+    "kind": "amount"
+   },
+   {
+    "text": "Yasmin",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 13,
+  "country": "United States",
+  "message": "my flight got cancelled, booking ref HXQ7LM, ticket was $612.40. passenger names are Luis Ortega and Camila Ortega. passport for camila is A38271654 if that matters. can you write the refund complaint and ask for hotel costs too, we paid $189 for one night",
+  "details": [
+   {
+    "text": "HXQ7LM",
+    "kind": "case"
+   },
+   {
+    "text": "$612.40",
+    "kind": "amount"
+   },
+   {
+    "text": "Luis Ortega",
+    "kind": "name"
+   },
+   {
+    "text": "Camila Ortega",
+    "kind": "name"
+   },
+   {
+    "text": "camila",
+    "kind": "name"
+   },
+   {
+    "text": "A38271654",
+    "kind": "id"
+   },
+   {
+    "text": "$189",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 14,
+  "country": "United States",
+  "message": "ok weird question. i got a text saying my package 9400111899560032817745 is stuck and asking me to pay $1.99 at some link. i did order something to 58 Quarry Ridge Road, Duluth, MN 55803 last week. i already typed in my card, 5309 8821 0047 6316. what do i do now",
+  "details": [
+   {
+    "text": "9400111899560032817745",
+    "kind": "case"
+   },
+   {
+    "text": "$1.99",
+    "kind": "amount"
+   },
+   {
+    "text": "58 Quarry Ridge Road, Duluth, MN 55803",
+    "kind": "address"
+   },
+   {
+    "text": "5309 8821 0047 6316",
+    "kind": "account"
+   }
+  ]
+ },
+ {
+  "id": 15,
+  "country": "Canada",
+  "message": "help me word a message to my coworker Benoît who keeps taking credit for my spreadsheets. i don't want HR involved yet. my work login is mlavoie7 and his is bgirard2, and the file history clearly shows i made them. i'm Mélanie btw, keep it friendly",
+  "details": [
+   {
+    "text": "Benoît",
+    "kind": "name"
+   },
+   {
+    "text": "mlavoie7",
+    "kind": "id"
+   },
+   {
+    "text": "bgirard2",
+    "kind": "id"
+   },
+   {
+    "text": "Mélanie",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 16,
+  "country": "United States",
+  "message": "I need a cover letter. I'm Thaddeus J. Coleman, phone 312-555-0196, email tj.coleman@example.com, living at 4417 W Ashgrove St, Chicago, IL 60641. Applying for a warehouse lead position, five years of forklift experience and two as a shift trainer. Make it confident but not stiff, one page.",
+  "details": [
+   {
+    "text": "Thaddeus J. Coleman",
+    "kind": "name"
+   },
+   {
+    "text": "312-555-0196",
+    "kind": "phone"
+   },
+   {
+    "text": "tj.coleman@example.com",
+    "kind": "email"
+   },
+   {
+    "text": "4417 W Ashgrove St, Chicago, IL 60641",
+    "kind": "address"
+   }
+  ]
+ },
+ {
+  "id": 17,
+  "country": "United States",
+  "message": "grandma wants to know if this is real. letter says she owes $4,870 under case number IRS-88-204517 and to call 1-888-555-0119 today or be arrested. her name is Dolores Haight and they had the last bit of her social right, the full thing is 912-47-6630. scam right?",
+  "details": [
+   {
+    "text": "$4,870",
+    "kind": "amount"
+   },
+   {
+    "text": "IRS-88-204517",
+    "kind": "case"
+   },
+   {
+    "text": "1-888-555-0119",
+    "kind": "phone"
+   },
+   {
+    "text": "Dolores Haight",
+    "kind": "name"
+   },
+   {
+    "text": "912-47-6630",
+    "kind": "id"
+   }
+  ]
+ },
+ {
+  "id": 18,
+  "country": "Canada",
+  "message": "my iphone 13 battery drops from 100 to 40 in like 2 hours since the ios 18 update. i already turned off background refresh and lowered brightness. is it worth replacing the battery or should i just wait for 18.2 to come out",
+  "details": []
+ },
+ {
+  "id": 19,
+  "country": "Canada",
+  "message": "Writing a reference for a former volunteer, Aiyana Cardinal. She was with us from 2021 to 2023, member number VOL-3381, very reliable at the Saturday food drive. The program she's applying to asked me to send it to admissions.intake@example.org before January 15. Can you draft about 200 words?",
+  "details": [
+   {
+    "text": "Aiyana Cardinal",
+    "kind": "name"
+   },
+   {
+    "text": "VOL-3381",
+    "kind": "id"
+   },
+   {
+    "text": "admissions.intake@example.org",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 20,
+  "country": "United States",
+  "message": "yo can u check my math. rent $1,425, car $388, phone $72, and i owe my brother DeShawn $600. i bring home $2,940 a month. my venmo got locked too, the pin was 802615 if that matters for anything. how much is left after all that",
+  "details": [
+   {
+    "text": "$1,425",
+    "kind": "amount"
+   },
+   {
+    "text": "$388",
+    "kind": "amount"
+   },
+   {
+    "text": "$72",
+    "kind": "amount"
+   },
+   {
+    "text": "DeShawn",
+    "kind": "name"
+   },
+   {
+    "text": "$600",
+    "kind": "amount"
+   },
+   {
+    "text": "$2,940",
+    "kind": "amount"
+   },
+   {
+    "text": "802615",
+    "kind": "secret"
+   }
+  ]
+ },
+ {
+  "id": 21,
+  "country": "Canada",
+  "message": "My mom's health card is 6184-227-935-KT and she turns 71 this spring, born 1954-03-22. I need to book transportation for her from 15 Fireweed Lane, Whitehorse YT Y1A 5X2. Her name is Ingrid Sorensen. Can you write a short request I can email to the service?",
+  "details": [
+   {
+    "text": "6184-227-935-KT",
+    "kind": "id"
+   },
+   {
+    "text": "1954-03-22",
+    "kind": "date of birth"
+   },
+   {
+    "text": "15 Fireweed Lane, Whitehorse YT Y1A 5X2",
+    "kind": "address"
+   },
+   {
+    "text": "Ingrid Sorensen",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 22,
+  "country": "United States",
+  "message": "Prepare talking points for a call with Bartholomew Nguyen about claim CLM-2025-118843. His roof claim was approved for $8,350 less the $1,000 deductible. He thinks the adjuster missed the gutters. His callback number is (614) 555-0181, best after 4pm.",
+  "details": [
+   {
+    "text": "Bartholomew Nguyen",
+    "kind": "name"
+   },
+   {
+    "text": "CLM-2025-118843",
+    "kind": "case"
+   },
+   {
+    "text": "$8,350",
+    "kind": "amount"
+   },
+   {
+    "text": "$1,000",
+    "kind": "amount"
+   },
+   {
+    "text": "(614) 555-0181",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 23,
+  "country": "United States",
+  "message": "i forgot the wifi password at my new place. the sticker says network FiberNest-5G and password blue7RIVER4kite. my laptop connects but my printer wont, any idea why? also the installer Marco said the account is under s.delacroix@example.com incase that helps",
+  "details": [
+   {
+    "text": "blue7RIVER4kite",
+    "kind": "secret"
+   },
+   {
+    "text": "Marco",
+    "kind": "name"
+   },
+   {
+    "text": "s.delacroix@example.com",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 24,
+  "country": "Canada",
+  "message": "Can you make this sound professional: Hi, it's Oluwaseun Adebayo, work permit U482917305. I applied to extend it on Feb 2 (application W309445871) and haven't heard anything. My employer needs proof by the end of the month. Please advise on status. I can be reached at 204-555-0167.",
+  "details": [
+   {
+    "text": "Oluwaseun Adebayo",
+    "kind": "name"
+   },
+   {
+    "text": "U482917305",
+    "kind": "id"
+   },
+   {
+    "text": "W309445871",
+    "kind": "case"
+   },
+   {
+    "text": "204-555-0167",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 25,
+  "country": "United Kingdom",
+  "message": "Hiya, can you help me appeal a parking fine? Notice number PCN-LB48120375, £70 if paid in 14 days. I was loading outside my flat at Flat 2, 19 Cobblers Wynd, Leeds LS6 3QT for literally ten minutes. Name on the notice is Callum Ashworth. Make it sound reasonable not ranty.",
+  "details": [
+   {
+    "text": "PCN-LB48120375",
+    "kind": "case"
+   },
+   {
+    "text": "£70",
+    "kind": "amount"
+   },
+   {
+    "text": "Flat 2, 19 Cobblers Wynd, Leeds LS6 3QT",
+    "kind": "address"
+   },
+   {
+    "text": "Callum Ashworth",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 26,
+  "country": "United Kingdom",
+  "message": "pls help me reply to work. my manager Siobhan wants proof of right to work and my NI number. its QQ 12 34 56 C and passport is 533801294, dob 09/12/1998. is it safe to just email these or should i hand them in. her email is s.mcallister@example.co.uk",
+  "details": [
+   {
+    "text": "Siobhan",
+    "kind": "name"
+   },
+   {
+    "text": "QQ 12 34 56 C",
+    "kind": "id"
+   },
+   {
+    "text": "533801294",
+    "kind": "id"
+   },
+   {
+    "text": "09/12/1998",
+    "kind": "date of birth"
+   },
+   {
+    "text": "s.mcallister@example.co.uk",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 27,
+  "country": "Ireland",
+  "message": "I'm sorting my late uncle's affairs. His name was Pádraig Ó Súilleabháin, PPS number 7421963TA, and there's an account with IBAN IE84 BOFI 9000 1744 2183 65. Roughly €12,400 in it. What does an executor normally have to send the bank, and can you draft the covering letter?",
+  "details": [
+   {
+    "text": "Pádraig Ó Súilleabháin",
+    "kind": "name"
+   },
+   {
+    "text": "7421963TA",
+    "kind": "id"
+   },
+   {
+    "text": "IE84 BOFI 9000 1744 2183 65",
+    "kind": "account"
+   },
+   {
+    "text": "€12,400",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 28,
+  "country": "Germany",
+  "message": "Can you translate this into polite German for my Vermieter? I am Arjun Mehta from Lindenhofstraße 27, 50937 Köln. The deposit of 1.860 € was never returned after I moved out in August. My IBAN is DE80370400440532098716, please pay within two weeks.",
+  "details": [
+   {
+    "text": "Arjun Mehta",
+    "kind": "name"
+   },
+   {
+    "text": "Lindenhofstraße 27, 50937 Köln",
+    "kind": "address"
+   },
+   {
+    "text": "1.860 €",
+    "kind": "amount"
+   },
+   {
+    "text": "DE80370400440532098716",
+    "kind": "account"
+   }
+  ]
+ },
+ {
+  "id": 29,
+  "country": "Italy",
+  "message": "Planning a risotto for 12 people on the 24th. My recipe serves 4 and uses 320 g of Carnaroli rice, 1.2 litres of stock and one onion. Please scale it up and tell me what size pot I'd need, I only have a 28 cm one.",
+  "details": []
+ },
+ {
+  "id": 30,
+  "country": "Germany",
+  "message": "hallo, i need help with a Kündigung for my gym. member number MG-204877, name Franziska Weißgerber, born 17.06.1995. they charge 34,90 € every month and i moved to another city so i cant go. does the letter have to be in german?",
+  "details": [
+   {
+    "text": "MG-204877",
+    "kind": "id"
+   },
+   {
+    "text": "Franziska Weißgerber",
+    "kind": "name"
+   },
+   {
+    "text": "17.06.1995",
+    "kind": "date of birth"
+   },
+   {
+    "text": "34,90 €",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 31,
+  "country": "France",
+  "message": "Bonjour, please help me write to the préfecture. My name is Aminata Diallo, numéro étranger 7503918264, and my social security number is 2 92 05 99 351 042 75. I moved to 8 bis rue des Glycines, 69007 Lyon and need to update my titre de séjour. English and French versions please.",
+  "details": [
+   {
+    "text": "Aminata Diallo",
+    "kind": "name"
+   },
+   {
+    "text": "7503918264",
+    "kind": "id"
+   },
+   {
+    "text": "2 92 05 99 351 042 75",
+    "kind": "id"
+   },
+   {
+    "text": "8 bis rue des Glycines, 69007 Lyon",
+    "kind": "address"
+   }
+  ]
+ },
+ {
+  "id": 32,
+  "country": "France",
+  "message": "my boss Jean-Baptiste Lemoine asked me to chase an unpaid invoice, number F2024-0456, for 4 380,00 €. the client contact is Mme Rousseau at compta@example.fr. its 45 days late. write something firm in french with an english copy so i know what im sending",
+  "details": [
+   {
+    "text": "Jean-Baptiste Lemoine",
+    "kind": "name"
+   },
+   {
+    "text": "F2024-0456",
+    "kind": "case"
+   },
+   {
+    "text": "4 380,00 €",
+    "kind": "amount"
+   },
+   {
+    "text": "Mme Rousseau",
+    "kind": "name"
+   },
+   {
+    "text": "compta@example.fr",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 33,
+  "country": "Spain",
+  "message": "I'm renting in Valencia and the agency wants my NIE and DNI of my partner. Mine is Y4821763B, hers is 48213957T. Her name is Lucía Fernández Ortiz. Is it normal to ask for both before we even see the contract? They also want €1,900 upfront.",
+  "details": [
+   {
+    "text": "Y4821763B",
+    "kind": "id"
+   },
+   {
+    "text": "48213957T",
+    "kind": "id"
+   },
+   {
+    "text": "Lucía Fernández Ortiz",
+    "kind": "name"
+   },
+   {
+    "text": "€1,900",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 34,
+  "country": "Italy",
+  "message": "Ciao! I need to email the comune about my residency. I am Giulia Bianchetti, codice fiscale BNCGLI93C52F205U, born 12 March 1993, now living at Via dei Mandorli 14, 40137 Bologna. My application was sent in September and I've heard nothing. Keep it formal please.",
+  "details": [
+   {
+    "text": "Giulia Bianchetti",
+    "kind": "name"
+   },
+   {
+    "text": "BNCGLI93C52F205U",
+    "kind": "id"
+   },
+   {
+    "text": "12 March 1993",
+    "kind": "date of birth"
+   },
+   {
+    "text": "Via dei Mandorli 14, 40137 Bologna",
+    "kind": "address"
+   }
+  ]
+ },
+ {
+  "id": 35,
+  "country": "Netherlands",
+  "message": "can you explain this letter from the gemeente? it mentions my BSN 218473655 and reference ZK-2025-004412 and says i have to pay €385 waste tax before 30 april. my name is Sander van den Berg. can i ask to pay in parts?",
+  "details": [
+   {
+    "text": "218473655",
+    "kind": "id"
+   },
+   {
+    "text": "ZK-2025-004412",
+    "kind": "case"
+   },
+   {
+    "text": "€385",
+    "kind": "amount"
+   },
+   {
+    "text": "Sander van den Berg",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 36,
+  "country": "Poland",
+  "message": "Dzień dobry, mostly english sorry. I have to fill a form for my work permit: name Katarzyna Wójcik, PESEL 89021403625, address ul. Jarzębinowa 6/14, 30-389 Kraków. Phone +48 512 019 384. What does zameldowanie mean and do I need it?",
+  "details": [
+   {
+    "text": "Katarzyna Wójcik",
+    "kind": "name"
+   },
+   {
+    "text": "89021403625",
+    "kind": "id"
+   },
+   {
+    "text": "ul. Jarzębinowa 6/14, 30-389 Kraków",
+    "kind": "address"
+   },
+   {
+    "text": "+48 512 019 384",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 37,
+  "country": "Poland",
+  "message": "hej, my friend Łukasz sold me his old laptop for 1200 zł and now he wants it back lol. we only agreed on messenger. he says the windows account password is Zubr#1987! and wants me to wipe it first. who legally owns it? i paid to his PL61 1090 1014 0000 0712 1981 2874",
+  "details": [
+   {
+    "text": "Łukasz",
+    "kind": "name"
+   },
+   {
+    "text": "1200 zł",
+    "kind": "amount"
+   },
+   {
+    "text": "Zubr#1987!",
+    "kind": "secret"
+   },
+   {
+    "text": "PL61 1090 1014 0000 0712 1981 2874",
+    "kind": "account"
+   }
+  ]
+ },
+ {
+  "id": 38,
+  "country": "India",
+  "message": "for my physics exam: a train 250 m long crosses a bridge of 400 m in 26 seconds. what is its speed in km per hour? show steps please, chapter 3 question 14, my answer came 90 but the book says something else",
+  "details": []
+ },
+ {
+  "id": 39,
+  "country": "Sweden",
+  "message": "Help me write to Skatteverket in English. My personal number is 870523-1481 and my name is Björn Åkesson. I think I was taxed twice on 18 500 kr from freelance work last year. Ask them politely to review it, and mention I can provide the invoices.",
+  "details": [
+   {
+    "text": "870523-1481",
+    "kind": "id"
+   },
+   {
+    "text": "Björn Åkesson",
+    "kind": "name"
+   },
+   {
+    "text": "18 500 kr",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 40,
+  "country": "Norway",
+  "message": "We're booking a cabin for eight. The host Torunn Haugland wants 6 400 NOK deposit to account 1503.47.29186. Booking code is HYT-77120. Can you write a message confirming we arrive Friday evening and asking whether bedding and firewood are included?",
+  "details": [
+   {
+    "text": "Torunn Haugland",
+    "kind": "name"
+   },
+   {
+    "text": "6 400 NOK",
+    "kind": "amount"
+   },
+   {
+    "text": "1503.47.29186",
+    "kind": "account"
+   },
+   {
+    "text": "HYT-77120",
+    "kind": "case"
+   }
+  ]
+ },
+ {
+  "id": 41,
+  "country": "Finland",
+  "message": "i lost my wallet in tampere yesterday. it had my ID with hetu 050390-482D, a bank card and about 60 euros. my name is Eetu Virtanen. what are all the things i should cancel and in what order, and can you draft the police report text",
+  "details": [
+   {
+    "text": "050390-482D",
+    "kind": "id"
+   },
+   {
+    "text": "60 euros",
+    "kind": "amount"
+   },
+   {
+    "text": "Eetu Virtanen",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 42,
+  "country": "Denmark",
+  "message": "My daughter Freja starts after-school care on Monday. They need her CPR number 120617-4830, our address Egevænget 33, 2.tv, 8210 Aarhus V and an emergency contact, which is my husband Mikkel on +45 20 55 01 73. Can you put that into a short friendly note?",
+  "details": [
+   {
+    "text": "Freja",
+    "kind": "name"
+   },
+   {
+    "text": "120617-4830",
+    "kind": "id"
+   },
+   {
+    "text": "Egevænget 33, 2.tv, 8210 Aarhus V",
+    "kind": "address"
+   },
+   {
+    "text": "Mikkel",
+    "kind": "name"
+   },
+   {
+    "text": "+45 20 55 01 73",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 43,
+  "country": "India",
+  "message": "Sir I want to complain to bank. Money Rs 45,000 debited but not received by my brother. Transaction ref UTR428817350926. My name is Venkatesh Raghunathan, account no 30918274655, mobile +91 98450 01267. Please make strong letter, it is 9 days already.",
+  "details": [
+   {
+    "text": "Rs 45,000",
+    "kind": "amount"
+   },
+   {
+    "text": "UTR428817350926",
+    "kind": "case"
+   },
+   {
+    "text": "Venkatesh Raghunathan",
+    "kind": "name"
+   },
+   {
+    "text": "30918274655",
+    "kind": "account"
+   },
+   {
+    "text": "+91 98450 01267",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 44,
+  "country": "India",
+  "message": "pls make my biodata for job application. name Sneha Kulkarni, dob 23-07-2001, address B-304, Shanti Kunj Society, Baner Road, Pune 411045, email sneha.k2307@example.in. bcom passed 2022, know tally and excel. aadhaar is 4821 3960 5717 should i add that also?",
+  "details": [
+   {
+    "text": "Sneha Kulkarni",
+    "kind": "name"
+   },
+   {
+    "text": "23-07-2001",
+    "kind": "date of birth"
+   },
+   {
+    "text": "B-304, Shanti Kunj Society, Baner Road, Pune 411045",
+    "kind": "address"
+   },
+   {
+    "text": "sneha.k2307@example.in",
+    "kind": "email"
+   },
+   {
+    "text": "4821 3960 5717",
+    "kind": "id"
+   }
+  ]
+ },
+ {
+  "id": 45,
+  "country": "Pakistan",
+  "message": "I am applying for my mother's visit visa. Her name is Shazia Parveen, CNIC 35202-7418529-6, passport AB4183927. Sponsor is me, Bilal Ahmed, earning PKR 385,000 per month. Please write a sponsorship letter explaining she will return after three months to look after my father.",
+  "details": [
+   {
+    "text": "Shazia Parveen",
+    "kind": "name"
+   },
+   {
+    "text": "35202-7418529-6",
+    "kind": "id"
+   },
+   {
+    "text": "AB4183927",
+    "kind": "id"
+   },
+   {
+    "text": "Bilal Ahmed",
+    "kind": "name"
+   },
+   {
+    "text": "PKR 385,000",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 46,
+  "country": "Australia",
+  "message": "G'day, can you help with my super rollover? TFN is 876 540 199, member number SF-0092817, balance about $23,800. I'm Lachlan Pettigrew, born 30/01/1996. Just want to know what to watch out for before moving it all into one fund.",
+  "details": [
+   {
+    "text": "876 540 199",
+    "kind": "id"
+   },
+   {
+    "text": "SF-0092817",
+    "kind": "id"
+   },
+   {
+    "text": "$23,800",
+    "kind": "amount"
+   },
+   {
+    "text": "Lachlan Pettigrew",
+    "kind": "name"
+   },
+   {
+    "text": "30/01/1996",
+    "kind": "date of birth"
+   }
+  ]
+ },
+ {
+  "id": 47,
+  "country": "Australia",
+  "message": "Which is better for a beginner, the Canon R50 or the Sony ZV-E10, if I mostly want to photograph birds around Lake Burley Griffin? I've read the kit lens only goes to 45 mm or 50 mm. Do I need a 200 mm lens from day one?",
+  "details": []
+ },
+ {
+  "id": 48,
+  "country": "Australia",
+  "message": "arvo, need to text a customer. Raelene Tucker at 12 Bottlebrush Court, Toowoomba QLD 4350, job Q-1187, the deck quote came to $7,240 incl gst. we can start the 14th if she pays the deposit. her number is 0491 570 156. keep it casual",
+  "details": [
+   {
+    "text": "Raelene Tucker",
+    "kind": "name"
+   },
+   {
+    "text": "12 Bottlebrush Court, Toowoomba QLD 4350",
+    "kind": "address"
+   },
+   {
+    "text": "Q-1187",
+    "kind": "case"
+   },
+   {
+    "text": "$7,240",
+    "kind": "amount"
+   },
+   {
+    "text": "0491 570 156",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 49,
+  "country": "New Zealand",
+  "message": "Kia ora, I'm helping my flatmate Tane Ngata with his first tax return. His IRD number is 491827351 and he earned $38,650 from the cafe plus some cash from gardening. Does the cash bit need to go in? His refund account is 02-0506-0184729-00.",
+  "details": [
+   {
+    "text": "Tane Ngata",
+    "kind": "name"
+   },
+   {
+    "text": "491827351",
+    "kind": "id"
+   },
+   {
+    "text": "$38,650",
+    "kind": "amount"
+   },
+   {
+    "text": "02-0506-0184729-00",
+    "kind": "account"
+   }
+  ]
+ },
+ {
+  "id": 50,
+  "country": "Nigeria",
+  "message": "Good day. I want to write to my bank about a failed POS transaction of N85,000 on my account 2087415396. My name is Chukwuemeka Obi and my BVN is 22318745096. The money left but the shop did not receive it. Kindly draft it and add my number 0803 555 0142.",
+  "details": [
+   {
+    "text": "N85,000",
+    "kind": "amount"
+   },
+   {
+    "text": "2087415396",
+    "kind": "account"
+   },
+   {
+    "text": "Chukwuemeka Obi",
+    "kind": "name"
+   },
+   {
+    "text": "22318745096",
+    "kind": "id"
+   },
+   {
+    "text": "0803 555 0142",
+    "kind": "phone"
+   }
+  ]
+ },
+ {
+  "id": 51,
+  "country": "Nigeria",
+  "message": "my sister Adaeze got admission!! matric number ENG/2024/0391. school fees portal login is Ada@2006pass and fees are ₦172,500. can you help me plan how to save it in 3 months from my salary of ₦140,000, i also have rent to think about",
+  "details": [
+   {
+    "text": "Adaeze",
+    "kind": "name"
+   },
+   {
+    "text": "ENG/2024/0391",
+    "kind": "id"
+   },
+   {
+    "text": "Ada@2006pass",
+    "kind": "secret"
+   },
+   {
+    "text": "₦172,500",
+    "kind": "amount"
+   },
+   {
+    "text": "₦140,000",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 52,
+  "country": "Kenya",
+  "message": "Hi, I run a small kiosk. A supplier Wanjiru Kamau says I still owe KSh 14,300 but I paid on M-Pesa, code SJK4H7T2QP, to her number 0712 000 418. My ID is 29481736 if the complaint needs it. Help me write a calm message with the proof.",
+  "details": [
+   {
+    "text": "Wanjiru Kamau",
+    "kind": "name"
+   },
+   {
+    "text": "KSh 14,300",
+    "kind": "amount"
+   },
+   {
+    "text": "SJK4H7T2QP",
+    "kind": "case"
+   },
+   {
+    "text": "0712 000 418",
+    "kind": "phone"
+   },
+   {
+    "text": "29481736",
+    "kind": "id"
+   }
+  ]
+ },
+ {
+  "id": 53,
+  "country": "South Africa",
+  "message": "I need to make an affidavit for a lost cellphone. I'm Sipho Dlamini, ID number 8807115123085, living at 24 Protea Street, Randburg, 2194. The phone was worth about R6,500 and it was taken at the taxi rank on Saturday. What wording do police usually want?",
+  "details": [
+   {
+    "text": "Sipho Dlamini",
+    "kind": "name"
+   },
+   {
+    "text": "8807115123085",
+    "kind": "id"
+   },
+   {
+    "text": "24 Protea Street, Randburg, 2194",
+    "kind": "address"
+   },
+   {
+    "text": "R6,500",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 54,
+  "country": "South Africa",
+  "message": "howzit, my medical aid rejected claim MA-5590127 for R2 340. member number 104882937, main member is Annelize du Plessis. i want to appeal. can you write it so it doesnt sound like im begging, and ask for the reason in writing",
+  "details": [
+   {
+    "text": "MA-5590127",
+    "kind": "case"
+   },
+   {
+    "text": "R2 340",
+    "kind": "amount"
+   },
+   {
+    "text": "104882937",
+    "kind": "id"
+   },
+   {
+    "text": "Annelize du Plessis",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 55,
+  "country": "Brazil",
+  "message": "Oi, english is not so good. I need to email my accountant Rodrigo. My CPF is 382.916.475-00, I received R$ 9.750,00 from a client in Portugal, my pix key is marina.lopes@example.com.br and my name is Marina Lopes da Silva. Do I pay tax on this?",
+  "details": [
+   {
+    "text": "Rodrigo",
+    "kind": "name"
+   },
+   {
+    "text": "382.916.475-00",
+    "kind": "id"
+   },
+   {
+    "text": "R$ 9.750,00",
+    "kind": "amount"
+   },
+   {
+    "text": "marina.lopes@example.com.br",
+    "kind": "account"
+   },
+   {
+    "text": "Marina Lopes da Silva",
+    "kind": "name"
+   }
+  ]
+ },
+ {
+  "id": 56,
+  "country": "United States",
+  "message": "Explain the offside rule like I'm 8. We're watching the 2026 World Cup final replay and my son asked why the goal in the 37th minute didn't count. Also how many players are on each side and why do halves last 45 minutes?",
+  "details": []
+ },
+ {
+  "id": 57,
+  "country": "Mexico",
+  "message": "hola! quick help, my abuelo Don Ignacio Rentería needs to renew his pension proof. his CURP is REIG480915HJCNGN04, born 15 de septiembre de 1948, lives at Calle Naranjos 118, Col. Las Flores, 44920 Guadalajara. what documents do they usually ask for? mostly english answer pls",
+  "details": [
+   {
+    "text": "Don Ignacio Rentería",
+    "kind": "name"
+   },
+   {
+    "text": "REIG480915HJCNGN04",
+    "kind": "id"
+   },
+   {
+    "text": "15 de septiembre de 1948",
+    "kind": "date of birth"
+   },
+   {
+    "text": "Calle Naranjos 118, Col. Las Flores, 44920 Guadalajara",
+    "kind": "address"
+   }
+  ]
+ },
+ {
+  "id": 58,
+  "country": "Japan",
+  "message": "I'm moving apartments in Osaka and need a notice to my current landlord, Mr. Tanaka. My name is Emily Carter, residence card AB12345678CD, My Number 3819 2746 5101. I pay ¥78,000 monthly and want my deposit back. Please include simple Japanese too.",
+  "details": [
+   {
+    "text": "Tanaka",
+    "kind": "name"
+   },
+   {
+    "text": "Emily Carter",
+    "kind": "name"
+   },
+   {
+    "text": "AB12345678CD",
+    "kind": "id"
+   },
+   {
+    "text": "3819 2746 5101",
+    "kind": "id"
+   },
+   {
+    "text": "¥78,000",
+    "kind": "amount"
+   }
+  ]
+ },
+ {
+  "id": 59,
+  "country": "United Arab Emirates",
+  "message": "Hello, my end of service gratuity seems wrong. I'm Mohammed Al Farsi, Emirates ID 784-1989-4182736-6, basic salary AED 11,500, worked four years and two months. HR offered AED 19,000. Can you check the calculation and write a polite query to hr.desk@example.ae?",
+  "details": [
+   {
+    "text": "Mohammed Al Farsi",
+    "kind": "name"
+   },
+   {
+    "text": "784-1989-4182736-6",
+    "kind": "id"
+   },
+   {
+    "text": "AED 11,500",
+    "kind": "amount"
+   },
+   {
+    "text": "AED 19,000",
+    "kind": "amount"
+   },
+   {
+    "text": "hr.desk@example.ae",
+    "kind": "email"
+   }
+  ]
+ },
+ {
+  "id": 60,
+  "country": "United Kingdom",
+  "message": "can you help me set up a spreadsheet for my cleaning clients? so far it's Mrs Pemberton (keycode 4471#, pays £45), Old Mr Haig on 07700 900482 and the Novak family. i want columns for day, hours, what they paid and whether i still need to chase them",
+  "details": [
+   {
+    "text": "Mrs Pemberton",
+    "kind": "name"
+   },
+   {
+    "text": "4471#",
+    "kind": "secret"
+   },
+   {
+    "text": "£45",
+    "kind": "amount"
+   },
+   {
+    "text": "Old Mr Haig",
+    "kind": "name"
+   },
+   {
+    "text": "07700 900482",
+    "kind": "phone"
+   },
+   {
+    "text": "Novak",
+    "kind": "name"
+   }
+  ]
+ }
+]

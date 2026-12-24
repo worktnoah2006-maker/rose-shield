@@ -35,23 +35,49 @@
     <!-- P19.1 Heading -->
     <div class="page-head">
       <h1>Test results</h1>
-      <p class="lead">We write AI answers with known problems in them, mark every part worth checking, and count what R.O.S.E. finds. The tests are small and the answers are made up, so expect it to do less well on real text.</p>
+      <p class="lead">We test two things: how often private details are hidden, and how many parts worth checking are flagged. We made the tests ourselves. They are small and made up, so expect it to do less well on real text.</p>
+      <p class="early-note">Hiding and flags both miss things. No flag doesn't mean no problem.</p>
     </div>
+
+    <!-- HIDING-RESULTS -->
+    <!-- P19.1b Hiding -->
+    <section aria-labelledby="hiding-h">
+      <h2 id="hiding-h">How often hiding works</h2>
+      <p>An AI that had never seen our code or website wrote 60 made-up messages, 36 of them from outside Canada and the US. We never tuned anything on them. <strong>Caught</strong> means the whole detail was hidden, or R.O.S.E. Shield asked about it, on the first day with no names listed.</p>
+      <table class="ref-table">
+        <caption>Version 0.5.0, December 2026: 212 of 239 details caught (89%). Version 0.4.0 caught 80 (33%).</caption>
+        <thead><tr><th scope="col">Kind of detail</th><th scope="col">Caught</th><th scope="col">Good to know</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Names</th><td><span class="found"><i style="--v:85%" aria-hidden="true"></i>85%</span>56 of 66</td><td>Asks first for most</td></tr>
+          <tr><th scope="row">ID numbers</th><td><span class="found"><i style="--v:85%" aria-hidden="true"></i>85%</span>35 of 41</td><td></td></tr>
+          <tr><th scope="row">Payment amounts</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>46 of 46</td><td>Always asks first</td></tr>
+          <tr><th scope="row">Case, order and policy numbers</th><td><span class="found"><i style="--v:88%" aria-hidden="true"></i>88%</span>15 of 17</td><td></td></tr>
+          <tr><th scope="row">Street addresses</th><td><span class="found"><i style="--v:73%" aria-hidden="true"></i>73%</span>11 of 15</td><td></td></tr>
+          <tr><th scope="row">Phone numbers</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>13 of 13</td><td></td></tr>
+          <tr><th scope="row">Account numbers</th><td><span class="found"><i style="--v:92%" aria-hidden="true"></i>92%</span>11 of 12</td><td></td></tr>
+          <tr><th scope="row">Email addresses</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>11 of 11</td><td></td></tr>
+          <tr><th scope="row">Dates of birth</th><td><span class="found"><i style="--v:100%" aria-hidden="true"></i>100%</span>10 of 10</td><td></td></tr>
+          <tr><th scope="row">Passwords and access keys</th><td><span class="found"><i style="--v:50%" aria-hidden="true"></i>50%</span>4 of 8</td><td></td></tr>
+        </tbody>
+      </table>
+      <p>With the names listed first, all 66 names were caught. About 1 detail in 9 still got through, so read your message before you send it. Health information wasn't counted, because R.O.S.E. doesn't hide it.</p>
+    </section>
 
     <!-- P19.2 How to read them -->
     <section aria-labelledby="read-h">
-      <h2 id="read-h">How to read these</h2>
+      <h2 id="read-h">How to read the flag tables</h2>
       <ul>
-        <li><strong>Found:</strong> of the marked parts that R.O.S.E.'s own pattern checks missed, how many the AI check caught.</li>
+        <li><strong>Found</strong> is defined above each table, because the tables count different things.</li>
         <li><strong>Off the key:</strong> flags on parts we hadn't marked. Lower is better.</li>
-        <li><strong>Our pass mark</strong> is at least 40% found and at most 15% off the key. Before version 0.4.0, up to 25% off the key was allowed.</li>
+        <li><strong>Our pass mark</strong> for the AI checks is at least 40% found and at most 15% off the key. Before version 0.4.0, up to 25% off the key was allowed.</li>
       </ul>
     </section>
 
     <!-- P19.3 Second opinion -->
     <section aria-labelledby="test-h">
       <h2 id="test-h">The second opinion in Chrome</h2>
-      <p class="early-note">These figures are from version 0.2.0. Version 0.4.0 changed the rules to cut flags on things that are fine, and its results will go here once the test has been run again.</p>
+      <p><strong>Found</strong> here means: of the marked parts the instant checks missed, how many the second opinion caught.</p>
+      <p class="early-note">These figures are from version 0.2.0, not the version you download today. Its rules have changed since, to cut flags on things that are fine, and we haven't run this test again.</p>
       <table class="ref-table">
         <caption>Version 0.2.0, December 2026, on a laptop with 16 GB of memory</caption>
         <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
@@ -66,28 +92,31 @@
 
     <!-- P19.4 Own checks -->
     <section aria-labelledby="own-checks-h">
-      <h2 id="own-checks-h">R.O.S.E. Shield's own checks</h2>
-      <p>These are simple pattern checks. They're fast and work on any computer, and they catch the plain cases only.</p>
+      <h2 id="own-checks-h">The instant checks (R.O.S.E. Shield's own)</h2>
+      <p><strong>Found</strong> here means: of all the marked parts, how many these checks caught by themselves.</p>
+      <p>These are simple pattern checks. They're fast and work on any computer. They look nothing up, so they can't tell whether a claim is right.</p>
+      <!-- PATTERN-RESULTS -->
       <table class="ref-table">
-        <caption>Version 0.4.0, December 2026</caption>
-        <thead><tr><th scope="col">Test</th><th scope="col">Found</th></tr></thead>
+        <caption>Version 0.5.0, December 2026</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
         <tbody>
-          <tr><th scope="row">20 answers</th><td><span class="found"><i style="--v:9%" aria-hidden="true"></i>9%</span>3 of 33 parts</td></tr>
-          <tr><th scope="row">8 answers kept back</th><td><span class="found"><i style="--v:38%" aria-hidden="true"></i>38%</span>5 of 13 parts</td></tr>
-          <tr><th scope="row">10 answers with padding, repeats and vague parts</th><td><span class="found"><i style="--v:26%" aria-hidden="true"></i>26%</span>5 of 19 parts, and no flags on the two clean answers</td></tr>
+          <tr><th scope="row">8 answers kept back</th><td><span class="found"><i style="--v:69%" aria-hidden="true"></i>69%</span>9 of 13 parts</td><td>2 of 12 flags</td></tr>
+          <tr><th scope="row">10 answers with padding, repeats and vague parts</th><td><span class="found"><i style="--v:26%" aria-hidden="true"></i>26%</span>5 of 19 parts</td><td>1 of 6 flags</td></tr>
         </tbody>
       </table>
+      <p>On our other 20 answers the checks now find 32 of 33 parts. We don't count that result, because we used those answers to improve the checks.</p>
+      <!-- PATTERN-RESULTS -->
     </section>
 
     <!-- P19.5 R.O.S.E. for Claude -->
     <section aria-labelledby="claude-test-h">
       <h2 id="claude-test-h">R.O.S.E. for Claude</h2>
-      <p>Claude (Opus 5.5) reviewed each answer without seeing the marked parts, and R.O.S.E.'s rules decided which of its flags to keep. The rules of version 0.3.0 give the same results as the version before.</p>
+      <p><strong>Found</strong> here means: of the marked parts R.O.S.E.'s instant checks missed, how many Claude's review caught.</p>
+      <p>Claude (Opus 5.5) reviewed each answer without seeing the marked parts, and R.O.S.E.'s rules decided which of its flags to keep. Our first 5 answers are left out, because we have since used them to improve the instant checks.</p>
       <table class="ref-table">
-        <caption>Version 0.3.0, December 2026</caption>
+        <caption>Version 0.4.0, December 2026</caption>
         <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
         <tbody>
-          <tr><th scope="row">5 answers</th><td><span class="found"><i style="--v:70%" aria-hidden="true"></i>70%</span>7 of 10 parts</td><td>0 of its 7 flags</td></tr>
           <tr><th scope="row">4 answers kept back</th><td><span class="found"><i style="--v:67%" aria-hidden="true"></i>67%</span>2 of 3 parts</td><td>0 of its 2 flags</td></tr>
           <tr><th scope="row">10 answers with padding, repeats and vague parts</th><td><span class="found"><i style="--v:93%" aria-hidden="true"></i>93%</span>13 of 14 parts</td><td>0 of its 14 flags</td></tr>
         </tbody>
@@ -123,7 +152,7 @@
         <h2>Use it</h2>
         <ul>
           <li><a href="get-started.html">Get started</a></li>
-          <li><a href="use.html">Install</a></li>
+          <li><a href="use.html">Install</a></li><li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -140,7 +169,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

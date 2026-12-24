@@ -13,6 +13,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
+  <style>.kind-group { margin: 0.75rem 0; } .kind-group summary { cursor: pointer; } .kind-group summary h3 { display: inline; margin: 0; }</style>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,6 +43,7 @@
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
       <ol>
+        <li><a href="#not-h">What it doesn't flag</a></li>
         <li><a href="#panel-h">The panel under an answer</a></li>
         <li><a href="#levels-h">Four levels</a></li>
         <li><a href="#kinds-h">Fifteen kinds of flag</a></li>
@@ -49,6 +51,13 @@
         <li><a href="#own-h">Your own flags</a></li>
       </ol>
     </nav>
+
+    <!-- P15.1b The limits, first -->
+    <section aria-labelledby="not-h">
+      <h2 id="not-h">What it doesn't flag</h2>
+      <p>It looks nothing up. It can't tell you that a case, book, study or quote doesn't exist, or that a figure is wrong. It doesn't check sums, units, technical errors, grammar or translations. Its own checks work on English wording. A part with no flag may still be wrong.</p>
+      <p>A quote credited to a person or source with no link counts as <strong>No source to check</strong>, though it may not catch every quote.</p>
+    </section>
 
     <!-- P15.2 The panel, live, on a made-up answer -->
     <section aria-labelledby="panel-h">
@@ -69,7 +78,7 @@
       <p>A level ranks how strong the warning sign is, not whether the text is wrong.</p>
       <ul class="level-list">
         <li><span class="lvl-badge lvl-strong">Strong sign</span> Something that is very rarely right as written, such as a past event dated in the future.</li>
-        <li><span class="lvl-badge lvl-clear">Clear sign</span> A sign that could put a client or a piece of work at real risk if it is relied on unchecked.</li>
+        <li><span class="lvl-badge lvl-clear">Clear sign</span> Worth checking before you rely on it.</li>
         <li><span class="lvl-badge lvl-some">Some sign</span> A weaker sign that still deserves a second look.</li>
         <li><span class="lvl-badge lvl-faint">Faint sign</span> A small sign, such as padding. These are folded away until you ask for them.</li>
       </ul>
@@ -79,14 +88,16 @@
     <!-- P15.4 The 15 kinds -->
     <section aria-labelledby="kinds-h">
       <h2 id="kinds-h">Fifteen kinds of flag</h2>
-      <h3>Sources</h3>
+      <p>Open a group to read about its flags.</p>
+      <details class="kind-group">
+      <summary><h3>Sources (6)</h3></summary>
       <p class="family-note">Where a claim comes from, and whether it can be traced.</p>
       <ul class="kind-list">
         <li id="kind-citation">
-          <h4>Legal citation <span class="lvl-badge lvl-clear">Clear sign</span></h4>
-          <p>A reference to a court case that you could look up. AI tools have produced citations to cases that don’t exist, and have described real cases inaccurately, so a citation is worth looking up before you rely on it.</p>
-          <p class="eg">Example: Mendez v. Clarke, 214 F.3d 1187</p>
-          <p class="eg">When it’s often fine: Many citations check out. This flag appears on every one, because R.O.S.E. doesn’t look cases up.</p>
+          <h4>Citation or reference <span class="lvl-badge lvl-clear">Clear sign</span></h4>
+          <p>A reference you could look up: a court case, a section of a law, a standard, a paper or a book. AI tools have produced references that don’t exist, and have described real ones inaccurately, so each one is worth looking up before you rely on it.</p>
+          <p class="eg">Example: Mendez v. Clarke, 214 F.3d 1187, or Rivera and Holt (2019)</p>
+          <p class="eg">When it’s often fine: Many references check out. This flag doesn’t mean one is made up: R.O.S.E. doesn’t look them up.</p>
         </li>
         <li id="kind-casename">
           <h4>Case with no citation <span class="lvl-badge lvl-clear">Clear sign</span></h4>
@@ -96,9 +107,9 @@
         </li>
         <li id="kind-nosource">
           <h4>No source to check <span class="lvl-badge lvl-some">Some sign</span></h4>
-          <p>The claim leans on people or studies it doesn’t name. There’s nothing specific to look up, so you can’t see how strong the support is.</p>
+          <p>The claim leans on people, studies or rules it doesn’t name, or quotes someone with no link. There’s nothing specific to look up, so you can’t see how strong the support is.</p>
           <p class="eg">Example: Experts agree this is the best approach.</p>
-          <p class="eg">When it’s often fine: Common knowledge is often put this way.</p>
+          <p class="eg">When it’s often fine: Common knowledge is often put this way, and a quote may come from something you gave the AI.</p>
         </li>
         <li id="kind-number">
           <h4>Statistic with no source <span class="lvl-badge lvl-some">Some sign</span></h4>
@@ -119,7 +130,9 @@
           <p class="eg">When it’s often fine: Companies often know their own field well.</p>
         </li>
       </ul>
-      <h3>Agreement</h3>
+      </details>
+      <details class="kind-group">
+      <summary><h3>Agreement (3)</h3></summary>
       <p class="family-note">The AI going along with you instead of giving reasons.</p>
       <ul class="kind-list">
         <li id="kind-framing">
@@ -141,7 +154,9 @@
           <p class="eg">When it’s often fine: An AI can also change its answer because you gave it new information.</p>
         </li>
       </ul>
-      <h3>Wording</h3>
+      </details>
+      <details class="kind-group">
+      <summary><h3>Wording (2)</h3></summary>
       <p class="family-note">How a claim is stated.</p>
       <ul class="kind-list">
         <li id="kind-certain">
@@ -157,7 +172,9 @@
           <p class="eg">When it’s often fine: It may be a typing slip in the year.</p>
         </li>
       </ul>
-      <h3>Answer quality</h3>
+      </details>
+      <details class="kind-group">
+      <summary><h3>Answer quality (4)</h3></summary>
       <p class="family-note">Answers that are padded, repeat themselves, stay vague or talk around the question.</p>
       <ul class="kind-list">
         <li id="kind-noanswer">
@@ -185,6 +202,7 @@
           <p class="eg">When it’s often fine: A short recap can help in a long answer.</p>
         </li>
       </ul>
+      </details>
       <p>“Doesn’t answer the question” and “Vague, no specifics” are found by an AI: the second opinion in Chrome, or Claude in R.O.S.E. for Claude. Padding and repeats aren't flagged in letters, emails and other drafts you asked for.</p>
     </section>
 
@@ -194,7 +212,7 @@
       <p><strong>Useful</strong> and <strong>Not useful</strong> teach R.O.S.E. Shield which kinds of flag matter to you, on your computer only.</p>
       <ul>
         <li><strong>Levels move.</strong> A kind of flag you mark useful more often moves up a level. One you mark not useful more often moves down, and can go quiet. The flag says when this has happened.</li>
-        <li><strong>Some never drop below “Some sign”:</strong> legal citations, cases with no citation, figures with no source, dates in the future, and the three agreement flags. Only switching one off in Settings turns it off.</li>
+        <li><strong>Some never drop below “Some sign”:</strong> citations and references, cases with no citation, figures with no source, dates in the future, and the three agreement flags. Only switching one off in Settings turns it off.</li>
         <li><strong>Examples are kept.</strong> A part you mark useful is saved with details swapped for placeholders, so the second opinion can look for similar parts. Up to 30 are kept.</li>
         <li><strong>Dismiss</strong> only hides that one flag.</li>
       </ul>
@@ -212,6 +230,22 @@
       </ul>
       <p>Under <strong>Words to add to a flag</strong>, you can add your own words to a built-in flag.</p>
     </section>
+
+  <script>
+    /* A link to one flag or group opens its folded section. */
+    (function () {
+      function openAt() {
+        const t = location.hash && document.getElementById(location.hash.slice(1));
+        if (!t) return;
+        const d = t.closest('details');
+        if (d) d.open = true;
+        if (t.id === 'kinds-h') document.querySelectorAll('.kind-group').forEach(function (g) { g.open = true; });
+        if (d) t.scrollIntoView();
+      }
+      window.addEventListener('hashchange', openAt);
+      openAt();
+    })();
+  </script>
 
     <p class="page-end button-row">
       <a class="button" href="guide-second-opinion.html">Read next: The second opinion</a>
@@ -240,7 +274,7 @@
         <h2>Use it</h2>
         <ul>
           <li><a href="get-started.html">Get started</a></li>
-          <li><a href="use.html">Install</a></li>
+          <li><a href="use.html">Install</a></li><li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -257,7 +291,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

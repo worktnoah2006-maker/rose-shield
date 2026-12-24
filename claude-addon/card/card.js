@@ -212,7 +212,7 @@ function render(result) {
 if (window.ROSE_PREVIEW) {
   render(window.ROSE_PREVIEW);
 } else {
-  app = new App({ name: 'R.O.S.E.', version: '0.3.0' }, {}, { autoResize: true });
+  app = new App({ name: 'R.O.S.E.', version: '0.4.0' }, {}, { autoResize: true });
   app.ontoolresult = render;
   app.connect().catch(function () { root.append(showMessage('R.O.S.E. couldn’t connect to Claude’s app.', true)); });
 }

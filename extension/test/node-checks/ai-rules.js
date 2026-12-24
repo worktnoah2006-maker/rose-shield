@@ -17,11 +17,11 @@ const sp=AI.systemPrompt(['noanswer','vague','own-1'],'work','2026-12-20',[{type
 ok(sp.includes('own flag "US law"')&&sp.includes('it depends on your goals')&&!sp.includes('- citation: "x"'),'system prompt has own flag and only this pass\'s examples');
 // 0.4.0
 F.setOwn([]);
-const long=['The first part talks about rent. '.repeat(80),'The second part says most owners agree on this point. '.repeat(50)].join('\n');
+const long=['The first part talks about rent. '.repeat(80),'The second part says people in the trade agree on this point. '.repeat(50)].join('\n');
 const calls=[];
 const quiet=(schemas)=>({availability:async()=>'available',create:async(opt)=>{const sys=opt.initialPrompts[0].content;const s={clone:async()=>s,destroy(){},prompt:async(t,c)=>{const look=/^Flag 1/.test(t);const e=look?null:c.responseConstraint.properties.flags.items.properties.type.enum;calls.push({look,ids:e,question:/<question>/.test(t)});
   if(look)return JSON.stringify({answers:t.split(/\n\n(?=Flag \d)/).map((b,i)=>({flag:i+1,answer:schemas.answer}))});
-  return JSON.stringify({flags:e.includes('nosource')&&/most owners agree/.test(t)?[{type:'nosource',quote:'most owners agree on this point',reason:'it does not name the owners.'}]:[]});}};return s;}});
+  return JSON.stringify({flags:e.includes('nosource')&&/people in the trade agree/.test(t)?[{type:'nosource',quote:'people in the trade agree on this point',reason:'it does not name the owners.'}]:[]});}};return s;}});
 (async()=>{
   AI.useModel(quiet({answer:'fits'}));
   let o=await AI.check(long,{userMessage:'Is my rent fair?'});
@@ -32,7 +32,7 @@ const quiet=(schemas)=>({availability:async()=>'available',create:async(opt)=>{c
   calls.length=0;AI.useModel(quiet({answer:'unsure'}));
   o=await AI.check(long,{userMessage:'Is my rent fair?'});
   ok(o.flags.length===0&&o.beforeDoubleCheck.length===1&&o.doubleCheckDropped===1,'double-check drops a flag it is unsure about');
-  calls.length=0;o=await AI.check('Short text with most owners agree on this point in it.',{userMessage:'Is my rent fair?',doubleCheck:false});
+  calls.length=0;o=await AI.check('Short text with people in the trade agree on this point in it.',{userMessage:'Is my rent fair?',doubleCheck:false});
   ok(o.flags.length===1&&!calls.some(c=>c.look)&&calls.some(c=>c.ids.includes('noanswer')),'short answer: question flags asked for; double-check can be switched off');
   const k=[{type:'citation',start:0,end:3},{type:'vague',start:5,end:9}];
   ok(AI.applySecondLook(k,{answers:[{flag:1,answer:'no'}]}).kept[0].type==='citation','citations skip the double-check');

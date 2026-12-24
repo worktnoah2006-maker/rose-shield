@@ -9,6 +9,8 @@
     document.getElementById('intro').textContent = 'R.O.S.E. Shield can now ask the AI built into your browser for a second opinion on an answer, on this computer, and shows what’s worth checking as a map and a checklist. Two quick steps to set it up. Your names list and settings are unchanged.';
   }
 
+  document.getElementById('not-hidden').textContent = (window.ROSE.NOT_HIDDEN && window.ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden. Leave it out, or add the words you use to your list in Settings.';
+
   const radios = document.querySelectorAll('input[name="mode"]');
   STORE.get(['settings']).then(function (d) {
     settings = STORE.settingsFrom(d.settings);

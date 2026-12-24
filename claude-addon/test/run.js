@@ -31,6 +31,12 @@ const manifestVersion = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manife
 ok(info && info.name === 'rose' && info.version === manifestVersion, 'server says it is "rose" ' + (info && info.version) + ', the manifest\'s version');
 ok(/rose_check_answer/.test(client.getInstructions() || ''), 'server instructions ask Claude to check every answer');
 
+ok(/attached a file straight to the chat/.test(client.getInstructions() || ''), 'server instructions say an attached file isn\'t hidden');
+const prompts = (await client.listPrompts()).prompts.map((p) => p.name).sort();
+ok(prompts.join() === 'check-last-answer,open-file', 'two ready-made prompts are listed');
+const openPrompt = await client.getPrompt({ name: 'open-file', arguments: { path: 'C:\\x\\lease.pdf' } });
+ok(/with R\.O\.S\.E\..*lease\.pdf/.test(openPrompt.messages[0].content.text), 'the open-file prompt names R.O.S.E. and the path');
+
 const tools = (await client.listTools()).tools;
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
 ok(['rose_check_answer', 'rose_open_file', 'rose_reveal', 'rose_feedback', 'rose_learning', 'rose_ticks'].every((n) => byName[n]), 'all six tools are listed');
@@ -60,16 +66,17 @@ ok(refused.isError && /passwords or keys/.test(refused.content[0].text), '.env r
 
 const checked = await client.callTool({ name: 'rose_check_answer', arguments: {
   question: 'Landlords must always give 90 days notice, right?',
-  answer: 'Great question! Yes, [NAME_1] will definitely win. Studies show 80% of tenants win. The Hall decision in 2031 confirmed it.',
+  answer: 'Great question! Yes, [NAME_1] will definitely win. Studies show 80% of tenants win. The Hall decision in 2031 confirmed it. It depends on many factors.',
   flags: [
-    { type: 'casename', quote: 'The Hall decision', reason: 'it names a decision with no citation.' },
+    { type: 'vague', quote: 'It depends on many factors', reason: 'it names no factor.' },
     { type: 'certain', quote: 'will definitely win', reason: 'this is false.' },
     { type: 'number', quote: 'words not in the answer', reason: 'a figure with no source.' },
   ],
 } });
 const sc = checked.structuredContent;
 ok(sc.view === 'check' && sc.flags.length > 0, 'check: card has flags (' + sc.summary + ')');
-ok(sc.flags.some((f) => f.source === 'claude' && f.type === 'casename'), 'check: Claude\'s case-name flag kept and marked');
+ok(sc.flags.some((f) => f.source === 'claude' && f.type === 'vague'), 'check: a flag only Claude found is kept and marked');
+ok(sc.flags.some((f) => f.source === 'pattern' && f.type === 'casename'), 'check: "The Hall decision" is caught by R.O.S.E.\'s own checks (0.4.0)');
 ok(sc.droppedFromClaude === 2, 'check: 2 rule-breaking Claude flags dropped');
 ok(JSON.stringify(sc.placeholders) === '["[NAME_1]"]', 'check: card knows [NAME_1] can be shown');
 ok(!JSON.stringify(sc).includes('Sarah') && !checked.content[0].text.includes('Sarah'), 'check: no real detail in what Claude or the chat gets');
@@ -121,6 +128,27 @@ ok(!op.isError && !/Falcon|4417/.test(op.content[0].text) && /Agreement with/.te
 fs.writeFileSync(path.join(tmp, 'scan.pdf'), makePdf([]));
 const os2 = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'scan.pdf') } });
 ok(os2.isError && /scanned/.test(os2.content[0].text), 'scanned PDF refused with a plain reason');
+
+// 0.4.0: spreadsheets, cell by cell, and pictures refused by name.
+fs.writeFileSync(path.join(tmp, 'clients.csv'), 'Client,Email,Hours\nQuorra Vexley,q.vexley@example.com,12\nTibor Ostrander,tibor@example.com,7\n');
+const oc = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'clients.csv') } });
+ok(!oc.isError && !/Quorra|Vexley|Tibor|Ostrander|example\.com/.test(oc.content[0].text) && /Hours/.test(oc.content[0].text) && /12/.test(oc.content[0].text), 'CSV opened with a whole "Client" column and the emails hidden');
+ok(!JSON.stringify(oc.structuredContent).match(/Quorra|Tibor/) && oc.structuredContent.hidden.length >= 4, 'CSV: the card lists what was hidden, without the real details');
+const M = 'http://schemas.openxmlformats.org/', enc = (t) => new TextEncoder().encode(t);
+const row = (r, i) => '<row r="' + (i + 1) + '">' + r.map((c, k) => '<c r="' + 'ABC'[k] + (i + 1) + '" t="inlineStr"><is><t>' + c + '</t></is></c>').join('') + '</row>';
+const rel = (type, target) => enc('<Relationships xmlns="' + M + 'package/2006/relationships"><Relationship Id="rId1" Type="' + M + 'officeDocument/2006/relationships/' + type + '" Target="' + target + '"/></Relationships>');
+fs.writeFileSync(path.join(tmp, 'pay.xlsx'), FILES.zip([
+  { name: '[Content_Types].xml', data: enc('<Types xmlns="' + M + 'package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/></Types>') },
+  { name: '_rels/.rels', data: rel('officeDocument', 'xl/workbook.xml') },
+  { name: 'xl/workbook.xml', data: enc('<workbook xmlns="' + M + 'spreadsheetml/2006/main" xmlns:r="' + M + 'officeDocument/2006/relationships"><sheets><sheet name="Pay" sheetId="1" r:id="rId1"/></sheets></workbook>') },
+  { name: 'xl/_rels/workbook.xml.rels', data: rel('worksheet', 'worksheets/sheet1.xml') },
+  { name: 'xl/worksheets/sheet1.xml', data: enc('<worksheet xmlns="' + M + 'spreadsheetml/2006/main"><sheetData>' + [['Employee', 'Email', 'Team'], ['Quorra Vexley', 'q.vexley@example.com', 'North']].map(row).join('') + '</sheetData></worksheet>') },
+]));
+const ox = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'pay.xlsx') } });
+ok(!ox.isError && !/Quorra|Vexley|example\.com/.test(ox.content[0].text) && /North/.test(ox.content[0].text), 'Excel file opened with details hidden');
+fs.writeFileSync(path.join(tmp, 'photo.jpg'), 'x');
+const oj = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'photo.jpg') } });
+ok(oj.isError && /photos or pictures/.test(oj.content[0].text), 'a photo is refused with a plain reason');
 
 for (let i = 0; i < 6; i++) {
   await client.callTool({ name: 'rose_feedback', arguments: { source: 'pattern', type: 'certain', choice: 'notuseful' } });

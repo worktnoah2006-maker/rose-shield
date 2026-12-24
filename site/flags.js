@@ -33,11 +33,11 @@ window.ROSE_FLAGS = (function () {
   };
 
   // label: shown on the flag. rule: shown on P8 and in Settings. summary: used in sentences such as
-  // "Flagged: a legal citation". ai: found only by an AI (Chrome's built-in AI or Claude), not by patterns.
+  // "Flagged: a citation or reference". ai: found only by an AI (Chrome's built-in AI or Claude), not by patterns.
   const TYPES = {
-    citation:  { family: 'sources',   level: 'clear',  label: 'Legal citation',                  rule: 'Flag legal citations.',                                   summary: 'a legal citation' },
+    citation:  { family: 'sources',   level: 'clear',  label: 'Citation or reference',           rule: 'Flag citations and references you can look up.',           summary: 'a citation or reference' },
     casename:  { family: 'sources',   level: 'clear',  label: 'Case with no citation',           rule: 'Flag cases named with no citation.',                      summary: 'a case with no citation' },
-    nosource:  { family: 'sources',   level: 'some',   label: 'No source to check',              rule: 'Flag claims whose source is unnamed or can’t be traced.', summary: 'a claim with no source to check' },
+    nosource:  { family: 'sources',   level: 'some',   label: 'No source to check',              rule: 'Flag claims and quotes whose source can’t be traced.',    summary: 'a claim with no source to check' },
     number:    { family: 'sources',   level: 'some',   label: 'Statistic with no source',        rule: 'Flag numbers given with no source.',                      summary: 'a number with no source' },
     nosources: { family: 'sources',   level: 'faint',  label: 'No sources at all',               rule: 'Flag answers that give no sources at all.',               summary: 'an answer with no sources' },
     interest:  { family: 'sources',   level: 'clear',  label: 'Source may have an interest',     rule: 'Flag sources that may gain from what they claim.',        summary: 'a source with something to gain' },
@@ -57,9 +57,9 @@ window.ROSE_FLAGS = (function () {
   // would be flagged. fine: when words like these are often fine. Same rules as every reason: never a
   // verdict, and nothing here says the flagged words are true or false.
   const EXPLAIN = {
-    citation:  { means: 'A reference to a court case that you could look up. AI tools have produced citations to cases that don’t exist, and have described real cases inaccurately, so a citation is worth looking up before you rely on it.', example: 'Mendez v. Clarke, 214 F.3d 1187', fine: 'Many citations check out. This flag appears on every one, because R.O.S.E. doesn’t look cases up.' },
+    citation:  { means: 'A reference you could look up: a court case, a section of a law, a standard, a paper or a book. AI tools have produced references that don’t exist, and have described real ones inaccurately, so each one is worth looking up before you rely on it.', example: 'Mendez v. Clarke, 214 F.3d 1187, or Rivera and Holt (2019)', fine: 'Many references check out. This flag appears on every one, because R.O.S.E. doesn’t look them up.' },
     casename:  { means: 'A court case is named, but with no citation (the numbers that let you find it). Without one, it’s hard to tell which case is meant.', example: 'Harlow v. Briggs reached the same result.', fine: 'Well-known cases are often mentioned by name alone.' },
-    nosource:  { means: 'The claim leans on people or studies it doesn’t name. There’s nothing specific to look up, so you can’t see how strong the support is.', example: 'Experts agree this is the best approach.', fine: 'Common knowledge is often put this way.' },
+    nosource:  { means: 'The claim leans on people, studies or rules it doesn’t name, or quotes someone with no link. There’s nothing specific to look up, so you can’t see how strong the support is.', example: 'Experts agree this is the best approach.', fine: 'Common knowledge is often put this way, and a quote may come from something you gave the AI.' },
     number:    { means: 'A figure is given as a fact, and the sentence doesn’t say where it comes from. Figures sound precise, which makes them easy to trust and to pass on.', example: '73% of these claims settle before trial.', fine: 'The source may be named elsewhere in the answer.' },
     nosources: { means: 'The answer makes several factual claims and names no source anywhere. This is about the whole answer, not one sentence.', example: 'A long answer with figures, laws and study results, and no links or names.', fine: 'General explanations often come without sources.' },
     interest:  { means: 'The source may gain if you believe the claim, such as a company writing about what it sells. The claim can still hold up, but it helps to know who is speaking.', example: 'A report by PayFast Solutions found that faster payments raise sales.', fine: 'Companies often know their own field well.' },

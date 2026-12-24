@@ -35,7 +35,7 @@
     <!-- P20.1 Heading -->
     <div class="page-head">
       <h1>What's new</h1>
-      <p class="lead latest-version">The latest version of R.O.S.E. Shield is <strong>0.4.0</strong>. To see yours, click its button: the version is at the bottom.</p>
+      <p class="lead latest-version">The latest version of R.O.S.E. Shield is <strong>0.5.0</strong>. To see yours, click its button: the version is at the bottom.</p>
     </div>
 
     <!-- P20.2 Update -->
@@ -47,46 +47,53 @@
         <li>On the extensions page (<code>chrome://extensions</code> or <code>edge://extensions</code>), click the reload arrow on R.O.S.E. Shield's card.</li>
         <li>Reload any open ChatGPT or Claude tabs.</li>
       </ol>
-      <p>Your names list and settings are kept.</p>
+      <p>Your names list and settings are kept. R.O.S.E. doesn't update itself or tell you by itself: use <strong>Check for updates</strong> in its toolbar panel, or look here.</p>
     </section>
 
     <!-- P20.3 This version -->
-    <section aria-labelledby="v040-h">
-      <h2 id="v040-h">Version 0.4.0</h2>
-      <h3>Easier to read</h3>
+    <section aria-labelledby="v050-h">
+      <h2 id="v050-h">Version 0.5.0</h2>
+      <h3>Hiding</h3>
       <ul>
-        <li><strong>An answer map and a checklist.</strong> See where the flags sit in the answer, tick each one as you check it, and come back to your ticks later.</li>
-        <li><strong>“What does this mean?”</strong> on every flag, with when it's often fine.</li>
-        <li><strong>Four levels instead of two:</strong> Strong, Clear, Some and Faint sign. Each shows bars as well as a colour. Faint signs are folded away.</li>
-        <li><strong>A practice run</strong> on the welcome page, and <a href="guides.html">new guides</a> on this website.</li>
+        <li><strong>Passwords, access keys and IP addresses</strong> can be hidden.</li>
+        <li><strong>More names, titles, addresses and number formats</strong> from other countries. It still misses some.</li>
+        <li><strong>Hide every name it spots without asking,</strong> a new setting that starts off.</li>
+        <li><strong>Health information:</strong> the "Hide health information" rule is gone, because Shield can't spot it.</li>
       </ul>
-      <h3>Better checks</h3>
+      <h3>Your data</h3>
       <ul>
-        <li><strong>The second opinion looks twice.</strong> It goes over its own flags again and drops the ones that don't hold up.</li>
-        <li><strong>Fewer flags on things that are fine:</strong> percentages in rules and definitions (“at least 40% of the shares”), and plans and step lists with no sources.</li>
-        <li><strong>Four new kinds of flag:</strong> padding, repeats, doesn't answer the question, and vague. That makes 15.</li>
-        <li><strong>Long answers:</strong> a flag about the whole answer is no longer repeated for each part.</li>
+        <li><strong>Real details are deleted when you close the browser.</strong> They're no longer written to disk. Older chats then show placeholders (stand-ins such as [NAME_1]).</li>
+        <li>Your names list and settings stay on your computer. Shield doesn't encrypt them.</li>
       </ul>
-      <h3>Made to fit you</h3>
+      <h3>Files and teams</h3>
       <ul>
-        <li><strong>It learns from your clicks,</strong> with a list in Settings to undo or reset it. See <a href="guide-flags.html#learning-h">what your clicks change</a>.</li>
-        <li><strong><a href="guide-flags.html#own-h">Your own flags</a>,</strong> described in plain English.</li>
-        <li><strong><a href="guide-files.html">Files you attach</a></strong> are checked, with a safe copy offered.</li>
-        <li><strong>A quiet note</strong> when your question suggests its own answer.</li>
+        <li><strong>Excel (.xlsx) and CSV files</strong> are checked when you attach them. See <a href="guide-files.html">what is and isn't checked</a>.</li>
+        <li><strong>Share a setup with your team</strong> by <a href="guide-first-message.html#team-h">saving it as a file</a>.</li>
       </ul>
-      <p>No new permissions.</p>
+      <h3>Flags</h3>
+      <ul>
+        <li><strong>"Legal citation" is now "Citation or reference":</strong> laws and sections, academic references and DOIs too. It still looks nothing up.</li>
+        <li><strong>Everyday</strong> now switches off only the "case with no citation" flag.</li>
+      </ul>
     </section>
 
     <!-- P20.4 The add-on -->
     <section aria-labelledby="claude-new-h">
-      <h2 id="claude-new-h">R.O.S.E. for Claude</h2>
-      <p>The latest version is <strong>0.3.0</strong>. It has the same answer map, checklist, levels, 15 kinds of flag and learning as R.O.S.E. Shield 0.4.0, your own flags, and Word and PDF files as well as text. To update, <a href="downloads/rose-for-claude.mcpb" download>download it</a> and open the file again.</p>
+      <h2 id="claude-new-h">R.O.S.E. for Claude 0.4.0</h2>
+      <ul>
+        <li>The same new hiding: passwords, access keys, IP addresses and more formats from other countries. No health rule.</li>
+        <li>Opens Excel (.xlsx) and CSV files.</li>
+        <li>The wider "Citation or reference" flag.</li>
+        <li>It has <a href="claude.html">its own page</a>. What you type is still not hidden.</li>
+      </ul>
+      <p>To update, <a href="downloads/rose-for-claude.mcpb" download>download it</a> and open the file again.</p>
     </section>
 
     <!-- P20.5 Older versions -->
     <section aria-labelledby="older-h">
       <h2 id="older-h">Older versions</h2>
       <ul class="whats-new">
+        <li><span class="ver">0.4.0<small>Dec 2026</small></span><span>An answer map and checklist, four levels, four answer-quality flags (15 in all), your own flags, learning from your clicks, checks on attached files, and a note on leading questions. R.O.S.E. for Claude 0.3.0 had the same.</span></li>
         <li><span class="ver">0.2.1<small>20 Dec 2026</small></span><span>Fewer flags on things that are fine: no "very certain wording" flag after "almost" or "nearly" ("almost never"), or on words inside quotation marks, and counts such as "3 times" aren't treated as figures. The same words flagged more than once now show as one flag ("appears 3 times"), with every place still highlighted.</span></li>
         <li><span class="ver">0.2.0<small>19 Dec 2026</small></span><span>A second opinion: press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into your browser looks for what Shield's own checks missed, on your computer. A welcome page lets you choose "Everyday" or "For my work". Account numbers written after "is" or "was" ("my account is 4417…") are now hidden. New permissions, explained under <a href="use.html#perm-h">What it's allowed to do</a>.</span></li>
         <li><span class="ver">0.1.9<small>16 Dec 2026</small></span><span>Highlights stay readable on dark pages, such as ChatGPT's dark theme. Flags Canadian case citations, such as "R v Jordan, 2016 SCC 27", as citations to check (it had missed some, and called others "no citation").</span></li>
@@ -120,7 +127,7 @@
         <h2>Use it</h2>
         <ul>
           <li><a href="get-started.html">Get started</a></li>
-          <li><a href="use.html">Install</a></li>
+          <li><a href="use.html">Install</a></li><li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -137,7 +144,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

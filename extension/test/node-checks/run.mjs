@@ -8,7 +8,11 @@
 //   ai-rules.js           the second opinion's rules for the new flags and own flags
 //   noise.js              words that shouldn't be flagged (hedges, quotes, counts)
 //   view.js               the answer map, ticks, explanations and the practice run (0.4.0)
-//   files.mjs             reading Word, PDF and text files, and safe copies
+//   hiding-details.js     made-up private details in many formats: all hidden, exact words restored, speed (0.5.0)
+//   hiding-ordinary.js    ordinary text that must stay as written (0.5.0)
+//   flags-new.js          references, unlinked quotes, unnamed laws, promises; clean answers (0.5.0)
+//   files.mjs             reading Word, Excel, CSV, PDF and text files, and safe copies
+//   storage.js            saved details in memory only, old settings, and setup files (0.5.0)
 //   settings-codes.js     old and new settings codes, and old saves on the website
 //   sets.js               what Shield's own patterns catch on each test set (counts, for P10)
 //   slop-on-old-sets.js   padding or repeat flags on the older test sets (none expected)
@@ -19,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..', '..');
 const runs = [
-  ['engine.js'], ['ai-rules.js'], ['noise.js'], ['view.js'], ['files.mjs'], ['settings-codes.js'],
+  ['engine.js'], ['ai-rules.js'], ['noise.js'], ['view.js'], ['hiding-details.js'], ['hiding-ordinary.js'], ['flags-new.js'], ['files.mjs'], ['storage.js'], ['settings-codes.js'],
   ['sets.js', path.join(ROOT, 'site'), 'ai-test-set.js'],
   ['sets.js', path.join(ROOT, 'site'), 'ai-holdout-set.js'],
   ['sets.js', path.join(ROOT, 'site'), 'ai-quality-set.js'],

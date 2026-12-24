@@ -6,10 +6,10 @@
   let settings = STORE.defaultSettings();
 
   // Honest wording where the rule can't do everything its name suggests.
-  const HONEST = {
-    names: 'Hide names that follow a title, such as Mr. or Dr., and ask about other names it spots, such as "Sarah Chen". It will miss some, so add client names to your list below.',
-    health: 'Hide health information. It can’t be spotted automatically yet, so add the terms you use to your list below.',
-  };
+  function wording(r) {
+    if (r.id !== 'names') return r.text;
+    return 'Hide names that follow a title, such as Mr. or Dr., and ' + (settings.autoNames ? 'hide other names it spots' : 'ask about other names it spots') + ', such as "Sarah Chen". It will miss some, so add the names you use to your list below.';
+  }
 
   function checkbox(rule, text) {
     const label = document.createElement('label');
@@ -36,8 +36,9 @@
     $('rules-out').textContent = '';
     $('rules-in').textContent = '';
     window.ROSE.RULES.filter(function (r) { return r.side === 'out'; }).forEach(function (r) {
-      $('rules-out').appendChild(checkbox(r, HONEST[r.id] || r.text));
+      $('rules-out').appendChild(checkbox(r, wording(r)));
     });
+    $('not-hidden').textContent = (window.ROSE.NOT_HIDDEN && window.ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden. Leave it out, or add the words you use to your list below.';
     Object.keys(F.FAMILIES).forEach(function (fam) {
       const h = document.createElement('h3');
       h.textContent = F.FAMILIES[fam].label;
@@ -55,7 +56,7 @@
 
   function renderSaved(vaultData) {
     const n = vaultData && Array.isArray(vaultData.entries) ? vaultData.entries.length : 0;
-    $('saved-count').textContent = n === 0 ? 'No details saved.' : n + (n === 1 ? ' detail saved.' : ' details saved.');
+    $('saved-count').textContent = n === 0 ? 'No details in memory.' : n + (n === 1 ? ' detail in memory.' : ' details in memory.');
     $('forget').disabled = n === 0;
   }
 
@@ -66,7 +67,7 @@
     if (!ids.length) { box.appendChild(Object.assign(document.createElement('p'), { textContent: 'No feedback yet.' })); return; }
     const table = document.createElement('table');
     const head = table.insertRow();
-    ['Flag', 'Useful', 'Not useful', 'Dismissed'].forEach(function (t) { const th = document.createElement('th'); th.textContent = t; head.appendChild(th); });
+    ['Flag', 'Useful', 'Not useful', 'Dismissed'].forEach(function (t) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = t; head.appendChild(th); });
     ids.forEach(function (id) {
       const row = table.insertRow();
       [F.TYPES[id].label, counts[id].useful || 0, counts[id].notuseful || 0, counts[id].dismissed || 0].forEach(function (v) { row.insertCell().textContent = v; });
@@ -92,7 +93,12 @@
     $('always-check').checked = settings.alwaysCheck;
     $('lead-note').checked = settings.leadNote;
     $('uploads').checked = settings.uploads;
+    $('auto-names').checked = settings.autoNames;
   }
+  $('auto-names').addEventListener('change', function () {
+    settings.autoNames = $('auto-names').checked;
+    STORE.set({ settings: settings }).then(renderRules);
+  });
   $('uploads').addEventListener('change', function () {
     settings.uploads = $('uploads').checked;
     STORE.set({ settings: settings });
@@ -107,7 +113,7 @@
       settings = Object.assign(STORE.withMode(settings, r.value), { setupDone: true });
       STORE.set({ settings: settings }).then(function () {
         renderRules();
-        $('mode-done').textContent = r.value === 'everyday' ? 'Saved: Everyday. The legal flags are off.' : 'Saved: For my work. The legal flags are on.';
+        $('mode-done').textContent = r.value === 'everyday' ? 'Saved: Everyday. The flag for court cases with no citation is off.' : 'Saved: For my work. The flag for court cases with no citation is on.';
       });
     });
   });
@@ -135,7 +141,12 @@
   });
   STORE.onChange(function (c) {
     // "Not a name" answers arrive from the chat page while this page is open.
-    if ('settings' in c) { settings.notNames = STORE.settingsFrom(c.settings).notNames; renderNotNames(); }
+    if ('settings' in c) {
+      const now = STORE.settingsFrom(c.settings);
+      settings.notNames = now.notNames;
+      settings.paused = now.paused;   // or the next save here would undo Pause from the toolbar
+      renderNotNames();
+    }
     if ('vault' in c) renderSaved(c.vault);
     if ('ticks' in c) renderTicks(c.ticks);
     if ('feedback' in c) renderFeedback(c.feedback);
@@ -158,8 +169,8 @@
     $('terms').value = settings.terms.join('\n');
     STORE.set({ settings: settings }).then(function () {
       const n = settings.terms.length;
-      $('terms-saved').textContent = 'Saved: ' + n + (n === 1 ? ' name or term.' : ' names or terms.');
-    });
+      $('terms-saved').textContent = 'Saved: ' + n + (n === 1 ? ' name or term.' : ' names or terms.') + (n === STORE.MAX_TERMS ? ' That’s the most the list can hold, so any after that were left out.' : '');
+    }).catch(function () { $('terms-saved').textContent = 'The list couldn’t be saved. Try a shorter one.'; });
   });
 
   $('import').addEventListener('click', function () {
@@ -204,9 +215,11 @@
       const row = el('p', 'row');
       const toggle = el('button', 'button button-outline', o.off ? 'Switch on' : 'Switch off');
       toggle.type = 'button';
+      toggle.setAttribute('aria-label', (o.off ? 'Switch on “' : 'Switch off “') + o.name + '”');
       toggle.addEventListener('click', function () { o.off = !o.off; saveSettings().then(renderOwn); });
       const del = el('button', 'link', 'Delete');
       del.type = 'button';
+      del.setAttribute('aria-label', 'Delete “' + o.name + '”');
       del.addEventListener('click', function () {
         settings.own = settings.own.filter(function (x) { return x.id !== o.id; });
         saveSettings().then(function () { F.setOwn(settings.own); renderOwn(); renderExtra(); });
@@ -302,7 +315,7 @@
     else {
       const table = el('table', 'learned');
       const head = table.insertRow();
-      ['Flag', 'Started at', 'Now', 'Why', ''].forEach(function (t) { head.appendChild(el('th', null, t)); });
+      ['Flag', 'Started at', 'Now', 'Why', 'Undo'].forEach(function (t) { const th = el('th', null, t); th.scope = 'col'; head.appendChild(th); });
       ids.forEach(function (id) {
         const row = table.insertRow();
         row.insertCell().textContent = F.TYPES[id].label;
@@ -311,6 +324,7 @@
         row.insertCell().textContent = F.learnedNote(id, offsets[id]);
         const undo = el('button', 'link', 'Undo');
         undo.type = 'button';
+        undo.setAttribute('aria-label', 'Undo for “' + F.TYPES[id].label + '”');
         undo.addEventListener('click', function () {
           STORE.set({ learned: STORE.undoLearning(learn, id) }).then(function () { $('learned-done').textContent = '“' + F.TYPES[id].label + '” is back at its starting level.'; });
         });
@@ -327,6 +341,7 @@
       item.append(el('strong', null, (F.TYPES[e.type] ? F.TYPES[e.type].label : e.type) + ': '), '“' + e.text + '” ', el('span', 'muted', e.at + ' '));
       const del = el('button', 'link', 'Delete');
       del.type = 'button';
+      del.setAttribute('aria-label', 'Delete the example “' + e.text.slice(0, 60) + '”');
       del.addEventListener('click', function () {
         const l = STORE.learnedFrom(learn.learned);
         l.examples = l.examples.filter(function (x) { return x.id !== e.id; });
@@ -340,6 +355,75 @@
     STORE.set({ learned: STORE.resetLearning(learn) }).then(function () { $('learned-done').textContent = 'Learning reset. Every kind of flag is back at its starting level, and the examples are deleted.'; });
   });
 
+  /* ---------- 0.5.0: sharing a setup as a file (setup-file.js) ---------- */
+  const SHARE = window.ROSE_SETUP_FILE;
+  let incoming = null;   // read and checked, waiting for "Apply these changes"
+  // Names typed in the box but not saved yet would be left out of the file, or lost on applying one.
+  function unsavedNames() { return STORE.parseTerms($('terms').value).join('\n') !== settings.terms.join('\n'); }
+  const SAVE_FIRST = 'Your names list has changes you haven’t saved. Choose “Save the list” above first.';
+  $('share-save').addEventListener('click', function () {
+    const withNames = $('share-names').checked;
+    if (withNames && unsavedNames()) { $('share-done').textContent = SAVE_FIRST; return; }
+    const url = URL.createObjectURL(new Blob([SHARE.build(settings, withNames)], { type: 'application/json' }));
+    const a = el('a');
+    a.href = url;
+    a.download = SHARE.NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    const n = settings.terms.length;
+    $('share-done').textContent = 'Saved ' + SHARE.NAME + ' to your Downloads folder' + (withNames ? ', with ' + n + (n === 1 ? ' name or term.' : ' names or terms.') : ', without your names list.');
+  });
+  $('share-open').addEventListener('click', function () { if (unsavedNames()) { $('share-done').textContent = SAVE_FIRST; return; } $('share-file').value = ''; $('share-file').click(); });
+  function closePreview(message) {
+    incoming = null;
+    $('share-preview').hidden = true;
+    $('share-done').textContent = message;
+  }
+  $('share-file').addEventListener('change', function () {
+    const file = $('share-file').files[0];
+    if (!file) return;
+    if (file.size > SHARE.MAX_FILE) { closePreview('This file is too big to be a setup file. Nothing was changed.'); return; }
+    file.text().then(function (text) {
+      const r = SHARE.read(text, AI.ownFlagProblem);
+      if (r.error) { closePreview(r.error); return; }
+      const list = SHARE.changes(settings, r.data);
+      if (!list.length) { closePreview('This file matches the setup you have. Nothing to change.'); return; }
+      incoming = r.data;
+      $('share-done').textContent = '';
+      $('share-changes').textContent = '';
+      list.forEach(function (c) {
+        const li = el('li');
+        li.appendChild(c.off ? el('strong', null, c.text + '.') : document.createTextNode(c.text + '.'));
+        if (c.names) {
+          const all = el('details');
+          all.append(el('summary', null, 'Show them'), el('p', null, c.names.join(', ')));
+          li.appendChild(all);
+        }
+        $('share-changes').appendChild(li);
+      });
+      $('share-preview').hidden = false;
+      $('share-preview-h').focus();
+    }).catch(function () { closePreview('The file couldn’t be read. Nothing was changed.'); });
+  });
+  $('share-cancel').addEventListener('click', function () { closePreview('Nothing was changed.'); $('share-open').focus(); });
+  $('share-apply').addEventListener('click', function () {
+    if (!incoming) return;
+    if (unsavedNames()) { closePreview(SAVE_FIRST + ' Then open the file again.'); return; }
+    const next = SHARE.apply(settings, incoming);
+    STORE.set({ settings: next }).then(function () {
+      settings = STORE.settingsFrom(next);
+      renderMode();
+      renderRules();
+      renderOwn();
+      renderExtra();
+      $('terms').value = settings.terms.join('\n');
+      closePreview('Done. Your setup now matches the file.');
+      $('share-open').focus();
+    }).catch(function () { closePreview('The changes couldn’t be saved. Nothing was changed.'); });
+  });
+
   $('clear-ticks').addEventListener('click', function () {
     STORE.remove(['ticks']).then(function () {
       renderTicks(null);
@@ -350,7 +434,7 @@
   $('forget').addEventListener('click', function () {
     STORE.remove(['vault']).then(function () {
       renderSaved(null);
-      $('forget-done').textContent = 'Saved details forgotten.';
+      $('forget-done').textContent = 'Deleted. Placeholders in older answers stay as they are.';
     });
   });
 })();

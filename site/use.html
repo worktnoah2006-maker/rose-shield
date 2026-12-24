@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  PAGE 10: Get R.O.S.E. Shield (walkthrough code P10). Download, install steps, problems, permissions, R.O.S.E. for Claude.
-  Old links: the extension opens #whats-new here, and older pages linked to #uploads-h, #learning-h, #own-h and #test-h.
+  PAGE 10: Get R.O.S.E. Shield (walkthrough code P10). Will it work, download, install, update, remove, permissions, IT note.
+  Old links: the extension opens #whats-new here, and older pages linked to #claude-h, #uploads-h, #learning-h, #own-h and #test-h.
   Each part is marked with its code to match docs/website-walkthrough.md.
   Every example on this page is made up.
 -->
@@ -10,7 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Get R.O.S.E. Shield for Chrome and Edge</title>
-  <meta name="description" content="Download R.O.S.E. Shield for Chrome and Edge and install it in six steps, with pictures. Also R.O.S.E. for Claude, the add-on for the Claude desktop app.">
+  <meta name="description" content="Download R.O.S.E. Shield for Chrome or Edge on a Windows, Mac or Chromebook computer and install it in six steps, with pictures.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="styles.css">
@@ -36,18 +36,40 @@
     <!-- P10.1 Heading and download -->
     <div class="page-head">
       <h1>Get R.O.S.E. Shield</h1>
-      <p class="lead">A free browser extension for ChatGPT and Claude, in Chrome and Edge on a computer. It runs on your computer and has no server: your messages never come to us.</p>
-      <p class="button-row"><a class="button" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 624 KB)</a> <a class="button button-outline" href="#claude-h">Get R.O.S.E. for Claude</a></p>
+      <p class="lead">A free add-on to your web browser (a “browser extension”) for chatgpt.com and claude.ai, in Chrome and Edge on a computer. It runs on your computer and has no server: your messages never come to us.</p>
+      <p class="phone-note"><strong>You seem to be on a phone or tablet.</strong> R.O.S.E. Shield doesn’t work there, or in the ChatGPT and Claude apps. Open this page on a computer to get it.</p>
+      <p class="button-row"><a class="button needs-computer" href="downloads/rose-shield.zip" download>Download R.O.S.E. Shield (zip, 720 KB)</a> <a class="button button-outline" href="https://github.com/worktnoah2006-maker/rose-shield">Read the code on GitHub</a></p>
+      <p>Use Claude’s desktop app instead? See <a href="claude.html">R.O.S.E. for Claude</a>.</p>
     </div>
+
+    <!-- P10.2 Will it work for me? -->
+    <section aria-labelledby="fit-h">
+      <h2 id="fit-h">Will it work for me?</h2>
+      <ul>
+        <li><strong>Yes:</strong> a Windows, Mac, Chromebook or Linux computer, with Chrome (version 138 or newer) or Edge.</li>
+        <li><strong>Yes:</strong> chatgpt.com and claude.ai, in that browser.</li>
+        <li><strong>No:</strong> phones and tablets, Firefox, Safari, or the ChatGPT and Claude desktop and phone apps.</li>
+        <li><strong>Maybe not:</strong> a computer managed by work or school. Many block this kind of install. <a href="#it-h">Send your IT team these details</a>.</li>
+        <li><strong>Languages:</strong> the site and the flags are in English. <a href="how-it-works.html#hides-h">What it hides and what it misses</a>.</li>
+      </ul>
+    </section>
 
     <!-- P10.4 Install -->
     <section class="wide" aria-labelledby="install-h">
       <h2 id="install-h">Install it in six steps</h2>
       <ol class="install-steps">
         <li>
-          <p><strong>Download the zip from this page</strong> and unzip it: right-click it and choose "Extract All". Keep the unzipped <code>rose-shield</code> folder where it is: your browser runs R.O.S.E. Shield from it.</p>
-          <div class="pic" role="img" aria-label="A Downloads folder with rose-shield.zip, Extract All selected, and the unzipped rose-shield folder">
-            <div class="pic__bar"><span class="pic__url">Downloads</span></div>
+          <div>
+            <p><strong>Download the zip, then unzip it.</strong> A zip is one file that holds a folder. Unzipping takes the <code>rose-shield</code> folder out:</p>
+            <ul>
+              <li><strong>Windows:</strong> right-click the zip and choose “Extract All”.</li>
+              <li><strong>Mac:</strong> double-click the zip.</li>
+              <li><strong>Chromebook:</strong> in the Files app, double-click the zip, then copy the <code>rose-shield</code> folder and paste it into Downloads.</li>
+            </ul>
+            <p>Keep that folder where it is. Your browser runs R.O.S.E. Shield from it.</p>
+          </div>
+          <div class="pic" role="img" aria-label="On Windows: a Downloads folder with rose-shield.zip, Extract All selected, and the unzipped rose-shield folder">
+            <div class="pic__bar"><span class="pic__url">Downloads (Windows)</span></div>
             <div class="pic__body">
               <div class="pic__row"><span><span class="pic__zip"></span>rose-shield.zip</span><span class="pic__btn is-target">Extract All</span></div>
               <div class="pic__row pic__row--start"><span class="pic__folder"></span>rose-shield</div>
@@ -55,21 +77,21 @@
           </div>
         </li>
         <li>
-          <p><strong>Open your browser's extensions page:</strong> type <code>chrome://extensions</code> in Chrome's address bar, or <code>edge://extensions</code> in Edge, and press Enter.</p>
+          <p><strong>Open your browser’s extensions page:</strong> type <code>chrome://extensions</code> in Chrome’s address bar, or <code>edge://extensions</code> in Edge, and press Enter.</p>
           <div class="pic" role="img" aria-label="A browser address bar with chrome://extensions typed in">
             <div class="pic__bar"><span class="pic__url is-target">chrome://extensions</span></div>
             <div class="pic__body"><div class="pic__title">Extensions</div><div class="pic__muted">Your extensions are listed here.</div></div>
           </div>
         </li>
         <li>
-          <p><strong>Turn on Developer mode,</strong> with the switch at the top right of the page (in Edge it's on the left).</p>
+          <p><strong>Turn on the switch named “Developer mode”.</strong> It’s at the top right in Chrome and on the left in Edge. <a href="#devmode-h">Why this is needed</a>.</p>
           <div class="pic" role="img" aria-label="The extensions page with the Developer mode switch turned on">
             <div class="pic__bar"><span class="pic__url">chrome://extensions</span></div>
             <div class="pic__body"><div class="pic__row"><span class="pic__title">Extensions</span><span class="is-target pic__row">Developer mode <span class="pic__toggle"></span></span></div></div>
           </div>
         </li>
         <li>
-          <p><strong>Click "Load unpacked"</strong> and choose the <code>rose-shield</code> folder you unzipped. R.O.S.E. Shield appears in the list.</p>
+          <p><strong>Press the button named “Load unpacked”</strong> and choose the <code>rose-shield</code> folder. R.O.S.E. Shield appears in the list.</p>
           <div class="pic" role="img" aria-label="The Load unpacked button, and the rose-shield folder being chosen">
             <div class="pic__bar"><span class="pic__url">chrome://extensions</span></div>
             <div class="pic__body">
@@ -79,21 +101,50 @@
           </div>
         </li>
         <li>
-          <p><strong>Pin R.O.S.E. Shield</strong> from the puzzle-piece menu next to the address bar, so its button is always in view.</p>
+          <p><strong>Pin R.O.S.E. Shield:</strong> open the “Extensions” button (a puzzle piece) next to the address bar and press the pin beside R.O.S.E. Shield.</p>
           <div class="pic" role="img" aria-label="The puzzle-piece extensions menu, with R.O.S.E. Shield and its pin">
             <div class="pic__bar"><span class="pic__url">chatgpt.com</span><span class="pic__puzzle is-target">⧉</span></div>
             <div class="pic__body"><div class="pic__menu"><div class="pic__muted">Extensions</div><div class="pic__row"><span><img class="pic__mark" src="favicon.svg" alt="" width="16" height="16">R.O.S.E. Shield</span><span class="pic__pin is-target">Pin</span></div></div></div>
           </div>
         </li>
         <li>
-          <p><strong>Answer the welcome page.</strong> It opens by itself: choose <strong>Everyday</strong> or <strong>For my work</strong>, and click <strong>Download the browser's AI</strong> if it asks, for the second opinion. You can do both later in Settings. Then try the practice run on the same page.</p>
+          <p><strong>Answer the welcome page.</strong> It opens by itself: choose <strong>Everyday</strong> or <strong>For my work</strong>, then try the practice run. It may offer to <strong>Download the browser’s AI</strong> for a second opinion on answers. Skip that unless you use Chrome and have about 16 GB of memory (<a href="guide-second-opinion.html#needs-h">what it needs</a>). Everything else works without it.</p>
           <div class="pic" role="img" aria-label="The welcome page, with the choices Everyday and For my work">
             <div class="pic__bar"><span class="pic__url">Welcome to R.O.S.E. Shield</span></div>
             <div class="pic__body"><div class="pic__title">What do you use AI for?</div><div class="pic__row"><span class="pic__btn is-target">Everyday</span><span class="pic__btn is-target">For my work</span></div></div>
           </div>
         </li>
       </ol>
-      <p><strong>All set?</strong> Go on to <a href="guide-first-message.html">your first message</a>.</p>
+      <p><strong>All set?</strong> Reload any chat page that was already open, then go on to <a href="guide-first-message.html">your first message</a>.</p>
+    </section>
+
+    <!-- P10.4c Developer mode -->
+    <section aria-labelledby="devmode-h">
+      <h2 id="devmode-h">Why Developer mode?</h2>
+      <p>R.O.S.E. Shield isn’t in the Chrome or Edge stores. Developer mode is how a browser runs an extension from a folder on your computer.</p>
+      <ul>
+        <li><strong>What it does:</strong> it adds the “Load unpacked” button to the extensions page.</li>
+        <li><strong>What it doesn’t do:</strong> turning it on doesn’t let websites or people into your computer.</li>
+        <li><strong>The catch:</strong> no store has reviewed what you load this way, so only load folders you have reason to trust. Ours has <a href="https://github.com/worktnoah2006-maker/rose-shield">open code</a> and a <a href="#perm-h">short list of permissions</a>.</li>
+        <li><strong>Leave it on.</strong> Chrome switches R.O.S.E. Shield off if Developer mode is turned off. Your browser may also remind you now and then that Developer mode is on.</li>
+      </ul>
+    </section>
+
+    <!-- P10.4d Update, remove, keyboard and screen readers, teams -->
+    <section aria-labelledby="update-h">
+      <h2 id="update-h">Update or remove it</h2>
+      <p><strong>Update:</strong> it doesn’t update itself. <a href="#whats-new">See the latest version</a>, download the new zip and unzip it. Copy the new files over the ones in your old <code>rose-shield</code> folder, then press “Reload” (the round arrow) under R.O.S.E. Shield on the extensions page. Using the same folder keeps your settings.</p>
+      <p><strong>Remove:</strong> on the extensions page, press “Remove” under R.O.S.E. Shield, then delete the folder and the zip. This also deletes its settings and names list. Safe copies you saved stay in Downloads.</p>
+    </section>
+
+    <section aria-labelledby="keys-h">
+      <h2 id="keys-h">Keyboard and screen readers</h2>
+      <p>The controls above are named so you can find them by name: Tab to “Developer mode” and press Space, then Tab to “Load unpacked” and press Enter. On Windows, Alt+Shift+T moves to the browser’s toolbar. A screen reader may not announce the red ! on R.O.S.E. Shield’s button, so press the button: its panel says in words whether the page is protected. We haven’t tested it with every screen reader.</p>
+    </section>
+
+    <section aria-labelledby="team-h">
+      <h2 id="team-h">Using it as a team</h2>
+      <p>One person can set up the rules and names, export them to a settings file from R.O.S.E. Shield’s Settings, and share that file. Others import it there. There is no server and no admin control, so each person installs it and imports new versions themselves. The file holds your names list in plain text, so share it with care.</p>
     </section>
 
     <!-- P10.1b Early version -->
@@ -101,21 +152,21 @@
       <h2 id="early-h">Before you rely on it</h2>
       <p>This is an early version. Always read what you send.</p>
       <ul>
-        <li><strong>Hiding</strong> works on common patterns, such as ID, account and phone numbers, and on your own list of names. It asks about other names it spots, but misses many. It can't spot health information.</li>
-        <li><strong>Files:</strong> it checks text, Word and PDF files you attach. It can't read pictures or scanned pages.</li>
+        <li><strong>Hiding</strong> catches common patterns, such as ID, account and phone numbers, and your own list of names. It misses some, including many names. It doesn’t hide health information, ideas, or anything in a picture.</li>
+        <li><strong>Files:</strong> it checks text, CSV, Word (.docx), Excel (.xlsx) and PDF files you attach. Not old .doc or .xls files, photos or scans.</li>
         <li><strong>Flags</strong> miss things, and some will be on parts that are fine.</li>
-        <li><strong>The second opinion</strong> needs Chrome and a computer with about 16 GB of memory. <a href="guide-second-opinion.html#needs-h">What it needs</a>.</li>
       </ul>
+      <p><a href="how-it-works.html#hides-h">The full list of what it hides</a></p>
     </section>
 
     <!-- P10.4a When it isn't working -->
     <section aria-labelledby="trouble-h">
-      <h2 id="trouble-h">If something isn't working</h2>
+      <h2 id="trouble-h">If something isn’t working</h2>
       <ul>
-        <li><strong>A red ! on its button:</strong> it can't find the message box on this page, perhaps because the site changed. Don't send private details until it's updated.</li>
-        <li><strong>Not sure it's on?</strong> Click its button. It says whether it's protecting the page you're on.</li>
+        <li><strong>A red ! on its button:</strong> it can’t find the message box on this page, perhaps because the site changed. Don’t send private details until it’s updated.</li>
+        <li><strong>Not sure it’s on?</strong> Press its button. It says whether it’s protecting the page you’re on.</li>
         <li><strong>Nothing happens in a chat that was already open?</strong> Reload the page.</li>
-        <li><strong>It disappeared from the browser?</strong> Your browser runs it from the <code>rose-shield</code> folder, so don't move or delete the folder. Put it back, or do steps 1 to 4 again.</li>
+        <li><strong>It disappeared from the browser?</strong> Check that Developer mode is on and the <code>rose-shield</code> folder hasn’t moved. If it has, put it back, or do steps 2 to 4 again.</li>
       </ul>
       <p><a href="mailto:support.roseai@gmail.com?subject=R.O.S.E.%20Shield%3A%20a%20problem&amp;body=Please%20use%20made-up%20details%20only.%20Don%27t%20paste%20real%20client%20names%2C%20numbers%2C%20messages%20or%20AI%20answers.%0A%0AWhat%20happened%3A%0A%0A%0AWhich%20AI%20site%20%28ChatGPT%20or%20Claude%29%3A%0A%0ABrowser%20%28Chrome%20or%20Edge%29%3A%0A%0AR.O.S.E.%20Shield%20version%20%28shown%20in%20its%20toolbar%20panel%29%3A%0A">Report a problem</a>: this opens an email to support.roseai@gmail.com. Use made-up details only.</p>
     </section>
@@ -126,44 +177,37 @@
       <p>When you install it, your browser lists what R.O.S.E. Shield may do. None of it sends anything to us.</p>
       <ul class="perm-list">
         <li><strong>Read and change what's on ChatGPT and Claude:</strong> to hide details in the message box, put them back in answers and show flags. Only on chatgpt.com and claude.ai.</li>
-        <li><strong>Save settings on your computer</strong> (storage): your rules, names list, saved details, feedback counts, your own flags and what R.O.S.E. learned.</li>
+        <li><strong>Save settings on your computer</strong> (storage): your rules, names list, feedback counts, your own flags and what R.O.S.E. learned. Hidden details are kept in memory only, until the browser closes.</li>
         <li><strong>Side panel</strong> (sidePanel): to show the second opinion next to the page.</li>
         <li><strong>Right-click menu</strong> (contextMenus): to add "Check with R.O.S.E." and "Flag things like this" when you select text.</li>
         <li><strong>The page you right-click on</strong> (activeTab and scripting): to read the text you chose and underline what the second opinion flagged. Only that tab, only after your click.</li>
       </ul>
     </section>
 
-    <!-- P10.4b What's new (the extension's "Check for updates" link opens here) -->
-    <section aria-labelledby="whats-new">
-      <h2 id="whats-new">What's new</h2>
-      <p class="latest-version">The latest version is <strong>0.4.0</strong>. To see yours, click R.O.S.E. Shield's button: the version is at the bottom.</p>
-      <p>New in it: an answer map and a checklist, explanations on every flag, a second opinion that checks its own flags, and 15 kinds of flag in four levels.</p>
-      <p><a href="whats-new.html">See everything that's new, and how to update</a></p>
+    <!-- P10.3b For IT departments -->
+    <section aria-labelledby="it-h">
+      <h2 id="it-h">For IT departments</h2>
+      <details>
+        <summary>What to check before approving it</summary>
+        <ul>
+          <li><strong>Runs on:</strong> chatgpt.com, chat.openai.com and claude.ai. On other pages it acts only on text someone selects and chooses from the right-click menu.</li>
+          <li><strong>Permissions:</strong> storage, sidePanel, contextMenus, activeTab and scripting, plus those sites. What each is for is listed above.</li>
+          <li><strong>Network:</strong> no server, and the extension makes no network requests of its own. The browser’s maker supplies the optional built-in AI.</li>
+          <li><strong>Data:</strong> hidden details are kept in the browser’s memory and deleted when it closes. Settings and the names list are saved on the computer, not encrypted by R.O.S.E. Shield.</li>
+          <li><strong>Install:</strong> zip only, loaded unpacked with Developer mode. There is no store listing or managed installer, so a policy that blocks Developer mode blocks it.</li>
+          <li><strong>Code:</strong> <a href="https://github.com/worktnoah2006-maker/rose-shield">open on GitHub</a>.</li>
+          <li><strong>Remove:</strong> “Remove” on the extensions page, then delete the folder.</li>
+          <li><strong>Legal:</strong> <a href="privacy.html">Privacy</a>, <a href="terms.html">Terms</a> and <a href="privacy.html#unsuitable-h">what it isn’t suitable for yet</a>.</li>
+        </ul>
+      </details>
     </section>
 
-    <!-- P10.7 R.O.S.E. for Claude (the add-on for Claude's desktop app) -->
-    <section aria-labelledby="claude-h">
-      <h2 id="claude-h">R.O.S.E. for Claude</h2>
-      <p>A free add-on for Claude's desktop app, on Windows and Mac. After each answer, Claude checks it with R.O.S.E., and a card under the answer shows the same answer map, checklist and 15 kinds of flag as R.O.S.E. Shield.</p>
-      <p>When Claude reads a text, Word or PDF file through R.O.S.E., private details are swapped for placeholders first. The card can show you the real details. Claude never sees them.</p>
-      <p><a class="button" href="downloads/rose-for-claude.mcpb" download>Download R.O.S.E. for Claude (.mcpb, 992 KB)</a></p>
-
-      <h3>Install it</h3>
-      <ol>
-        <li><strong>Download the file</strong> from this page.</li>
-        <li><strong>Double-click it,</strong> or in Claude's desktop app open <strong>Settings &gt; Extensions &gt; Advanced settings &gt; Install Extension…</strong> and choose it.</li>
-        <li><strong>Answer the set-up</strong> (all optional): Everyday use (switches off the legal flags), names to always hide, the settings code from <a href="get-started.html">the setup page</a>, and your own flags, written as <code>Name: what to flag</code>, one per line.</li>
-      </ol>
-      <p>Desktop extensions are available on every Claude plan, including Free.</p>
-
-      <h3>What it can't do</h3>
-      <ul>
-        <li><strong>What you type isn't hidden.</strong> Claude reads your message before R.O.S.E. can act. For typed messages on claude.ai, use R.O.S.E. Shield.</li>
-        <li><strong>Claude can skip a check.</strong> It's asked to check every answer, and it usually does. No card under an answer means it wasn't checked.</li>
-        <li><strong>Claude checks its own answer.</strong> Flags marked “Claude's own check” come from the AI that wrote the answer, so they aren't an independent second opinion.</li>
-        <li><strong>After a restart,</strong> the real details behind older placeholders can't be shown.</li>
-      </ul>
-      <p>See <a href="test-results.html#claude-test-h">how it did on our tests</a>.</p>
+    <!-- P10.4b What's new (the extension's "Check for updates" link opens here) -->
+    <section aria-labelledby="whats-new">
+      <h2 id="whats-new">What’s new</h2>
+      <p class="latest-version">The latest version is <strong>0.5.0</strong>. To see yours, press R.O.S.E. Shield’s button: the version is at the bottom.</p>
+      <p>New in it: Excel and CSV files are checked, more names and number formats from other countries, passwords and access keys are hidden, hidden details are deleted when the browser closes, and settings can be shared by file.</p>
+      <p><a href="whats-new.html">See everything that’s new</a></p>
     </section>
 
     <!-- P10.6 Buttons -->
@@ -195,6 +239,7 @@
         <ul>
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="use.html">Install</a></li>
+          <li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -211,15 +256,15 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>
 
   <script>
-    // Parts of this page moved in Draft 32: send old links to their new place.
+    // Parts of this page moved: send old links to their new place.
     (function () {
-      var moved = { 'uploads-h': 'guide-files.html', 'learning-h': 'guide-flags.html#learning-h', 'own-h': 'guide-flags.html#own-h', 'test-h': 'test-results.html#test-h', 'flow-h': 'guide-first-message.html', 'rules-h': 'guide-first-message.html#rules-h', 'where-h': 'guide-second-opinion.html#needs-h' };
+      var moved = { 'claude-h': 'claude.html', 'uploads-h': 'guide-files.html', 'learning-h': 'guide-flags.html#learning-h', 'own-h': 'guide-flags.html#own-h', 'test-h': 'test-results.html#test-h', 'flow-h': 'guide-first-message.html', 'rules-h': 'guide-first-message.html#rules-h', 'where-h': 'guide-second-opinion.html#needs-h' };
       var to = moved[location.hash.slice(1)];
       if (to) location.replace(to);
     })();

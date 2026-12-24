@@ -1,21 +1,57 @@
 /*
  * R.O.S.E. Shield extension: the background script. It sends nothing anywhere.
  *
- *   - Shows a red "!" on the toolbar button for a tab where R.O.S.E. Shield can't find the AI
- *     site's message box, so it isn't protecting that page.
+ *   - Shows a red "!" on the toolbar button, and says why in the button's title, for a tab where
+ *     R.O.S.E. Shield can't find the AI site's message box, so it isn't protecting that page.
  *   - Adds the right-click items "Check with R.O.S.E." and "Flag things like this" for selected text.
  *   - Opens the side panel (the second opinion) for a right-click or a "Check deeper" click.
  *   - Opens the welcome page once, on install or on the update to 0.2.
+ *   - Lets Shield's part of the ChatGPT and Claude pages use session storage, where the real details
+ *     behind placeholders wait (memory only), and deletes them when the last browser window closes.
  *
  * A job (the text to check) waits in session storage (memory only, cleared when the browser
  * closes) until the side panel picks it up, and the side panel then deletes it.
  */
+
+// Up to 0.4.0 the details were kept in local storage, on the computer's disk. Move them to memory
+// once, then delete them there, before the pages are let in. store.js explains vaultCounters.
+function moveOldVault() {
+  return chrome.storage.local.get(['vault', 'vaultCounters']).then(function (d) {
+    if (!d.vault) return;
+    return chrome.storage.session.get(['vault']).then(function (s) {
+      const now = Object.assign({}, d.vault.counters, d.vaultCounters);
+      return Promise.all([
+        chrome.storage.local.set({ vaultCounters: now }),
+        s.vault ? null : chrome.storage.session.set({ vault: d.vault }).catch(function () { /* no room: the details go, the placeholders stay */ }),
+      ]);
+    }).then(function () { return chrome.storage.local.remove(['vault']); });
+  });
+}
+const sessionOpen = moveOldVault().catch(function () {})
+  .then(function () { return chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' }); });
+
+// Session storage lasts as long as the browser runs, and some browsers keep running in the
+// background after their last window closes (Edge often does, and Chrome on a Mac). So delete the
+// details when the last window closes, too.
+chrome.windows.onRemoved.addListener(function () {
+  chrome.windows.getAll({ windowTypes: ['normal', 'popup', 'panel', 'app'] }).then(function (list) {
+    if (!list.length) chrome.storage.session.remove(['vault', 'aiJob', 'flagLike']);
+  });
+});
+
+const TITLE = 'R.O.S.E. Shield';
 chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
   if (!msg) return false;
+  if (msg.type === 'rose-open-session') {
+    sessionOpen.then(function () { reply({ ok: true }); }, function () { reply({ ok: false }); });
+    return true;
+  }
   if (msg.type === 'rose-health' && sender.tab) {
     const tabId = sender.tab.id;
     chrome.action.setBadgeText({ tabId: tabId, text: msg.ok ? '' : '!' });
     if (!msg.ok) chrome.action.setBadgeBackgroundColor({ tabId: tabId, color: '#b3261e' });
+    // The same warning in words, for screen readers and anyone who points at the button.
+    chrome.action.setTitle({ tabId: tabId, title: msg.ok ? TITLE : TITLE + ': not protecting this page. It can’t find the message box.' });
     return false;
   }
   if (msg.type === 'rose-ai-open' && sender.tab) {

@@ -90,7 +90,7 @@
       <section class="step" id="step-2" aria-labelledby="s2-h">
         <p class="step-kicker">Outgoing data</p>
         <h2 id="s2-h" tabindex="-1">2. Sensitive details are hidden before sending</h2>
-        <p>Sam writes the request as usual. Before it leaves Sam's device, R.O.S.E. Shield swaps the protected details for placeholders.</p>
+        <p>Sam writes the request as usual. Before it leaves Sam's device, R.O.S.E. Shield swaps the protected details for placeholders: stand-ins such as [NAME_1].</p>
         <div class="stage">
           <div class="chat-msg">
             <span class="label">Sam's message</span>
@@ -117,8 +117,8 @@
             <p><strong>Your rule:</strong> Warn me before sending payment amounts.<br>
             This message includes <strong>$250,000</strong>.</p>
             <div class="choice-row">
-              <button type="button" class="choice" data-choice="hide" aria-pressed="false">Hide it</button>
-              <button type="button" class="choice" data-choice="send" aria-pressed="false">Send it anyway</button>
+              <button type="button" class="choice" data-choice="hide" aria-pressed="false">Hide them</button>
+              <button type="button" class="choice" data-choice="send" aria-pressed="false">Send them as written</button>
             </div>
           </div>
           <p class="stage-note" id="result-3" aria-live="polite">Pick an option to continue.</p>
@@ -140,7 +140,7 @@
               <span class="token ph" data-real="2:24-cv-01234" data-ph="[CASE_NUMBER_1]">[CASE_NUMBER_1]</span>. Our client demands
               <span class="token ph" id="amount-4" data-real="$250,000" data-ph="[AMOUNT_1]">[AMOUNT_1]</span> to resolve this matter.</p>
           </div>
-          <p class="stage-note" id="note-4">The AI company only ever saw the placeholders.</p>
+          <p class="stage-note" id="note-4">In this example, the AI company saw only the placeholders.</p>
         </div>
       </section>
 
@@ -181,7 +181,7 @@
         <ul class="recap-list">
           <li class="recap-item"><strong>Outgoing:</strong> 4 sensitive details were hidden, and <span id="recap-amount">Sam decided about the settlement amount</span>.</li>
           <li class="recap-item"><strong>Incoming:</strong> the real details were put back, and 3 parts of the answer were flagged, each with a reason.</li>
-          <li class="recap-item">The AI company only ever saw placeholders. Sam decides what to check before the letter reaches the client.</li>
+          <li class="recap-item">In this example, the AI company saw placeholders, not the hidden details. Sam decides what to check before the letter reaches the client.</li>
         </ul>
         <div class="button-row">
           <button type="button" class="button" id="replay">Replay from the start</button>

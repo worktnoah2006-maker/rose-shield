@@ -10,7 +10,7 @@
  *   check(answer, options)  -> puts the details back and finds the parts worth checking
  *
  * Early version: detection is pattern-based. It will miss things, and it will sometimes
- * flag things that are fine. Health information can't be spotted automatically.
+ * flag things that are fine. Health information is never spotted or hidden.
  */
 window.ROSE_ENGINE = (function () {
   'use strict';
@@ -47,8 +47,10 @@ window.ROSE_ENGINE = (function () {
   function listMatches(terms, text) {
     let out = [];
     (terms || []).forEach(function (term) {
-      if (!term) return;
-      const re = new RegExp('(?<![\\w])' + escapeRe(term) + '(?![\\w])', 'gi');
+      const list = String(term || '').trim().split(/\s+/).filter(Boolean);
+      if (!list.length) return;
+      // Any spacing between the words, straight or curly apostrophes, capitals or not.
+      const re = new RegExp('(?<![\\p{L}\\p{N}_])' + list.map(function (w) { return escapeRe(w).replace(/['’]/g, "['’]"); }).join('\\s+') + '(?![\\p{L}\\p{N}_])', 'giu');
       out = out.concat(findAll(re, text));
     });
     return out;
@@ -91,6 +93,8 @@ window.ROSE_ENGINE = (function () {
     BIRTH_DATE:  { label: 'date of birth', plural: 'dates of birth' },
     ACCOUNT:     { label: 'account number', plural: 'account numbers' },
     CARD:        { label: 'card number', plural: 'card numbers' },
+    SECRET:      { label: 'password or access key', plural: 'passwords or access keys' },
+    IP_ADDRESS:  { label: 'IP or network address', plural: 'IP or network addresses' },
     CASE_NUMBER: { label: 'case or file number', plural: 'case or file numbers' },
     ADDRESS:     { label: 'street address', plural: 'street addresses' },
     POSTAL_CODE: { label: 'postal code', plural: 'postal codes' },
@@ -99,135 +103,1091 @@ window.ROSE_ENGINE = (function () {
     AMOUNT:      { label: 'payment amount', plural: 'payment amounts' },
   };
 
-  // One word of a name after a title. An apostrophe inside counts (O'Brien), but not "'s" (Ortiz's).
-  const TITLE_WORD = "[A-Z](?:[a-zA-Z-]|['’](?!s\\b)(?=[A-Za-z]))+";
-  const TITLE_NAME_RE = new RegExp('\\b(?:Mr|Mrs|Ms|Miss|Dr|Judge|Justice)\\.?\\s+' + TITLE_WORD + '(?:\\s+' + TITLE_WORD + ')?', 'g');
+  // The edges of a word. Letters with accents count as letters (\b in JavaScript only knows a to z).
+  const NB = '(?<![\\p{L}\\p{N}_])';
+  const NA = '(?![\\p{L}\\p{N}_])';
+  function span(t, start, end) { return { start: start, end: end, text: t.slice(start, end) }; }
+  function digitsOf(s) { return s.replace(/\D/g, ''); }
+  function words(list) { return new Set(list.trim().split(/\s+/)); }
+  // Dates, versions and years aren't ID numbers.
+  function looksLikeDate(s) {
+    const m = s.match(/^(\d{1,4})([-/.])(\d{1,2})\2(\d{1,4})$/);
+    if (!m) return /^(?:19|20)\d{2}[-/](?:\d{2}|(?:19|20)\d{2})$/.test(s);
+    const a = +m[1], b = +m[3], c = +m[4];
+    return (m[1].length === 4 && b <= 12 && c <= 31) || (a <= 31 && b <= 12) || (a <= 12 && b <= 31);
+  }
+  function isYear(s) { return /^(?:19|20)\d{2}$/.test(s); }
 
-  /* Guessed names: a common first name (first-names.js) followed by a capitalized word, such as
-     "Sarah Chen" or "Sarah J. O'Brien". Shield asks before hiding these. */
-  // A surname: Chen, O'Brien, McDonald, Smith-Jones. Letters with accents count.
-  const SURNAME = "(?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+(?:\\p{Lu}\\p{Ll}+)?(?:-\\p{Lu}\\p{Ll}+)?";
-  const GUESS_RE = new RegExp('(?<![\\p{L}\\p{N}\'’.-])(\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)?)' +
-    '((?:[ \\t]+\\p{Lu}\\.)?(?:[ \\t]+' + SURNAME + ')(?:[ \\t]+' + SURNAME + ')?)(?![\\p{L}\\p{N}])', 'gu');
+  /* ----- Numbers with a label in front ("passport HK482913", "my SIN is 046 454 286") ----- */
+
+  // Between the label and the number: "number", "no.", "#", "is", "was", ":" and the same in other languages.
+  const CONNECT_RE = new RegExp('(?:[ \\t]*[-–]?(?:\\([^()\\n]{1,14}\\)|(?:cards?|numbers?|num|nos?|nr|nbr|nummer|n[úu]mero|num[ée]ro|numer|n[°º]|code|c[óo]digo|ids?|ref|reference|details)(?![\\p{L}\\p{N}])\\.?|#))*' +
+    '(?:[ \\t]*(?:[:=#]|(?:is|was|are|still|now|reads|es|son|est|ist|lautet|è|é|on file is)(?![\\p{L}\\p{N}])|[-–](?=[ \\t])|,(?=[ \\t]*\\d{3})))*[ \\t]*\\n?[ \\t]*[#"\'“(]?', 'iuy');
+  const EXPLICIT_RE = /[:=#]|n[°º]|(?<!\p{L})(?:numbers?|num|nos?|nr|nbr|nummer|n[úu]mero|num[ée]ro|numer|code|c[óo]digo|ids?|ref|reference)(?!\p{L})/iu;
+  const TOKEN_RE = /[A-Za-z0-9]+(?:[-/.][A-Za-z0-9]+)*/y;
+  // Short words in capitals that can follow a number but aren't part of it.
+  const NOT_SUFFIX = words('MB GB KB TB KM CM MM KG ML HZ I A AM PM IN ON AT TO OR IS MY OK NO SO IF DO WE HE IT BY AS UP US UK EU AN');
+  const UNIT_AFTER = /^[ \t]?(?:%|[$€£¥₹]|(?:units?|items?|people|persons?|words?|pages?|pieces?|copies|boxes|miles|km|kg|lbs?|g|mg|ml|days?|weeks?|months?|years?|hours?|minutes?|times|points?|dollars?|euros?|pounds?|rupees?|pesos?|USD|EUR|GBP|CAD)(?![\p{L}]))/iu;
+
+  // Reads a number that starts at pos: letters, digits, dashes, and groups split by single spaces.
+  // Returns its end, or -1.
+  function readCode(t, pos, spaced) {
+    TOKEN_RE.lastIndex = pos;
+    let m = TOKEN_RE.exec(t);
+    if (!m) return -1;
+    let end = pos + m[0].length;
+    let last = m[0];
+    // "NBC 4821", "C 2104587", "MSKU 482913-7": a few capitals, then the number.
+    const lettersFirst = /^[A-Z]{1,5}(?:-[A-Z]{1,3})?$/.test(last);
+    if (!/\d/.test(last) && !lettersFirst) return -1;
+    let long = /\d{6,}/.test(last);
+    for (let i = 0; i < 8 && spaced; i++) {
+      if (t[end] !== ' ' && t[end] !== '\u00a0') break;
+      TOKEN_RE.lastIndex = end + 1;
+      m = TOKEN_RE.exec(t);
+      if (!m) break;
+      const next = m[0];
+      const whole = t.slice(pos, end);
+      const ok = !/\d/.test(whole) ? /\d/.test(next)
+        : /^\d{2,}$/.test(next) ? (!long && /\d$/.test(last)) || (/^[A-Z]{1,4}$/.test(last))
+        : /^[A-Z0-9-]*\d[A-Z0-9-]*$/.test(next) && /[A-Z]/.test(next) ? !long && /^[A-Z0-9]{1,5}$/.test(last) && next.length <= 5
+        : /^[A-Z]{1,2}$/.test(next) ? !NOT_SUFFIX.has(next)
+        : /^\d$/.test(next) ? /^\d{4} \d{5}$/.test(whole) : false; // Medicare in Australia: 2953 41872 1
+      if (!ok) break;
+      end = end + 1 + next.length;
+      last = next;
+      if (/\d{6,}/.test(next)) long = true;
+    }
+    return end;
+  }
+
+  // Each group: kind, rule, how many digits it needs without and with a word such as "number" or "#"
+  // (0 = never without one), and the labels. opts.caps: the value may be capitals only (booking codes).
+  const LABEL_GROUPS = [
+    // Labels that only ever mean an ID number.
+    { kind: 'ID_NUMBER', rule: 'ids', min: 4, explicit: 4, re: "social (?:insurance|security)|national insurance|NINO|NHS|PPSN?|BSN|burgerservicenummer|sofinummer|GSTIN|aadha+r|AVS|AHV|passports?|passeports?|reisepass(?:nummer)?|pasaportes?|passaport[ioe]|paspoort|pass-?nr\\.?|DNI|NIE|NIF|CURP|CPF|CNPJ|utente|contribuinte|codice fiscale|partita iva|TFN|tax file|ABN|ITIN|EIN|UTR|tax ?(?:ID|payer|identification|reference)|USt-?Id(?:-?Nr)?\\.?|steuer-?(?:id|nummer|identifikationsnummer|nr\\.?)|SIREN|SIRET|s[ée]curit[ée] sociale|org(?:anization|anisation|anisasjons|anisations)?\\.? ?(?:nr|nummer|number|no)\\.?|person(?:al)?nummer|f[øo]dselsnummer|PESEL|JMBG|emirates id|iqama|(?:national |identity |government )(?:id(?:entity)?(?: card)?|card|number|document)|id card|carte vitale|carte d[’']identit[ée]|carta d[’']identit[àa]|personalausweis(?:nummer)?|health card|OHIP|medicare|medicaid|RAMQ|carte soleil|assurance maladie|medical record|MRN|UCI|alien registration|aufenthaltstitel|residence permit|work permit|study permit|green card|driv(?:er|ing)[’']?s? licen[cs]e|f[üu]hrerschein(?:nummer)?|permis de conduire|licencia de conducir|patente di guida|rijbewijs|carta de condu[çc][ãa]o|VIN|matrikelnummer|matrikelnr\\.?|personalnummer|pers(?:onal)?\\.?-?nr\\.?|versichertennummer|krankenversichertennummer|num[ée]ro fiscal" },
+    // The same, but only in capitals: in small letters these are ordinary words or parts of words.
+    { kind: 'ID_NUMBER', rule: 'ids', min: 5, explicit: 4, caps: true, re: 'S\\.?I\\.?N\\.?|S\\.?S\\.?N\\.?|NI|CHI|TIN|NAS|IRD|RG|DL|CPR|CNP|EGN|OIB|HICN|MBI|VAT|TVA|IVA|BTW|MwSt' },
+    { kind: 'ID_NUMBER', rule: 'ids', min: 7, explicit: 4, re: 'sin|ssn|ird|vin' },
+    // Ordinary words that sometimes come before an ID number.
+    { kind: 'ID_NUMBER', rule: 'ids', min: 4, explicit: 3, re: "IDs?|badge|employee|staff|worker|matricule|student|pupil|member(?:ship)?|subscriber|patient|chart|customer|client|kunden|kundennummer|cliente|klant(?:nummer)?|seller|dasher|driver|user|personnel|registration|reg|roll|enrol?ment|licen[cs]es?|licencia|visa|permit|permis|certificate|NPI|DEA|hospital|resident|candidate|applicant|voter|mitglieds(?:nummer|nr\\.?)|lidnummer|matr[ií]cula" },
+    // Policies, claims, files, orders and references.
+    { kind: 'CASE_NUMBER', rule: 'cases', min: 4, explicit: 3, re: "case|docket|index|matter|file|order|invoice|inv|claims?|policy|policies|p[óo]liza|police d[’']assurance|polizza|ap[óo]lice|versicherungsschein|bookings?|reservations?|reservierung|r[ée]servation|reserva|prenotazione|boeking|confirmation|ref(?:erence|erencia|erenz|er[êe]ncia|erentie|[ée]rence)?|application|ticket|incident|tender|tracking|container|shipment|loan|dossier|aktenzeichen|gesch[äa]ftszeichen|az\\.|localizador|expediente|pedido|factura|commande|facture|rechnung(?:snummer|s-?nr\\.?)?|bestell(?:ung|nummer|nr\\.?)|vorgangs(?:nummer|nr\\.?)|auftrags(?:nummer|nr\\.?)|pratica|fattura|ordine|fatura|encomenda|processo|zaaknummer|factuurnummer|bestelnummer|dossiernummer|sak(?:snummer)?|PNR|purchase order" },
+    // Everyday words: only with "number", "#" or a colon after them.
+    { kind: 'CASE_NUMBER', rule: 'cases', min: 0, explicit: 3, re: 'contract|report|quote|quotation|deal|lease|grant|engagement|project|parcel|clearance|receipt|transaction|citation|summons|warrant|complaint|request|return|RMA|prescription|rx|serial|asset|batch|payment|transfer|agreement|account manager|work order|service|job|estimate|statement|bill|property|title|deed|plan|petition|appeal|award|vertrag|contrat|contrato|contratto|vertragsnummer|meter|unit|equipment|vehicle|fleet|flight' },
+    { kind: 'CASE_NUMBER', rule: 'cases', min: 3, explicit: 3, caps: true, re: 'PO|P\\.O\\.|RE|Az|WO|SR' },
+    { kind: 'CASE_NUMBER', rule: 'cases', min: 6, explicit: 3, re: 'lot|parcelle|cadastre|parzelle|parcela' },
+    // "His EHCP number is EHC-20418": any number with letters in it.
+    { kind: 'ID_NUMBER', rule: 'ids', min: 99, explicit: 6, priority: 1.8, re: 'number|nummer|número|numéro' },
+    // Bank details.
+    { kind: 'ACCOUNT', rule: 'accounts', min: 5, explicit: 4, re: "accounts?|acct|acc|a/c|routing|ABA|transit|BSB|IFSC|CLABE|CBU|konto(?:nummer|nr\\.?)?|compte|cuenta|conto|conta|rekening(?:nummer)?|mortgage|(?:credit |debit |bank )?card|carte(?: bancaire)?|tarjeta|kreditkarte(?:nnummer)?|visa|mastercard|amex|sort ?code|bankgiro|plusgiro|clearing" },
+    { kind: 'ACCOUNT', rule: 'accounts', min: 7, explicit: 7, re: 'ch(?:e|è)(?:ck|qu)ing|savings' },
+  ].map(function (g) {
+    // The label itself can be written in any case, except where g.caps says so.
+    g.re = new RegExp(NB + '(?:' + g.re + ')(?![\\p{L}\\p{N}])', g.caps ? 'gu' : 'giu');
+    return g;
+  });
+  // A booking code can be letters only ("booking ref QXKZPM").
+  const LETTER_CODE_LABEL = /^(?:bookings?|reservations?|confirmation|PNR|localizador|prenotazione|reserva|ref)/i;
+
+  function labelledCodes(g, t) {
+    return findAll(g.re, t, function (m) {
+      const from = m.index + m[0].length;
+      CONNECT_RE.lastIndex = from;
+      const c = CONNECT_RE.exec(t);
+      const between = c ? c[0] : '';
+      if (!between) return null;
+      const start = from + between.length;
+      const label = m[0].toLowerCase();
+      const explicit = EXPLICIT_RE.test(between) || /(?:nummer|nr\.?|no\.?|number)$/.test(label);
+      if (explicit && LETTER_CODE_LABEL.test(label) && /^[A-Z]{5,8}(?![\p{L}\p{N}])/u.test(t.slice(start, start + 9))) {
+        const code = t.slice(start).match(/^[A-Z]+/)[0];
+        if (!common().has(code.toLowerCase())) return span(t, start, start + code.length);
+      }
+      const end = readCode(t, start, true);
+      if (end < 0) return null;
+      const value = t.slice(start, end);
+      const n = digitsOf(value).length;
+      const hasCapital = /[A-Z]/.test(value);
+      // "ref QX7K2M" has few digits, but no ordinary word looks like that.
+      const mixed = hasCapital && g.kind !== 'ACCOUNT' && (n >= 3 || (n >= 2 && value.replace(/[^A-Za-z0-9]/g, '').length >= 5));
+      if (!explicit && !g.min) { if (!/^[A-Z]{1,6}[-/]\d{3,}/.test(value)) return null; } // report BR-07731
+      else if (n < (explicit ? g.explicit : g.min) && !mixed) return null;
+      if (!/sort|clearing/.test(label) && looksLikeDate(value)) return null;
+      if (isYear(value) || (!explicit && /^(?:19|20)\d{2}(?!\d)/.test(value) && n <= 6)) return null;
+      if (/^\d+(?:\.\d+){1,2}(?:[A-Za-z]{1,2})?$/.test(value) && !explicit) return null;                   // 3.5.2, 12.50
+      if (/^\d+$/.test(value) && UNIT_AFTER.test(t.slice(end, end + 12))) return null;   // order 1500 units
+      if (/^[\d.,]+$/.test(value) && /^,\d{3}/.test(t.slice(end, end + 4))) return null;  // claim 12,500
+      if (g.priority && /^\d+0{3}$/.test(value)) return null;                           // the number is 1000000
+      if (/[a-z]/.test(value) && /^[a-z]+[-/.]?\d{1,2}$/.test(value)) return null;
+      return span(t, start, end);
+    });
+  }
+
+  // Licence plates: letters and digits, even with only two digits ("plate KLM-J42").
+  const PLATE_LABEL_RE = new RegExp(NB + '(?:(?:licen[cs]e |number |registration |reg )?plates?|rego|kennzeichen|targa|kenteken|plaque(?: d’immatriculation)?|registration|matr[ií]cula)(?![\\p{L}\\p{N}])', 'giu');
+  function plates(t) {
+    return findAll(PLATE_LABEL_RE, t, function (m) {
+      const from = m.index + m[0].length;
+      CONNECT_RE.lastIndex = from;
+      const c = CONNECT_RE.exec(t);
+      if (!c || !c[0]) return null;
+      const start = from + c[0].length;
+      const v = t.slice(start, start + 14).match(/^(?=[A-Z0-9 -]*\d)(?=[A-Z0-9 -]*[A-Z])[A-Z0-9]{1,8}(?:[ -][A-Z0-9]{1,5}){0,2}(?![A-Za-z0-9])/);
+      if (!v || v[0].replace(/[^A-Z0-9]/g, '').length < 5) return null;
+      return span(t, start, start + v[0].length);
+    });
+  }
+
+  // Formats that are recognisable with no label.
+  const STRONG_IDS = [
+    /\b\d{3}-\d{2}-\d{4}\b/g,                                                           // US Social Security
+    /\b[A-Z]{2} ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b/g,                                        // UK National Insurance
+    /\b[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]\b|\b[A-Z]{5}\d{4}[A-Z]\b/g,                  // India PAN
+    /\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]{3}\b/g,                                           // India GSTIN
+    /\b756\.\d{4}\.\d{4}\.\d{2}\b/g,                                                    // Switzerland AHV / AVS
+    /\b[1-9][A-Z][A-Z\d]\d-?[A-Z][A-Z\d]\d-?[A-Z]{2}\d{2}\b/g,                          // US Medicare
+    /\b[A-Z]{6}\d{2}[A-EHLMPRST]\d{2}[A-Z]\d{3}[A-Z]\b/g,                               // Italy codice fiscale
+    /\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z\d]\d\b/g,                                          // Mexico CURP
+    /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g,              // Brazil CPF, CNPJ
+    /\b(?=[A-HJ-NPR-Z\d]*\d{4}\b)(?=[A-HJ-NPR-Z\d]*[A-Z])[A-HJ-NPR-Z\d]{17}\b/g,        // vehicle (VIN)
+    /(?<![A-Z\d-])[A-ZÄÖÜ]{1,3}-[A-Z]{1,2} \d{2,4}(?![\d.,]\d|[A-Za-z\d])/g,            // German plates
+    /\b[A-Z]{2,4}\d{8,12}\b/g,                                                          // member and claim IDs
+  ];
+  // Reference numbers with a year inside: HO-2026-0458817, DSAR-2026-044. Public ones are left alone.
+  const REF_RE = /(?<![A-Za-z\d/-])([A-Z]{2,6})(?:-[A-Z]{1,5}){0,2}[-/](?:19|20)\d{2}[-/]\d{2,8}(?![\d-])/g;
+  const PUBLIC_REFS = words('CVE CWE ISO RFC IEEE ASTM EN BS DIN IEC NIST CSA ANSI SOR SI GB USC CFR ICD COVID CA');
+  // "passport" anywhere: every number shaped like a passport's is hidden ("Pasaportes: Ana Ruiz PAB482913").
+  const PASSPORT_WORD = /passports?|passeports?|reisepass|pasaportes?|passaport[ioe]|paspoort/i;
+  const PASSPORT_NO = /\b(?=[A-Z\d]*\d{2})(?:[A-Z]{1,3}\d{5,8}|(?=[A-Z\d]*[A-Z])[A-Z\d]{8,9})\b/g;
+  function strongIds(t) {
+    let out = [];
+    STRONG_IDS.forEach(function (re) { out = out.concat(findAll(re, t)); });
+    if (PASSPORT_WORD.test(t)) out = out.concat(findAll(PASSPORT_NO, t));
+    return out;
+  }
+
+  /* ----- Dates of birth ----- */
+
+  const MONTHS = "(?:jan(?:uary|uar|vier|eiro)?|feb(?:ruary|ruar|rero|braio|r\\.)?|f[ée]v(?:rier|ereiro)?|mar(?:ch|s|zo|ço|t)?|m[äa]rz|maart|apr(?:il|ile)?|avr(?:il)?|abr(?:il)?|may|mai|mayo|maio|maggio|mei|june?|juin|junio|junho|juni|giugno|july?|juillet|julio|julho|juli|luglio|aug(?:ust|ustus)?|ao[ûu]t|agosto|sept?(?:ember|embre|iembre|tembre)?|setembro|settembre|oct(?:ober|obre|ubre)?|okt(?:ober)?|outubro|ottobre|nov(?:ember|embre|iembre|embro)?|dec(?:ember|embre)?|d[ée]c(?:embre)?|dez(?:ember|embro)?|dic(?:iembre|embre)?|gennaio|enero)";
+  const DATE = '(?:\\d{4}\\. ?\\d{1,2}\\. ?\\d{1,2}|\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[-/. ]\\d{1,2}[-/. ]\\d{4}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2}|' +
+    '\\d{1,2}(?:st|nd|rd|th|\\.|er|º)?[ -](?:of |de )?' + MONTHS + '\\.?(?:,?[ -](?:de |of |del )?[’\']?\\d{2,4})?|' +
+    MONTHS + '\\.?[ -]\\d{1,2}(?:st|nd|rd|th)?(?:,? [’\']?\\d{4})?)(?![\\p{L}\\p{N}])';
+  const BIRTH_RE = new RegExp(NB + "(?:D\\.?O\\.?B\\.?|dates? of birth|birth ?dates?|birthdays?|born|n[ée]e?(?= le)|n[ée]e?\\(e\\)|date de naissance|nacid[oa]|fecha de nacimiento|nacimiento|geboren|geb\\.|geburtsdatum|geboortedatum|nat[oa](?= il)|data di nascita|nascid[oa]|data de nascimento|f[øo]dt|f[øo]dselsdato|f[öo]dd)" +
+    '(?:[ \\t]*(?:\\([^()\\n]{1,14}\\)|[:=,-]|(?:is|was|on|the|le|el|il|am|op|em|es|est|ist|è|é|den)(?![\\p{L}\\p{N}])))*\\s{0,2}(' + DATE + ')', 'giu');
+
+  /* ----- Money ----- */
+
+  // 1,250.00  1.250,00  1 250,00  1'250.00  18,40,000 (India)  1250.5
+  const NUM = "(?:\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d{1,2})?(?!\\d)|\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?(?!\\d)|\\d{1,3}(?:['’]\\d{3})+(?:\\.\\d{1,2})?(?!\\d)|\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|\\d+(?:[.,]\\d{1,2})?)";
+  // The same, but only when it's written the way large sums are.
+  const BIG = "(?:\\d{1,3}(?:[,. '’\\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d))";
+  const SCALE = '(?:[ \\t]?(?:million|billion|trillion|thousand|hundred|mil(?=\\s)|mn|bn|mio\\.?|mrd\\.?|millones|millions|milioni|millionen|lakhs?|lacs?|crores?|[Cc]r|[mkbKMBL])(?![\\p{L}\\p{N}]))?';
+  const SYMBOL = '(?:(?:US|CA|AU|NZ|HK|SG|NT|MX|BDS|TT|EC|JM|[CARSZJ])?\\$|[£€¥₹₦₱₩₪₫₴₽₺₡₲₵₸₼₾฿₨]|GH₵|R\\$|S/\\.?|z[łl]|K[ČčCc](?=\\s?\\d)|kr\\.?|Rs\\.?|Rp\\.?|RM|KSh|TSh|USh|Ksh|FCFA|CFA)';
+  // Codes no ordinary word is spelled like, and codes that are also words or products.
+  const CODES = 'USD|CAD|AUD|NZD|GBP|EUR|CHF|JPY|CNY|RMB|INR|HKD|SGD|SEK|NOK|DKK|ISK|PLN|CZK|HUF|BGN|RUB|UAH|AMD|AZN|KZT|ILS|NIS|AED|SAR|QAR|KWD|BHD|OMR|JOD|LBP|EGP|DZD|TND|GHS|NGN|KES|UGX|TZS|RWF|ETB|ZAR|ZMW|BWP|MUR|XOF|XAF|THB|IDR|MYR|VND|KRW|TWD|NTD|PKR|BDT|LKR|NPR|CLP|ARS|MXN|BRL|UYU|PYG|CRC|GTQ|DOP|JMD|TTD|BBD|BDS|XCD|HTG';
+  const WORDY_CODES = 'GEL|MAD|COP|PHP|TRY|RON|PEN|BOB|FCFA|CFA|KSH|LEI|SOL';
+  const MONEY_WORDS = "dollars?|bucks|euros?|quid|pesos?|rupees?|francs?|shekels?|dirhams?|dinars?|riyals?|rials?|liras?|kron(?:a|or|er|e)|z[łl]ot(?:y|ys|ych)|naira|cedis?|shillings?|reais|ringgit|rupiah|taka|hryvnias?|rou?bles?|lari|d[óo]lares|forint|kwacha|pula|tenge|renminbi|sterling";
+  const AMOUNT_RES = [
+    // £1,470   R$ 2.500   Rs 18,40,000   BDS$3,900   ₹38.4L   $50-60k
+    new RegExp('(?<![\\p{L}\\p{N}])' + SYMBOL + '[ \\u00a0]?' + NUM + SCALE + '(?:[ ]?[-–][ ]?(?:' + SYMBOL + ')?' + NUM + SCALE + ')?', 'gu'),
+    // 389 500 $   1.840 €   500 kr
+    new RegExp('(?<![\\p{L}\\p{N}.,$€£])' + NUM + SCALE + '[ \\u00a0\\u202f]?(?:\\$(?![\\d{(])|[€£₹₺₴₽₪₾₫]|zł|Kč|kr\\.?|Ft|lei)(?![\\p{L}\\p{N}])', 'gu'),
+    // USD 46,800   GHS 5,000   and 250,000 MAD   300 usd
+    new RegExp(NB + '(?:' + CODES + ')[ \\u00a0]?' + NUM + SCALE, 'gu'),
+    new RegExp(NB + '(?:' + WORDY_CODES + ')[ \\u00a0]?(?:' + BIG + '|\\d{3,}(?:\\.\\d{2})?(?![\\d.]))' + SCALE, 'gu'),
+    new RegExp('(?<![\\p{L}\\p{N}.,])' + NUM + SCALE + '[ \\u00a0]?(?:' + CODES + ')' + NA, 'giu'),
+    new RegExp('(?<![\\p{L}\\p{N}.,])(?:' + BIG + '|\\d{3,}(?:[.,]\\d{2})?|\\d+[.,]\\d{2})' + SCALE + '[ \\u00a0]?(?:' + WORDY_CODES + ')' + NA, 'gu'),
+    // 45,000 pesos   55 euros   2.5 million dollars
+    new RegExp('(?<![\\p{L}\\p{N}.,$€£])' + NUM + SCALE + '[ \\u00a0-]?(?:(?:US|Canadian|Australian|American|Mexican|Hong Kong|Singapore) )?(?:' + MONEY_WORDS + ')' + NA, 'giu'),
+    // twenty thousand dollars
+    new RegExp(NB + '(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -]){1,3}(?:hundred|thousand|million|billion|lakhs?|crores?)(?:[ -](?:and |hundred|thousand|\\p{L}{3,9})){0,4}[ ](?:' + MONEY_WORDS + '|pounds|rand|yen|yuan|won|baht)' + NA, 'giu'),
+  ];
+  // One letter before the number is only money when the number is written like a sum: R1 284 500, K8.6 billion.
+  const LETTER_MONEY_RE = new RegExp(NB + '[RKPNQ][ \\u00a0]?(?:' + BIG + SCALE + '|\\d+(?:[.,]\\d{1,2})?[ ]?(?:million|billion|bn|mn|m)(?![\\p{L}\\p{N}]))', 'gu');
+  const RAND_HINT = new RegExp(NB + '(?:rands?|ZAR|R[ ]?\\d{1,3}[ ,]\\d{3})' + NA, 'u');
+  // Pounds, won, yen and so on: also a weight or an ordinary word, so something about money has to be near.
+  const SOFT_MONEY_RE = new RegExp('(?<![\\p{L}\\p{N}.,$€£])' + NUM + SCALE + '[ \\u00a0](?:pounds|rand|yen|yuan|won|baht|soles|lei|leu|kr|grand|real)' + NA, 'giu');
+  const MONEY_NEAR = /(?:\b(?:ow(?:e|es|ed|ing)|pa(?:y|ys|id|ying|yment|yments)|costs?|rent|prices?|fees?|fine[ds]?|bank|transfer(?:red)?|salary|wages?|earn(?:s|ed|ing)?|mak(?:e|es|ing)|spen[dt]|bills?|deposit|refund|invoices?|loans?|debts?|savings?|saved|worth|budget|balance|income|mortgage|charged?|lent|borrow(?:ed)?|grant|donat\w+|sold|sell|bought|buy|quoted?|offer(?:ed|ing)?|asking|bonus|pension)\b|[$€£¥₹])/i;
+  const WEIGHT_NEAR = /\b(?:weigh\w*|weight|los[et]|losing|gain\w*|lift\w*|heavy|flour|sugar|butter|beef|chicken|meat|potatoes|bench|squat)\b/i;
+  // "earning 142k", "my salary is 85,000", "the balance was 3,482.17": no currency, but clearly money.
+  const BARE_MONEY_RE = new RegExp(NB + '(?:salar(?:y|ies)|wages?|incomes?|rent|balances?|fees?|deposits?|refunds?|budgets?|mortgage|savings|pension|bonus|debts?|net worth|revenue|asking(?: price)?|purchase price|sale price|price|earn(?:s|ed|ing)?|making|makes|ow(?:es?|ed)(?: (?:me|us|him|her|them))?|paid(?: (?:me|us|him|her|them))?|pays(?: (?:me|us|him|her|them))?)(?:[ \\t]*(?:[:=]|(?:is|was|of|about|around|only|just|now|at)(?![\\p{L}])))*[ \\t]+(' +
+    BIG + '|\\d{3,7}(?:\\.\\d{2})?|\\d{1,4}(?:\\.\\d)?[ ]?k)(?![\\p{L}\\p{N}%]|[.,/:-]\\d|[ \\t]+(?!(?:a|an|per|and|but|for|in|on|by|from|to|every|each|with|plus|so|which|that|if|before|after|monthly|yearly|annually|net|gross|or|is|was|because|since|when|while|at|this|last|next|not|month|total)(?!\\p{L}))\\p{L})', 'giu');
+
+  function amounts(t) {
+    let out = [];
+    AMOUNT_RES.forEach(function (re) {
+      out = out.concat(findAll(re, t, function (m) {
+        // "PHP 8.2" is a version and "$1" in a pattern of code is not a price.
+        if (/^[A-Z]{3}[ \u00a0]?\d\.\d$/.test(m[0]) && /^PHP/.test(m[0])) return null;
+        return span(t, m.index, m.index + m[0].trimEnd().length);
+      }));
+    });
+    out = out.concat(findAll(LETTER_MONEY_RE, t));
+    if (RAND_HINT.test(t)) out = out.concat(findAll(/(?<![\p{L}\p{N}])R\d{2,7}(?:[.,]\d{2})?(?![\p{L}\p{N}]|[.,]\d)/gu, t));
+    out = out.concat(findAll(SOFT_MONEY_RE, t, function (m) {
+      const end = m.index + m[0].length;
+      const near = t.slice(Math.max(0, m.index - 50), m.index) + ' ' + t.slice(end, end + 30);
+      if (WEIGHT_NEAR.test(near) || /^ (?:of|per|piano|prix|slam)\b/i.test(t.slice(end, end + 8))) return null;
+      return MONEY_NEAR.test(near) ? span(t, m.index, end) : null;
+    }));
+    out = out.concat(findAll(BARE_MONEY_RE, t, function (m) {
+      if (isYear(m[1])) return null;
+      const start = m.index + m[0].lastIndexOf(m[1]);
+      return span(t, start, start + m[1].length);
+    }));
+    return out;
+  }
+
+  /* ----- Bank accounts ----- */
+
+  const IBAN_LENGTH = {
+    AD: 24, AE: 23, AL: 28, AT: 20, AZ: 28, BA: 20, BE: 16, BG: 22, BH: 22, BR: 29, BY: 28, CH: 21, CR: 22, CY: 28, CZ: 24,
+    DE: 22, DK: 18, DO: 28, EE: 20, EG: 29, ES: 24, FI: 18, FO: 18, FR: 27, GB: 22, GE: 22, GI: 23, GL: 18, GR: 27, GT: 28,
+    HR: 21, HU: 28, IE: 22, IL: 23, IQ: 23, IS: 26, IT: 27, JO: 30, KW: 30, KZ: 20, LB: 28, LC: 32, LI: 21, LT: 20, LU: 20,
+    LV: 21, MC: 27, MD: 24, ME: 22, MK: 19, MR: 27, MT: 31, MU: 30, NL: 18, NO: 15, PK: 24, PL: 28, PS: 29, PT: 25, QA: 29,
+    RO: 24, RS: 22, SA: 24, SC: 31, SE: 24, SI: 19, SK: 24, SM: 27, ST: 25, SV: 28, TL: 23, TN: 24, TR: 26, UA: 29, VA: 22,
+    VG: 24, XK: 20,
+  };
+  function ibanChecks(s) {
+    const moved = s.slice(4) + s.slice(0, 4);
+    let rest = 0;
+    for (let i = 0; i < moved.length; i++) {
+      const c = moved.charCodeAt(i);
+      const v = c < 58 ? c - 48 : c - 55;
+      rest = (v > 9 ? rest * 100 + v : rest * 10 + v) % 97;
+    }
+    return rest === 1;
+  }
+  // The check digits have to add up, or the word IBAN has to be close: people mistype these.
+  function ibans(t) {
+    return findAll(/(?<![A-Za-z\d])([A-Za-z]{2})\d{2}[ -]?[A-Za-z\d]/g, t, function (m) {
+      const want = IBAN_LENGTH[m[1].toUpperCase()];
+      if (!want) return null;
+      const labelled = /iban|account|konto|compte|cuenta|conto|rekening/i.test(t.slice(Math.max(0, m.index - 30), m.index));
+      let n = 0, i = m.index, end = -1;
+      for (; i < t.length && n < want; i++) {
+        if (/[A-Za-z\d]/.test(t[i])) { n++; end = i + 1; }
+        else if (!/[ \u00a0-]/.test(t[i]) || !/[A-Za-z\d]/.test(t[i + 1] || '')) break;
+      }
+      const code = t.slice(m.index, end).replace(/[ \u00a0-]/g, '').toUpperCase();
+      const clean = !/[A-Za-z\d]/.test(t[end] || '');
+      if (n === want && clean && (ibanChecks(code) || (labelled && digitsOf(code).length >= 10))) return span(t, m.index, end);
+      // "IBAN:" and something of the wrong length: still hide what is there.
+      if (/iban[ \t:]*(?:is )?$/i.test(t.slice(Math.max(0, m.index - 12), m.index))) {
+        const v = t.slice(m.index).match(/^[A-Za-z]{2}\d{2}(?:[ ]?(?=[A-Z\d]*\d)[A-Z\d]{2,30}|[ ]?[A-Z]{4}(?= ?\d)){1,9}/);
+        if (v && v[0].length >= 12) return span(t, m.index, m.index + v[0].length);
+      }
+      return null;
+    });
+  }
+  function accounts(t) {
+    return ibans(t).concat(
+      // After "account", "card" and so on: digits, with dashes or single spaces between groups.
+      findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?(?:\s+(?:is|was))?\s*[:#=]?\s*(\d(?:[\d-]| (?=\d)){5,24}\d)\b/gi, t, function (m) { return groupSpan(m, 1); }),
+      // Only the last digits: "card ending in 4417".
+      findAll(/\b(?:account|acct|card|visa|mastercard|amex)\b[^.\n\d]{0,25}\b(?:ending|ends|finishing)(?: in| with| on)?[ :]*[x*•.]*(\d{3,6})\b/gi, t, function (m) { return groupSpan(m, 1); }),
+      findAll(/(?<![xX*•\w])(?:(?:[xX•]{2,12}|\*{4,12})[ -]?){1,4}\d{3,5}\b/g, t),
+      // SWIFT and BIC have no digits to go by, so the label is needed. IFSC codes are recognisable.
+      findAll(/\b(?:SWIFT|BIC)(?:[ /](?:BIC|SWIFT))?(?: code)?(?: is)?[ :=]*([A-Z]{6}[A-Z\d]{2}(?:[A-Z\d]{3})?)\b/g, t, function (m) { return groupSpan(m, 1); }),
+      findAll(/\b[A-Z]{4}0[A-Z\d]{6}\b/g, t, function (m) { return /\d{3}/.test(m[0]) ? span(t, m.index, m.index + m[0].length) : null; }),
+      findAll(/\b0x[a-fA-F\d]{40}\b|\bbc1[a-z\d]{25,60}\b/g, t),
+      findAll(/\b(?:CVV2?|CVC2?|security code)(?: is)?[ :=#]*(\d{3,4})\b/gi, t, function (m) { return groupSpan(m, 1); }));
+  }
+  // A long run of digits with no label.
+  function longDigits(t) {
+    // Barcodes, timestamps and round numbers are left alone.
+    return findAll(/(?<![\d.,/_=-]|[A-Za-z])\d{11,22}(?![\d.,]\d|[A-Za-z_%])/g, t, function (m) {
+      const s = m[0];
+      if (/^97[89]\d{10}$/.test(s) || /^1[5-9]\d{11}$/.test(s) || /^20[0-4]\d[01]\d[0-3]\d/.test(s) || /0{5,}$/.test(s)) return null;
+      return span(t, m.index, m.index + s.length);
+    });
+  }
+
+  /* ----- Passwords, keys and network addresses ----- */
+
+  // Keys that start in a known way.
+  const KEY_RE = new RegExp('(?<![\\w-])(?:' + [
+    '(?:sk|pk|rk)[-_](?:live|test|proj|ant|or|svcacct)?[-_]?[\\w-]{12,}', 'gh[opsur]_\\w{16,}', 'github_pat_\\w{20,}', 'glpat-[\\w-]{16,}',
+    'xox[abeprs]-[\\w-]{10,}', '(?:AKIA|ASIA|AROA|AIDA)[A-Z\\d]{12,}', 'AIza[\\w-]{25,}', 'ya29\\.[\\w-]{20,}', 'eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]*)?',
+    'SG\\.[\\w-]{16,}\\.[\\w-]{16,}', 'hf_\\w{20,}', 'npm_\\w{20,}', 'pypi-[\\w-]{20,}', 'dop_v1_\\w{20,}', 'shp(?:at|ca|pa|ss)_\\w{16,}',
+    'whsec_[\\w+/=]{16,}', 'sq0[a-z]{3}-[\\w-]{16,}', 'AC[a-f\\d]{32}', 'key-[a-f\\d]{32}', 'EAA[A-Za-z\\d]{40,}',
+  ].join('|') + ')', 'g');
+  const PRIVATE_KEY_RE = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]{0,8000}?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$(?![\s\S]))/g;
+  // What comes after "password" when it isn't one: "password reset", "password: required".
+  const NOT_SECRET = /^(?:\.{2,}|\*+|x{3,}|none|null|nil|true|false|undefined|required|optional|string|str|text|varchar|int|hash|hashed|hidden|redacted|removed|here|below|above|the|a|an|my|your|not|too|and|or|to|for|same|unknown|n\/a|tbd|yes|no|incorrect|expired|weak|strong|changed|reset|protected|protection|manager|managers|field|input|policy|process|env|config|self|this|req|request|user|data|options|props|settings|os|getenv|input|getpass|type|name|id|value)(?![\w!@#$%^&*])/i;
+  const CODE_VALUE = /[()[\]{}<>]|^\$|^%|=>|::|^\w+\.\w+\.\w+$|^[a-z]+(?:[A-Z][a-z]+)+$/;
+  const PASSWORD_WORD = "pass(?=[\"']?[ \\t]*[:=])|pass ?words?|pass ?phrases?|pass ?codes?|passwd|pwd|pw|contrase[ñn]a|clave|mot de passe|mdp|passwort|kennwort|wachtwoord|senha|parola d[’']ordine|has[łl]o|l[öo]senord|adgangskode";
+  const PASSWORD_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[A-Z\\d_]{0,30}_)?(?:' + PASSWORD_WORD + ')((?:[ \\t]+(?:for|to|on|of|at)[ \\t]+(?:(?:the|my|our|his|her|their)[ \\t]+)?[\\p{L}\\d_-]+(?:[ \\t]+[\\p{L}\\d_-]+)?)?["\']?[ \\t]*(?:[:=]+|(?:is|was|are|es|est|ist|to|set to|now|still)(?![\\p{L}\\p{N}])|[ \\t])(?:[ \\t]*(?:still|now|set to|just|:)(?![\\p{L}\\p{N}]))?)[ \\t]*(["\'“‘`]?)([^\\s"\'“”‘’`,;]{4,80})', 'giu');
+  const TOKEN_WORD_RE = /(?<![A-Za-z])(?:(?:api|access|secret|private|license|licence|product|recovery|encryption|auth|bearer|client|session|webhook|signing|service|deploy|personal access|backup)[ _-]?(?:secret[ _-]?)?(?:keys?|tokens?|secrets?|codes?)|secrets?|tokens?|keys?|bearer|credentials?|creds|[A-Z][A-Z\d_]*_(?:KEY|TOKEN|SECRET|PASS|PWD))["']?(?:[ \t]*(?:[:=]+|(?:is|was)(?![A-Za-z])))?[ \t]*["'“`]?([\w+/=.~-]{12,200})/gi;
+  const PIN_RE = /(?<![A-Za-z])(?:PINs?|(?:gate|door|access|entry|alarm|lockbox|garage|security|verification|unlock|login|2FA|OTP|one[- ]time)[ -](?:pin|code|passcode|number)|OTP|passcode)(?: number| code)?(?:[ \t]+(?:for|to|on)[ \t]+[^.,:;\n\d]{1,30}?)?[ \t]*(?:[:=#]|is|was)?[ \t]*(#?\d{3,8}[#*]?)(?![\d.,-]?\d|[ \t]?(?:digits?|characters?|numbers?))/g;
+  function hasMix(s) { return /\d/.test(s) && /[A-Za-z]/.test(s); }
+  function secrets(t) {
+    const out = findAll(PRIVATE_KEY_RE, t).concat(findAll(KEY_RE, t, function (m) {
+      return /\d/.test(m[0]) ? span(t, m.index, m.index + m[0].length) : null;
+    }));
+    // postgres://user:pass@host
+    findAll(/[a-z][a-z\d+.-]{1,20}:\/\/([^\s:/@]{0,80}:[^\s/@]{1,120})@/gi, t, function (m) { return groupSpan(m, 1); }).forEach(function (f) { out.push(f); });
+    findAll(PASSWORD_RE, t, function (m) {
+      let v = m[3];
+      const quoted = !!m[2];
+      v = v.replace(/[.,:;)\]]+$/, '');
+      if (v.length < 4 || NOT_SECRET.test(v)) return null;
+      const assigned = /[:=]/.test(m[1]);
+      const said = /(?:^|\s)(?:is|was|are|es|est|ist|to|now|still)\s*:?\s*$/i.test(m[1]);
+      if (!quoted && CODE_VALUE.test(v)) return null;
+      const plain = /^\p{L}+$/u.test(v);
+      if (plain && !quoted && (!assigned || common().has(v.toLowerCase()))) return null;
+      if (!plain && !assigned && !quoted && !(said ? /[\d!@#$%^&*?_+=-]/.test(v) : hasMix(v) && v.length >= 6)) return null;
+      if (!assigned && /^\d+(?:[-–]\d+)?$/.test(v) && !said) return null;
+      if (!assigned && !quoted && /^\p{Ll}+-\p{Ll}+$/u.test(v)) return null; // "password is case-sensitive"
+      const start = m.index + m[0].length - m[3].length;
+      return span(t, start, start + v.length);
+    }).forEach(function (f) { out.push(f); });
+    findAll(TOKEN_WORD_RE, t, function (m) {
+      const v = m[1].replace(/[.]+$/, '');
+      if (!hasMix(v) || digitsOf(v).length < 2 || CODE_VALUE.test(v) || /^[a-z]+(?:[-_.][a-z]+)*\d{0,2}$/.test(v) || /^\d+(?:\.\d+)+/.test(v)) return null;
+      const start = m.index + m[0].length - m[1].length;
+      return span(t, start, start + v.length);
+    }).forEach(function (f) { out.push(f); });
+    findAll(PIN_RE, t, function (m) {
+      if (isYear(m[1]) && !/[:=#]|is|was/.test(m[0])) return null;
+      return groupSpan(m, 1);
+    }).forEach(function (f) { out.push(f); });
+    // admin / Winter2024!
+    findAll(/\b(?:log ?in|credentials|creds)(?: (?:is|are|was))?[ :=]+(\S{2,40} ?[/:] ?\S{4,60})/gi, t, function (m) {
+      return hasMix(m[1]) && !/:\/\//.test(m[1]) ? groupSpan(m, 1) : null;
+    }).forEach(function (f) { out.push(f); });
+    // A long random token with no label.
+    findAll(/(?<![\w/+=.-])[A-Za-z\d_-]{32,200}(?![\w/+=])/g, t, function (m) {
+      const s = m[0];
+      return /[a-z]/.test(s) && /[A-Z]/.test(s) && digitsOf(s).length >= 4 && !/[a-z]{9,}/.test(s) ? span(t, m.index, m.index + s.length) : null;
+    }).forEach(function (f) { out.push(f); });
+    return out;
+  }
+  // Addresses on a network, names of internal machines, and sign-in names after "username".
+  function networks(t) {
+    return findAll(/(?<![\d.\w])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/\d{1,2}|:\d{2,5})?(?![\d.]*\d|[A-Za-z_])/g, t, function (m) {
+      if ([1, 2, 3, 4].some(function (i) { return +m[i] > 255 || /^0\d/.test(m[i]); })) return null;
+      if (/^(?:127\.|0\.0\.0\.0|255\.)/.test(m[0])) return null;
+      // "version 4.2.1.0", "section 1.2.3.4"
+      if (/(?:\bv|\bver\.?|version|build|release|firmware|driver|section|sec\.|clause|chapter|figure|§|update|upgrade to)[ \t]*$/i.test(t.slice(Math.max(0, m.index - 14), m.index))) return null;
+      return span(t, m.index, m.index + m[0].length);
+    }).concat(
+      findAll(/(?<![\w:.])(?:[a-f\d]{1,4}:){7}[a-f\d]{1,4}(?![\w:])/gi, t),
+      findAll(/(?<![\w:.])(?:[a-f\d]{1,4}:){1,6}(?::[a-f\d]{1,4}){1,6}(?:\/\d{1,3})?(?![\w:])/gi, t, function (m) {
+        return /\d/.test(m[0]) && m[0].replace(/[^a-f\d]/gi, '').length >= 6 ? span(t, m.index, m.index + m[0].length) : null;
+      }),
+      findAll(/(?<![\w:-])(?:[a-f\d]{2}[:-]){5}[a-f\d]{2}(?![\w:-])/gi, t),
+      findAll(/(?<![\w.@-])[a-z\d][a-z\d-]*(?:\.[a-z\d-]+){0,4}\.(?:internal|intranet|corp|lan|local)(?::\d{2,5})?(?![\w.-]*\w)/gi, t, function (m) {
+        return (/\.local/.test(m[0]) ? /[\d-]/.test(m[0]) : !/^(?:this|is|my|the)\./.test(m[0])) ? span(t, m.index, m.index + m[0].length) : null;
+      }));
+  }
+  function userNames(t) {
+    return findAll(/(?<![A-Za-z])(?:user ?names?|user ?id|service account|sign-?in name|login name|handle)(?:[ \t]*[:=]|[ \t]+(?:is|was))[ \t]*["'`]?([A-Za-z\d][\w.@\\-]{2,60})/gi, t, function (m) {
+      const v = m[1].replace(/[.]+$/, '');
+      if (v.length < 3 || NOT_SECRET.test(v) || common().has(v.toLowerCase()) || /^[a-z]+(?:\.[a-z]+)+$/i.test(v) && !/@/.test(v) && /^(?:req|self|this|user|os|process|config|props|data)\./.test(v)) return null;
+      const start = m.index + m[0].length - m[1].length;
+      return span(t, start, start + v.length);
+    }).concat(findAll(/(?<![\w.-])svc[_-][a-z\d_-]{3,40}(?![\w-])/gi, t));
+  }
+
+  /* ----- Phones ----- */
+
+  const PHONE_LABEL_RE = new RegExp(NB + '(?:tel(?:e?phone|efono|éfono|éphone|efoon|efon|efonnummer)?|phone|ph|mobile?|m[óo]vil|celular|cell(?:ulare)?|portable|handy(?:nummer)?|mobilnummer|gsm|fax|whats ?app|viber|call(?: (?:me|him|her|us|them|or text))?|text(?: (?:me|him|her|us|them))?|ring(?: (?:me|him|her))?|reach(?: (?:me|him|her|us|them))|dial|landline|extension|hotline|direct line|(?:my|his|her|our|their|contact|home|work|cell|office|emergency) number)(?![\\p{L}\\p{N}])\\.?' +
+    '(?:[ \\t]*(?:numbers?|no\\.?|nr\\.?|line|#)(?![\\p{L}\\p{N}]))?(?:[ \\t]*(?:[:=]|(?:is|was|at|on|es|est|ist|è|é)(?![\\p{L}\\p{N}])))*[ \\t]*(\\(?\\+?\\d[\\d \\t./()-]{5,20}\\d)(?![\\p{L}\\p{N}]|[.,/:-]\\d)', 'giu');
+  function phones(t) {
+    const out = findAll(/(?<![\p{L}\p{N}_$€£]|\d[.,/-])(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?![\p{L}\p{N}_]|[.,/-]\d)(?:[ ,]{0,2}(?:x|ext\.?|extension)[ .]?\d{1,6}\b)?/giu, t, function (m) {
+      const s = m[0].replace(/[ ,]{0,2}(?:x|ext).*$/i, '');
+      // Ten digits in a row: only when they could be a North American number.
+      if (/^\d+$/.test(s) && !/^1?[2-9]\d{2}[2-9]\d{6}$/.test(s)) return null;
+      return span(t, m.index, m.index + m[0].length);
+    });
+    // +47 913 44 208   +212 661-482390   +44 (0)20 7946 0958   0049 171 2345678
+    findAll(/(?<![\p{L}\p{N}_+])(?:\+|00(?=[1-9]\d{0,2}[ .-]))\d{1,3}[ .-]?(?:\(0?\d{0,4}\)[ .-]?)?\d{1,12}(?:[ ./-]{1,2}\d{2,8}){0,7}(?![\d])/gu, t, function (m) {
+      const n = digitsOf(m[0]).length;
+      if (n < 9 || n > 16 || /0{6,}$/.test(m[0])) return null;
+      return span(t, m.index, m.index + m[0].length);
+    }).forEach(function (f) { out.push(f); });
+    // Numbers dialled inside a country, starting with 0: 07700 900482, 06 12 45 78 90, 0412 558 903, 06-24681357.
+    findAll(/(?<![\p{L}\p{N}_$€£]|\d[.,:/-])\(?0[1-9]\d{0,3}\)?(?:[ .-]?\d{2,8}){1,5}(?![\p{L}\p{N}_]|[.,/:-]\d)/gu, t, function (m) {
+      const s = m[0];
+      const n = digitsOf(s).length;
+      if (n < 9 || n > 11 || /^0\d[-/. ]\d{2}[-/. ](?:19|20)\d{2}/.test(s) || !/^\(?0/.test(s)) return null;
+      const groups = s.split(/\D+/).filter(Boolean).map(Number);
+      // 05 10 15 20 25 is counting, not a phone number.
+      if (groups.length > 3 && groups.every(function (g, i) { return i < 2 || g - groups[i - 1] === groups[1] - groups[0]; })) return null;
+      return span(t, m.index, m.index + s.length);
+    }).forEach(function (f) { out.push(f); });
+    // Indian mobiles: 98220 41573.
+    findAll(/(?<![\p{L}\p{N}_$€£₹]|\d[.,/ -])[6-9]\d{4}[ -]\d{5}(?![\p{L}\p{N}_]|[.,/ -]\d)/gu, t).forEach(function (f) { out.push(f); });
+    findAll(PHONE_LABEL_RE, t, function (m) {
+      const n = digitsOf(m[1]).length;
+      if (n < 7 || n > 15 || looksLikeDate(m[1]) || /\d{4}-\d{1,2}-\d{1,2}|\.\d\.|\(\d{5}/.test(m[1]) || /^(?:19|20)\d{2}[-/ ]\d{1,2}[-/ ]\d/.test(m[1])) return null;
+      const start = m.index + m[0].lastIndexOf(m[1]);
+      return span(t, start, start + m[1].length);
+    }).forEach(function (f) { out.push(f); });
+    return out;
+  }
+
+  /* ----- Addresses and postal codes ----- */
+
+  const CITY_WORD = "\\p{Lu}[\\p{L}'’.-]*\\p{Ll}[\\p{L}'’-]*";
+  const CITY = CITY_WORD + '(?:[ \\t]+(?:(?:de|del|la|le|am|an der|upon|of|sur|den)[ \\t]+)?' + CITY_WORD + '){0,2}';
+  const STATE = '(?:A[LKZR]|C[AOT]|D[CE]|FL|GA|HI|I[DLNA]|K[SY]|LA|M[EDAINSOT]|N[EVHJMYCDBSLTU]|O[HKRN]|P[AREQ]|Q[CB]|RI|S[CDK]|T[NX]|UT|V[TAI]|W[AVIY]|AB|BC|MB|YT|NSW|VIC|QLD|SA|TAS|ACT|' +
+    'Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|' +
+    'Ontario|Quebec|Québec|British Columbia|Alberta|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland)';
+  const POST_CA = '[ABCEGHJ-NPRSTVXYabceghj-nprstvxy]\\d[A-Za-z][ -]?\\d[A-Za-z]\\d';
+  const POST_UK = '(?:GIR ?0AA|[A-PR-UWYZ][A-HK-Y]?\\d[A-HJKPSTUW\\d]?[ ]?\\d[ABD-HJLNP-UW-Z]{2})';
+  const POST_ANY = '(?:' + POST_CA + '|' + POST_UK + '|\\d{4} ?[A-Z]{2}(?![\\p{L}])|\\d{5}(?:-\\d{3,4})?|\\d{3} \\d{2}|(?!(?:19|20)\\d{2}(?!\\d))\\d{4,6}|\\d{3}-\\d{4}|[A-Z]\\d[\\dW] ?[A-Z\\d]{4}|(?:[A-Z]{1,2}-)\\d{4,5})(?![\\p{L}\\p{N}])';
+  const DIRECTION = '(?:NE|NW|SE|SW|N|S|E|W|North|South|East|West|Northeast|Northwest|Southeast|Southwest)';
+  // "Apt 4B", "Unit 5", "#12", ", 2nd floor"
+  const UNIT = "(?:,?[ \\t]+(?:(?:" + either('apartment|apt|suite|ste|unit|flat|floor|fl|room|rm|bldg|building|appartement|app|ap|appt|bureau|wohnung|whg|trailer|no') + ")\\.?[ \\t]*#?[ \\t]*(?=[\\p{L}]{0,2}\\d|[A-Z](?![\\p{L}]))[\\p{L}\\d]{1,6}(?:-\\d{1,4})?|#[ \\t]?\\w{1,6}|\\d{1,3}(?:st|nd|rd|th|/F) (?:floor|fl)|\\d{1,2}[ºª°](?: ?[A-Z](?![\\p{L}]))?))";
+  // "apt", "Apt" or "APT".
+  function either(list) { return list.split('|').map(function (w) { return '[' + w[0].toUpperCase() + w[0] + ']' + '(?:' + w.slice(1) + '|' + w.slice(1).toUpperCase() + ')'; }).join('|'); }
+  const TAIL_RE = new RegExp('(?:' + UNIT + '){0,2}' +
+    '(?:' +
+      // , Halifax NS B3H 2Y7   Leeds LS17 6BY   , Minneapolis, MN 55405-1234
+      '(?:,?[ \\t]*\\n?[ \\t]*(?:' + CITY + '))?(?:[ \\t]*[,(][ \\t]*|[ \\t]+)' + STATE + '\\)?(?:[ \\t]*,?[ \\t]+' + POST_ANY + ')?(?![\\p{L}\\p{N}])' +
+      '|(?:,?[ \\t]*\\n?[ \\t]*(?:' + CITY + '))(?:[ \\t]*,)?[ \\t]+' + POST_ANY +
+      // , 50823 Köln   , 3511 NR Utrecht   , 8008 Zürich
+      '|[ \\t]*,?[ \\t]*\\n?[ \\t]*' + POST_ANY + '(?:[ \\t]+' + CITY + ')?' +
+    ')?', 'uy');
+  const TAIL_CITY_RE = new RegExp('(?:' + UNIT + '){0,2}(?:,[ \\t]*' + CITY + '){1,2}(?=[ \\t]*(?:[.,;:)\\n]|$)|[ \\t]+(?:and|but|for|is|was|has|at|with|goes|next|by|from|to|in|on|since|because|if|where|which|who|please|he|she|they|we|I)(?![\\p{L}]))', 'uy');
+
+  // Street words that mean a street, and ones that are also everyday words ("5 Star Drive").
+  const STREET = '(?:streets?|st|avenue|ave|av|road|rd|boulevard|blvd|lane|ln|drive|dr|court|ct|terrace|terr|ter|parkway|pkwy|pky|crescent|cres|cr|circle|cir|trail|trl|highway|hwy|close|cl|grove|gr|gardens?|gdns|mews|esplanade|expressway|turnpike|causeway|alley|broadway|heights|hts|quay|wharf|parade|pde|way|place|pl|square|sq|plaza|loop)';
+  const SOFT_STREET = '(?:hill|park|green|row|view|vale|walk|path|point|pt|run|bend|ridge|rise|brow|bridge|cove|crossing|landing|glen|croft|end|fold|drove|gate|yard|bay|island|estate|villas?|house|court|common|meadows?|fields?|mount|cottages?)';
+  const STREET_WORDS = "(?:(?:" + DIRECTION + "\\.?|St\\.?|Ste\\.?|\\p{Lu}[\\p{L}\\d'’.-]*|\\d{1,3}(?:st|nd|rd|th)|of|the|de|la|and)[ \\t]+){1,4}";
+  const HOUSE = "(?<![\\p{L}\\p{N}_$€£#.,/-])(?:(?:unit|flat|apt\\.?|apartment|suite|room|shop)[ \\t]*#?[\\p{L}\\d]{1,5},?[ \\t]+)?\\d{1,6}(?:[-–/]\\d{1,5}|[A-Za-z](?![\\p{L}])|[ \\t]?½)?,?[ \\t]+";
+  const ADDRESS_RE = new RegExp(HOUSE + STREET_WORDS + '(?:' + cap(STREET) + ')(?![\\p{L}\\p{N}’\'])(?:\\.(?=,|[ \\t]+(?:Apt|Suite|Unit|#|\\p{Lu})))?(?:[ \\t]+' + DIRECTION + '(?![\\p{L}\\p{N}]))?', 'gu');
+  const SOFT_ADDRESS_RE = new RegExp(HOUSE + STREET_WORDS + '(?:' + cap(SOFT_STREET) + ')(?![\\p{L}\\p{N}’\'])', 'gu');
+  const LOWER_ADDRESS_RE = new RegExp(HOUSE + "(?:(?:n|s|e|w|ne|nw|se|sw|north|south|east|west)\\.? )?((?:[\\p{L}\\d'’-]{2,20}[ \\t]+){1,3}?)(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|crescent|cres|drive|dr|court|ct|terrace|close|parkway|pkwy|highway|hwy)(?![\\p{L}\\p{N}’'])(?:[ \\t]+(?:ne|nw|se|sw|n|s|e|w)(?![\\p{L}\\p{N}]))?", 'giu');
+  const BROADWAY_RE = new RegExp(HOUSE + '(?:' + DIRECTION + '\\.? )?(?:Broadway|Embarcadero|Bowery|Strand)(?![\\p{L}\\p{N}])', 'gu');
+  const BLOCK_RE = new RegExp('(?<![\\p{L}\\p{N}])\\d{1,5}[ -]block (?:of )?' + STREET_WORDS + '(?:' + cap(STREET) + ')(?![\\p{L}\\p{N}])', 'gu');
+  const LIVES_ON_RE = new RegExp('(?<![\\p{L}])(?:live[sd]?|living|house|home|flat|apartment|address|office|shop|pub|based)(?: (?:is|was))?(?: (?:on|at|in|near))[ \\t]+((?:\\p{Lu}[\\p{L}\'’.-]*[ \\t]+){1,3}(?:' + cap('(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|crescent|cres|court|terrace|close|grove)') + '))(?![\\p{L}\\p{N}])', 'gu');
+  // A flat and a house number, or a street that is no known street word but has a postcode after it:
+  // "flat 7, 42 Peckham Rye", "9 The Maltings, Ely CB7 4JH".
+  const FLAT_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[Ff]lat|[Uu]nit|[Aa]pt\\.?|[Aa]partment)[ \\t]+\\w{1,4},?[ \\t]+\\d{1,5}[A-Za-z]?,?[ \\t]+' + CITY, 'gu');
+  const CODED_RE = new RegExp('(?<![\\p{L}\\p{N}_$€£#.,/-])\\d{1,5}[A-Za-z]?,?[ \\t]+' + CITY + '(?:,[ \\t]*' + CITY + '){0,2},?[ \\t]+(?:' + POST_CA + '|' + POST_UK + '|' + STATE + ',?[ \\t]+\\d{5})(?![\\p{L}\\p{N}])', 'gu');
+  // The number after the street: Venloer Straße 214, Seefeldstrasse 112, Oudegracht 212, Drottninggatan 5.
+  const AFTER_RE = new RegExp("(?<![\\p{L}\\p{N}-])(?:\\p{Lu}\\p{L}{2,}(?:straße|strasse|str\\.|weg|platz|allee|gasse|damm|ufer|graben|gracht|straat|laan|plein|kade|dijk|singel|gatan|vägen|veien|gata|katu|vej)|(?:(?:\\p{Lu}[\\p{L}'’.-]+|am|an|der|den|im|zum|zur|unter)[ \\t]+){1,3}(?:Straße|Strasse|Str\\.|Weg|Platz|Allee|Ring|Ufer|Damm|Gasse|Markt|gate|utca|út|körút|tér))[ \\t]+\\d{1,4}(?:[ ]?[a-zA-Z](?![\\p{L}]))?(?:[-/]\\d{1,4})?(?![\\p{L}\\p{N}])", 'gu');
+  // The street word first: 1482, rue Saint-Jean   Calle Mayor 12   Via Roma, 5   ul. Długa 7   Str. Lalelelor 18.
+  const FIRST_WORDS = "(?:[Rr]ue|[Bb]oulevard|[Bb]d\\.?|[Aa]venue|[Aa]v\\.|[Pp]lace|[Aa]llée|[Cc]hemin|[Ii]mpasse|[Qq]uai|[Rr]oute|[Cc]ours|Via|Viale|[Pp]iazza|[Cc]orso|Largo|[Vv]icolo|[Ss]trada|[Cc]alle|C/|[Aa]venida|[Aa]vda\\.?|[Pp]aseo|[Cc]arrer|[Cc]amino|[Cc]arrera|Cra\\.|Cl\\.|Jr\\.|Jirón|[Rr]ua|[Tt]ravessa|[Pp]raça|[Ee]strada|[Uu]l\\.|[Uu]lica|[Aa]l\\.|Str\\.|[Bb]ulevardul|[Bb]d-ul|Odos|Jalan|Jl\\.)";
+  const FIRST_NAME_PART = "[ \\t]*(?:(?:de|du|des|del|della|delle|dei|da|do|dos|das|di|la|le|les|los|las|l[’']|d[’']|von|al|el|sw\\.|św\\.)[ \\t]*){0,3}\\p{Lu}[\\p{L}'’.-]*(?:[ \\t]+(?:(?:de|du|des|del|la|le|et|y|e)[ \\t]+){0,2}\\p{Lu}[\\p{L}'’-]+){0,3}";
+  const NUMBER_FIRST_RE = new RegExp('(?<![\\p{L}\\p{N}.,/-])\\d{1,5}(?:[ ]?(?:bis|ter|quater|[A-Za-z](?![\\p{L}])))?,?[ \\t]+' + FIRST_WORDS + FIRST_NAME_PART, 'gu');
+  const STREET_FIRST_RE = new RegExp('(?<![\\p{L}\\p{N}])' + FIRST_WORDS + FIRST_NAME_PART + ',?[ \\t]+(?:n[°ºo.]{1,2}[ \\t]?|nr\\.?[ \\t]?|núm\\.?[ \\t]?|#[ \\t]?)?[1-9]\\d{0,4}(?:[ ]?[a-zA-Z](?![\\p{L}]))?(?:[-/]\\d{1,4})?(?![\\p{L}\\p{N}])', 'gu');
+  const PO_BOX_RE = new RegExp("(?<![\\p{L}\\p{N}])(?:P\\.?[ ]?O\\.?[ ]?Box|Post Office Box|PO Box|Private Bag|Locked Bag|GPO Box|Postfach|Postbus|Apartado(?: de correos| postal)?|Casella postale|Caixa postal|Boîte postale|B\\.?P\\.)[ \\t]*(?:no\\.?[ \\t]*)?(?:[A-Z]{1,3}[ \\t-]?)?\\d{1,7}(?:[ ]\\d{2,3})?", 'giu');
+  const PO_TOWN_RE = new RegExp('^,?[ \\t]+' + CITY + '(?:,[ \\t]*' + CITY + ')?(?=[ \\t]*(?:[.,;:)\\n]|$))', 'u');
+  // Japan: 大阪市中央区本町3-4-10
+  const JAPAN_RE = /[\p{sc=Han}\p{sc=Katakana}\p{sc=Hiragana}]{1,6}(?:都|道|府|県|市|区|郡)[\p{sc=Han}\p{sc=Katakana}\p{sc=Hiragana}ー]{1,20}[\d０-９]{1,4}(?:(?:丁目|番地?|号|[-ー−－の])[\d０-９]{0,4}){0,4}/gu;
+  // A capital first letter, or all capitals: "Street", "STREET".
+  function cap(list) {
+    const inner = list.replace(/^\(\?:|\)$/g, '');
+    return inner.split('|').map(function (w) { return '[' + w[0].toUpperCase() + ']' + (w.length > 1 ? '(?:' + w.slice(1) + '|' + w.slice(1).toUpperCase().replace(/S\?/, 'S?') + ')' : ''); }).join('|');
+  }
+  // Adds the unit, town, state and postal code that follow a street.
+  function withTail(t, f, noCity) {
+    TAIL_RE.lastIndex = f.end;
+    let m = TAIL_RE.exec(t);
+    let end = f.end + (m ? m[0].length : 0);
+    if (!noCity) {
+      TAIL_CITY_RE.lastIndex = f.end;
+      m = TAIL_CITY_RE.exec(t);
+      if (m && f.end + m[0].length > end) {
+        // ", Sarah said": a first name or an everyday word isn't a town.
+        const first = (m[0].match(/,[ \t]*(\p{L}[\p{L}'’-]*)[^,]*$/u) || [])[1] || '';
+        const low = first.toLowerCase();
+        const firstNames = window.ROSE_FIRST_NAMES || new Set();
+        const alone = window.ROSE_NOT_ALONE || new Set();
+        if (!common().has(low) && !PLAIN_WORDS.has(low) && !(firstNames.has(low) && !alone.has(low))) end = f.end + m[0].length;
+      }
+    }
+    while (end > f.end && /[\s,(]/.test(t[end - 1])) end--;
+    return span(t, f.start, end);
+  }
+  function addresses(t) {
+    const out = [];
+    const add = function (f) { if (f) out.push(withTail(t, f)); };
+    findAll(ADDRESS_RE, t, function (m) {
+      // "3 New York Drive tests": fine. "2 Data Way"? Everyday words alone don't name a street.
+      const name = m[0].replace(/^[^\p{L}]*\d\S*\s+/u, '').split(/\s+/).slice(0, -1);
+      if (/(?:Way|Place|Square|Drive|Court|Close|Loop|Trail|Circle|Lane|Road|Heights|Plaza|WAY|PLACE)$/.test(m[0]) && name.every(function (w) { return common().has(w.toLowerCase()) || PLAIN_WORDS.has(w.toLowerCase()); }) && !/\b(?:at|address|live[sd]?|living|to|on|from)[ :]+$/i.test(t.slice(Math.max(0, m.index - 12), m.index))) return null;
+      return span(t, m.index, m.index + m[0].length);
+    }).forEach(add);
+    findAll(SOFT_ADDRESS_RE, t, function (m) {
+      const end = m.index + m[0].length;
+      if (!/(?:\b(?:at|address|live[sd]?|lives at|living|from|to|visit|deliver(?:ed)?|property|house|home)(?: is)?|:|\n|^)[ \t(]*$/i.test(t.slice(Math.max(0, m.index - 14), m.index)) &&
+          !new RegExp('^,?[ \\t]+(?:' + CITY + ',?[ \\t]+)?(?:' + POST_CA + '|' + POST_UK + ')', 'u').test(t.slice(end, end + 60))) return null;
+      return span(t, m.index, end);
+    }).forEach(add);
+    findAll(LOWER_ADDRESS_RE, t, function (m) {
+      const name = m[1].trim().split(/\s+/);
+      if (name.some(function (w) { return common().has(w.toLowerCase()) || PLAIN_WORDS.has(w.toLowerCase()) || PLACE_WORDS.has(w.toLowerCase()) || /^\d+$/.test(w); })) return null;
+      if (name.some(function (w) { return /(?:ed|ing|ly|miles?|metres?|meters?|blocks?|feet|minutes?)$/i.test(w); }) && !/^\p{Lu}/u.test(name[0])) return null;
+      // "20 patients dr": a street name before "st", "dr" or "ct" in small letters needs a house number of its own kind.
+      return span(t, m.index, m.index + m[0].length);
+    }).forEach(add);
+    findAll(PO_BOX_RE, t, function (m) {
+      const end = m.index + m[0].length;
+      const town = t.slice(end).match(PO_TOWN_RE);
+      return span(t, m.index, end + (town ? town[0].length : 0));
+    }).forEach(add);
+    [FLAT_RE, CODED_RE, BROADWAY_RE, BLOCK_RE, AFTER_RE, NUMBER_FIRST_RE].forEach(function (re) { findAll(re, t).forEach(add); });
+    findAll(STREET_FIRST_RE, t, function (m) {
+      // "Route 66" has no name; "Place Order 5" and "Largo" need more than an everyday word.
+      const name = m[0].split(/\s+/).slice(1);
+      if (/^(?:Place|Route|Corso|Avenue|Plaza)/.test(m[0]) && name.some(function (w) { return common().has(w.toLowerCase()); })) return null;
+      return span(t, m.index, m.index + m[0].length);
+    }).forEach(add);
+    findAll(LIVES_ON_RE, t, function (m) {
+      const start = m.index + m[0].length - m[1].length;
+      return span(t, start, start + m[1].length);
+    }).forEach(add);
+    return out.concat(findAll(JAPAN_RE, t));
+  }
+
+  const CITY_STATE_ZIP_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:(' + CITY + '),?[ \\t]+)?(' + STATE + '),?[ \\t]+(\\d{5}(?:-\\d{4})?|(?:NSW |VIC |QLD )?\\d{4}(?=[ \\t]*(?:[.,;)\\n]|$)))(?![\\p{L}\\p{N}]|[.,-]\\d)', 'gu');
+  const POST_LABEL_RE = new RegExp(NB + '(?:zip(?: ?code)?|post ?code|postal code|PLZ|postleitzahl|code postal|c[óo]digo postal|CEP|pin ?code|eircode|CAP)(?:[ \\t]*(?:[:=]|(?:is|was|es|est|ist)(?![\\p{L}])))*[ \\t]*((?=[A-Za-z]{0,3}\\d)[A-Za-z\\d]{2,8}(?:[ -](?=[A-Za-z]{0,2}\\d)[A-Za-z\\d]{2,4})?)(?![\\p{L}\\p{N}])', 'giu');
+  function postalCodes(t) {
+    return findAll(/\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, t).concat(
+      // UK: SE15 4QR. Written with the space, and not "B12 5MG" or "M1 8GB".
+      findAll(/\b(?:GIR 0AA|[A-PR-UWYZ][A-HK-Y]?\d[A-HJKPSTUW\d]? \d[ABD-HJLNP-UW-Z]{2})\b/g, t, function (m) {
+        return /(?:GB|TB|ST|ND|RD|TH|HP|LB|FT)$/.test(m[0]) ? null : span(t, m.index, m.index + m[0].length);
+      }),
+      // Ireland: T12 X70A.
+      findAll(/\b[ACDEFHKNPRTVWXY]\d[\dW] (?=[A-Z\d]*\d)(?=[A-Z\d]*[A-Z])[ACDEFHKNPRTVWXY\d]{4}\b/g, t),
+      // Netherlands: 3511 NR Utrecht. Not "2024 US Congress".
+      findAll(/(?<=[,\n(][ \t]*)[1-9]\d{3} (?!US|UK|EU|UN|AD|BC|CE|GB|MB|KB|HD|AM|PM|SA|SD|SS|AI|IT|HR|PR|TV|NY|LA|DC)[A-Z]{2}(?=[ \t]+\p{Lu}\p{Ll})/gu, t),
+      // Brazil: 01310-100.
+      findAll(/(?<![\d.,-])\d{5}-\d{3}(?![\d-])/g, t),
+      findAll(/〒 ?\d{3}-\d{4}/g, t),
+      // Boise, ID 83705. A US ZIP or an Australian postcode only counts after a state.
+      findAll(CITY_STATE_ZIP_RE, t, function (m) {
+        if (/^\d{4}$/.test(m[3]) && !/^(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)$/.test(m[2])) return null;
+        let start = m.index;
+        // "Send Boise ID 83705": leave out everyday words before the town.
+        const list = (m[1] || '').split(/[ \t]+/);
+        while (list.length && list[0] && (common().has(list[0].toLowerCase()) || PLAIN_WORDS.has(list[0].toLowerCase()))) { start = t.indexOf(list[0], start) + list[0].length; list.shift(); }
+        while (/[ \t,]/.test(t[start])) start++;
+        return span(t, start, m.index + m[0].length);
+      }),
+      findAll(POST_LABEL_RE, t, function (m) {
+        const start = m.index + m[0].length - m[1].length;
+        const n = digitsOf(m[1]).length;
+        if (n < 2 || (/^[\d -]+$/.test(m[1]) && n < 4) || (/^cap(?![a-z])/.test(m[0]))) return null;
+        return span(t, start, start + m[1].length);
+      }));
+  }
+
+  /* ----- Names ----- */
+
+  function common() { return window.ROSE_COMMON_WORDS || NO_WORDS; }
+  const NO_WORDS = new Set();
+  // One word of a name: Chen, O'Brien, McDonald, DeShawn, Smith-Jones. An apostrophe inside counts,
+  // but not the "'s" of "Ortiz's". Letters with accents count.
+  const NAME_WORD_RE = /\p{Lu}(?:[\p{Ll}\p{M}]|\p{Lu}(?=\p{Ll})|['’](?=\p{Lu}\p{Ll}|\p{Ll}{3})|-(?=\p{L}{2}))+/uy;
+  const LOWER_WORD_RE = /\p{Ll}(?:[\p{Ll}\p{M}]|['’-](?=\p{Ll}{2}))+/uy;
+  const INITIAL_RE = /(?:\p{Lu}\.[ \t]?)+(?=[ \t]*\p{L})/uy;
+  // Small words inside a name: Ana de la Cruz, Jan van der Berg, Omar al-Rashid, Siobhán Ó Briain.
+  const PARTICLE_RE = /(?:(?:de la|de las|de los|de|del|della|di|da|das|dos|do|du|des|van der|van den|van de|van 't|van|von der|von|zu|ter|ten|den|der|la|le|el|al|bin|bint|ibn|ben|st\.|mac|ó|ní|ni|y|e|af|av)[ \t]+(?=\p{L})|(?:al|el|ul|ur)-(?=\p{Lu})|(?:Ó|Ní)[ \t]+(?=\p{Lu}))/uy;
+  const SPACE_RE = /[ \t\u00a0]+/y;
+
   // Capitalized words that show it's a place or a body, not a person ("Jordan Valley", "Jackson Memorial Hospital").
-  const PLACE_WORDS = new Set(('street st avenue ave road rd drive boulevard blvd lane court way place crescent ' +
-    'trail highway parkway square park valley mills falls lake river hill hills heights beach bay island point ' +
-    'springs creek harbour harbor county city town township village region province state university college ' +
+  const PLACE_WORDS = words('street st avenue ave road rd drive boulevard blvd lane court way place crescent ' +
+    'trail highway parkway square park valley mills falls lake river hill hills heights beach bay island islands point ' +
+    'springs creek harbour harbor city county town township village region province state university college ' +
     'school academy institute hospital clinic centre center church cathedral museum library gallery hall tower ' +
     'building mall bank group inc corp ltd company foundation fund trust society association council committee ' +
     'board act bill law day week month year police department ministry agency report award prize hotel airport ' +
-    'station bridge arena stadium theatre theater league cup series alert memorial').split(' '));
+    'station bridge arena stadium theatre theater league cup series alert memorial elementary primary secondary high ' +
+    'llc llp plc gmbh pty limited co bros brothers sons partners associates holdings logistics solutions software systems ' +
+    'technologies labs studio studios bakery cafe café restaurant grill kitchen farm farms barn vineyard winery brewery ' +
+    'insurance bank capital ventures media press magazine times post herald university syndrome disease law theorem ' +
+    'method scale test index effect principle model algorithm framework');
   // Ordinary capitalized words that can't be a surname ("Sarah Chen Monday" is still "Sarah Chen").
-  const PLAIN_WORDS = new Set(('monday tuesday wednesday thursday friday saturday sunday january february march ' +
-    'april may june july august september october november december ' +
+  const PLAIN_WORDS = words('monday tuesday wednesday thursday friday saturday sunday january february march ' +
+    'april may june july august september october november december feb mar apr jun jul aug sept oct nov dec ' +
     'the and or of in on at to for with from by is was are if but so as an my your our their his her its we ' +
     'you they he she it this that these those there here what when where who why how yes no not please thanks ' +
-    'thank dear hi hello re fwd mr mrs ms dr').split(' '));
+    'thank dear hi hello re fwd mr mrs ms dr miss prof could would can will should did does has have had also then ' +
+    'mama papa nana grandma grandpa granny auntie aunty aunt uncle mum mom dad tante oma opa sir madam ' +
+    'code opus sonnet haiku pro desktop api born aged age dob ssn sin tel phone email');
+  // First names that are ordinary words when written in small letters.
+  const LOWER_WORDS = words('jade ruby iris ivy lily daisy hazel jack sandy olive pearl amber carol mason miles jean terry angel april clay cliff dean drew flora fern ' +
+    'gene glen grant guy heath holly honey jasper jewel laurel mark melody mercy myrtle penny poppy rich rusty scott shelly spencer stella viola violet basil saffron ' +
+    'ginger robin rocky sterling tanner tucker wade warren wren gale barb bill buck bud chip chuck dale don doug hank jerry nelly randy ray reed rod rowan woody serena clara marina bianca blanca alba costa');
+  // Months and words that are first names too: only after "my aunt", "my name is" and the like.
+  const MONTH_NAMES = words('april may june august');
+  // Not names of people: AI tools, companies and products people write about, and places.
+  const NOT_PEOPLE = words('claude chatgpt gpt openai anthropic gemini copilot siri alexa cortana bard llama grok perplexity ' +
+    'google microsoft apple amazon facebook instagram whatsapp messenger zoom slack netflix walmart costco paypal shopify linkedin ' +
+    'twitter tiktok youtube android iphone ipad windows macbook tesla toyota honda ford chevrolet volkswagen bmw audi mercedes hyundai ' +
+    'nissan mazda samsung sony nike adidas airbnb uber lyft doordash reddit github gitlab gmail outlook canva notion excel word ' +
+    'powerpoint salesforce quickbooks xero stripe venmo zelle interac visa mastercard spotify disney pixar marvel lego ikea target ' +
+    'starbucks mcdonald mcdonalds nintendo playstation xbox minecraft fortnite kindle photoshop figma trello asana jira python java ' +
+    'javascript typescript react docker kubernetes linux ubuntu wikipedia etsy ebay telus rogers verizon comcast fedex purolator dhl ups ' +
+    'usps aviva allstate geico cra irs fbi nhs hmrc dvla ' +
+    'canada america usa mexico brazil brasil argentina chile peru colombia venezuela ecuador bolivia cuba haiti jamaica barbados trinidad ' +
+    'england scotland ireland wales britain france germany spain italy portugal greece turkey poland romania hungary austria switzerland ' +
+    'belgium netherlands holland denmark norway sweden finland iceland russia ukraine georgia armenia china japan korea taiwan india pakistan ' +
+    'bangladesh nepal thailand vietnam malaysia indonesia singapore philippines australia zealand egypt morocco algeria tunisia nigeria ghana ' +
+    'kenya ethiopia uganda tanzania zambia zimbabwe botswana namibia israel palestine jordan lebanon syria iraq iran kuwait qatar dubai europe ' +
+    'africa asia london paris berlin madrid rome naples venice florence lisbon porto barcelona seville vienna zurich geneva brussels ' +
+    'amsterdam rotterdam utrecht hamburg munich cologne frankfurt stuttgart dublin cork galway belfast edinburgh glasgow cardiff manchester ' +
+    'liverpool birmingham leeds bristol york oxford cambridge toronto montreal montréal vancouver ottawa calgary edmonton winnipeg halifax ' +
+    'hamilton kitchener waterloo brampton mississauga quebec ontario alberta manitoba saskatchewan newfoundland chicago boston houston dallas ' +
+    'austin denver seattle portland phoenix detroit atlanta miami orlando tampa philadelphia pittsburgh cleveland cincinnati baltimore memphis ' +
+    'nashville minneapolis brooklyn manhattan queens bronx california texas florida arizona nevada oregon washington ohio michigan illinois ' +
+    'indiana pennsylvania virginia carolina tennessee kentucky louisiana alabama mississippi missouri minnesota wisconsin colorado utah idaho ' +
+    'montana maryland massachusetts connecticut maine vermont hampshire jersey sydney melbourne brisbane perth adelaide auckland wellington ' +
+    'mumbai delhi bangalore bengaluru chennai kolkata hyderabad pune karachi lahore dhaka tokyo osaka kyoto seoul beijing shanghai shenzhen ' +
+    'manila bangkok hanoi jakarta nairobi lagos accra johannesburg durban cairo casablanca istanbul athens moscow kyiv warsaw prague budapest ' +
+    'bucharest helsinki oslo stockholm copenhagen lima bogota bogotá santiago havana kingston ' +
+    'peace grace treasurer secretary chairman chairwoman chairperson president dra det hon herr frau sra srta mme mlle señor señora don doña shri smt capt sgt monsieur madame signor signora mevrouw ' +
+    'christmas easter ramadan eid diwali hanukkah passover thanksgiving halloween bible quran torah god jesus allah buddha santa');
+  const PEOPLE_FROM = /(?:ian|ish|ese|ean|eli|ani|aqi|ist|ism)$|^(?:dutch|french|greek|thai|swiss|czech|jewish|muslim|hindu|sikh|catholic|protestant|american|mexican|german|african|moroccan|cuban|kiwi|filipino|filipina|latino|latina|asian|black|white|gay|lesbian|trans|deaf|autistic|celiac|coeliac|vegan|arab|kurdish|roman|irish|welsh|scottish|gluten|type|stage|level|grade|year|unit|room|zone|based|only|section|part|phase)$/;
   // A word just before that makes it part of a place name: "Saint John", "Lake Louise".
-  const PLACE_BEFORE = /(?:^|[^\p{L}])(?:St|Ste|Saint|Sainte|Mount|Mt|Fort|Port|Lake|Cape|San|Santa|Los|Las|New|Prince|Lady)\.?[ \t]+$/u;
+  const PLACE_BEFORE = /(?:^|[^\p{L}])(?:St|Ste|Saint|Sainte|Mount|Mt|Fort|Port|Lake|Cape|San|Santa|Santo|São|Los|Las|New|Prince|Lady|Hurricane|Storm|Hotel|Villa|Château|Casa)\.?[ \t]+$/u;
+  // Well-known pairs that aren't a person someone is writing about.
+  const NOT_A_PERSON = new Set(['louis vuitton', 'calvin klein', 'ralph lauren', 'tommy hilfiger', 'jack daniels', 'johnnie walker', 'mary kay',
+    'charles schwab', 'morgan stanley', 'harry potter', 'marie curie', 'santa claus', 'santa maria', 'ben nevis', 'melba toast', 'rosetta stone',
+    'jenny craig', 'paul mitchell', 'estee lauder', 'betty crocker', 'uncle sam', 'father christmas', 'captain america', 'judge judy', 'dr pepper',
+    'victoria secret', 'christian dior', 'tiffany blue', 'monte carlo', 'charlotte tilbury', 'martha stewart', 'jean monnet', 'erasmus mundus']);
+  const TITLE_NOT_NAME = words('pepper martens clean coffee claus who seuss strange beast bean potato scholl oetker squash bones evil mom');
+  const JOB_WORDS = words('manager director engineer developer analyst accountant officer consultant designer associate specialist vice editor ' +
+    'advocate advisor adviser administrator architect programmer technician executive assistant lecturer major minor training department team ' +
+    'counsel superior general planet marvel obvious nature time goose teresa act wives');
+
+  // Surnames that end in a way few ordinary words do.
+  const SURNAME_END = /(?:[a-z]ski|[a-z]ska|wicz|czyk|ovi[cć]|evi[cć]|escu|o[gğ]lu|opoulos|akis|idis|iadis|adze|idze|shvili|enko|chuk|[a-z]sson|[a-z]ssen|sd[óo]ttir|kova|nová|ovna|veld|quist|qvist|gaard|aswamy|murthy|singhe|bergs?|stein|felder|mann)$/;
+  const NOT_SURNAME = words('nuremberg heidelberg iceberg gutenberg frankenstein einstein bloomberg strasbourg wartenberg human german roman superman batman');
+  function isSurname(low) {
+    const list = window.ROSE_SURNAMES;
+    if (list && (list.has(low) || low.split('-').some(function (p) { return list.has(p); }))) return true;
+    return low.length > 5 && SURNAME_END.test(low) && !NOT_SURNAME.has(low);
+  }
+  function isFirst(low) {
+    const list = window.ROSE_FIRST_NAMES;
+    return !!list && (list.has(low) || (low.indexOf('-') > 0 && list.has(low.split('-')[0])));
+  }
+  function notAlone(low) { const list = window.ROSE_NOT_ALONE; return !!list && list.has(low); }
+
+  // Reads a name that starts at pos. Returns { end, words: [lower case], starts, stop } or null.
+  // stop = the capitalized word that ended it, if one did ("Hospital").
+  // o.max: most words. o.lower: small letters count too ("olga petrenko").
+  function readName(t, pos, o) {
+    const out = { end: -1, words: [], starts: [], stop: '', initial: false };
+    let p = pos;
+    while (out.words.length < (o.max || 4)) {
+      INITIAL_RE.lastIndex = p;
+      let m = INITIAL_RE.exec(t);
+      if (m) {
+        p += m[0].length;
+        SPACE_RE.lastIndex = p;
+        if ((m = SPACE_RE.exec(t))) p += m[0].length;
+        out.initial = true;
+      }
+      let q = p;
+      PARTICLE_RE.lastIndex = q;
+      m = PARTICLE_RE.exec(t);
+      if (m && (out.words.length || out.initial || o.particle)) q += m[0].length;
+      NAME_WORD_RE.lastIndex = q;
+      m = NAME_WORD_RE.exec(t);
+      let low;
+      if (m) low = m[0].toLowerCase();
+      else {
+        if (!o.lower) break;
+        LOWER_WORD_RE.lastIndex = q;
+        m = LOWER_WORD_RE.exec(t);
+        if (!m) break;
+        low = m[0];
+        if (common().has(low) || common().has(low.replace(/s$/, '')) || PLAIN_WORDS.has(low) || PLACE_WORDS.has(low) || (out.words.length ? !(isSurname(low) || (!isFirst(low) && !/(?:ed|ing|ly|s)$/.test(low))) : /(?:ed|ing|ly)$/.test(low) && !isFirst(low))) break;
+      }
+      const after = t[q + m[0].length] || '';
+      if (/[\p{L}\p{N}_@]/u.test(after)) break;                       // iPhone15, ana@
+      if ((PLAIN_WORDS.has(low) && !(o.cue && !out.words.length && MONTH_NAMES.has(low))) || PLACE_WORDS.has(low)) { out.stop = low; break; }
+      out.starts.push(q);
+      out.words.push(low);
+      out.end = q + m[0].length;
+      SPACE_RE.lastIndex = out.end;
+      m = SPACE_RE.exec(t);
+      if (!m) break;
+      p = out.end + m[0].length;
+    }
+    if (!out.words.length) return out.stop ? { end: -1, words: [], stop: out.stop } : null;
+    // "Jackson Memorial Hospital": a place word a little further on counts too.
+    if (!out.stop) {
+      const rest = t.slice(out.end).match(/^[ \t]+(\p{Lu}[\p{L}'’-]*)/u);
+      if (rest && PLACE_WORDS.has(rest[1].toLowerCase())) out.stop = rest[1].toLowerCase();
+    }
+    out.start = pos;
+    return out;
+  }
+
+  // Titles that always come before a person's name, and ones used in families, churches and uniforms.
+  const TITLE = "(?:(?:Mr|MR|mr|Mrs|MRS|mrs|Ms|ms|Mx|Dr|DR|dr)\\.?|Miss|Judge|Justice|[Pp]rof(?:essor|\\.)?|Rev(?:erend|\\.)?|Sgt\\.?|Sergeant|Det\\.?|Detective|Lt\\.?|Capt\\.?|Cpl\\.?|Const(?:able|\\.)|Insp(?:ector|\\.)|Rabbi|Imam|Pastor|Sheikh|Shri|Smt\\.?|Sir|Dame|" +
+    "[Ss]eñor(?:a|ita)?|Sr\\.|Sra\\.?|Srta\\.?|don|do[ñn]a|D[ªº.]|Herrn?|Frau|Fräulein|Mme\\.?|Mlle\\.?|Madame|Monsieur|M\\.|Ma[îi]tre|[Ss]ignor(?:a|e|ina)?|Sig\\.(?:ra|na)?|Dott\\.?(?:ssa)?|Dra\\.?|Mevrouw|Mevr\\.?|Dhr\\.?|Meneer|Senhor(?:a)?|Hr\\.?|Fru|Pani?(?=[ ]\\p{Lu}\\p{Ll}+(?:sk[ia]|cz|wicz)))";
+  const TITLE_RE = new RegExp('(?<![\\p{L}\\p{N}\'’])(' + TITLE + ')[ \\t]+(?=\\p{L})', 'gu');
+  const SOFT_TITLE_RE = /(?<![\p{L}\p{N}'’])(Fr\.?|Father|Sister|Brother|Mother|Officer|Captain|Colonel|Major|Lord|Lady|Hon\.?|Aunt(?:ie|y)?|Uncle|Grandma|Grandpa|Granny|Nana|Mama|Papa|Cousin|Coach|Nurse|Deacon|Elder|Chief|Baby|Little|Tante|Oncle|T[íi]a|T[íi]o|Zia|Zio|Opa|Oma|aunt(?:ie|y)?|uncle|grandma|grandpa|nana|mama|cousin|sister|brother|coach|nurse|father|officer|pastor|little)[ \t]+(?=\p{Lu})/gu;
+  function titledNames(t) {
+    const french = (t.match(/(?<!\p{L})(?:le|la|les|est|une|des|pour|dans|avec|vous)(?!\p{L})/gu) || []).length > 3;
+    const out = findAll(TITLE_RE, t, function (m) {
+      const from = m.index + m[0].length;
+      const title = m[1].toLowerCase().replace(/\W/g, '');
+      if (title === 'ms' && /\d[ \t]*$/.test(t.slice(Math.max(0, m.index - 4), m.index))) return null; // 200 ms
+      const lower = /^(?:mr|mrs|ms|dr|prof)$/.test(title);
+      const r = readName(t, from, { max: 4, particle: true, lower: lower && /^\p{Ll}/u.test(t.slice(from)) });
+      if (!r || !r.words.length || TITLE_NOT_NAME.has(r.words[0]) || JOB_WORDS.has(r.words[0])) return null;
+      const w = r.words[0];
+      if (r.stop && PLACE_WORDS.has(r.stop) && !/^(?:inc|ltd|group|co|partners|associates)$/.test(r.stop) && r.words.length < 3 && t.slice(r.end).match(/^[ \t]+\p{Lu}/u)) return null;
+      // "Miss Universe", "Justice System", "Sir Yes"
+      if (/^(?:miss|judge|justice|sir|dame|sergeant|detective|m)$/.test(title) && common().has(w)) return null;
+      return span(t, from, r.end);
+    });
+    if (french) findAll(/(?<![\p{L}\p{N}'’])Me[ \t]+(?=\p{Lu}\p{Ll})/gu, t, function (m) {
+      const r = readName(t, m.index + m[0].length, { max: 3 });
+      return r && r.words.length && !common().has(r.words[0]) ? span(t, m.index + m[0].length, r.end) : null;
+    }).forEach(function (f) { out.push(f); });
+    // Japanese, Chinese and Korean names before an honorific: 田中様, 王先生, 김민준 씨.
+    return out.concat(
+      findAll(/[\p{sc=Han}]{2,4}(?=[ 　]?(?:様|さま|さん|氏|殿|先生|女士|小姐))/gu, t),
+      findAll(/[\p{sc=Hangul}]{2,4}(?=[ ]?(?:씨|님)(?![\p{sc=Hangul}]))/gu, t),
+      findAll(/(?:株式会社|有限会社)[\p{sc=Han}\p{sc=Katakana}\p{sc=Hiragana}ー]{2,20}|[\p{sc=Han}\p{sc=Katakana}ー]{2,20}(?:株式会社|有限会社)/gu, t));
+  }
+
+  const SELF_RE = /(?<![\p{L}\p{N}])(?:(?:my|her|his|their|the) (?:full |legal |first |last |maiden )?names?(?:[’']?s| is| are| was|:)|(?<!by )name[ \t]*:|je m[’']appelle|me llamo|mi nombre es|ich hei(?:ß|ss)e|mein name ist|mi chiamo|il mio nome è|o meu nome é|meu nome é|me chamo|chamo-me|ik heet|mijn naam is|jag heter|jeg heter|nazywam si[eę]|signed(?: by)?[,:]?|sincerely,|(?:named|call me)(?=[ \t]+\p{L}))[ \t]*\n?[ \t]*(?=\p{L})/giu;
+  const IAM_RE = /(?<![\p{L}\p{N}])(i[’']?m|i am|this is|it[’']?s|it is|je suis|ich bin|contact(?: person)? is(?: me,?)?)[ \t]+(?=\p{L})/giu;
+  const RELATION = 'friend|brother|sister|mom|mum|mother|dad|father|son|daughter|husband|wife|partner|ex|boyfriend|girlfriend|fianc[ée]e?|niece|nephew|cousin|aunt|auntie|uncle|grandma|grandpa|grandmother|grandfather|grandson|granddaughter|grandchildren|grandbab(?:y|ies)|stepson|stepdaughter|twins|kids?|child|children|baby|neighbou?r|roommate|flatmate|colleague|coworker|co-worker|boss|manager|mgr|supervisor|assistant|secretary|client|customer|patient|tenant|landlord|landlady|student|pupil|teacher|tutor|coach|doctor|nurse|therapist|lawyer|attorney|solicitor|accountant|agent|driver|inventor|buyer|seller|vendor|guest|applicant|candidate|employee|investor|contact|rep|requester|officer|witness|defendant|plaintiff|complainant|claimant|insured|beneficiary|heir|executor|nanny|babysitter|sitter|owner|sponsor|porter|principal|florist|carer|caregiver|trustee|spouse|mate|pal|man|woman|guy|girl|boy|lady|crush|participant(?: \\d+)?|p\\d{1,2}|dog|cat|puppy|kitten|horse';
+  const RELATION_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:' + RELATION + ')(?:[’\']?s name)?(?:[ \\t]+(?:is|was|are|named|called)(?![\\p{L}]))?(?:(?<=mother|father|son|daughter|parent) of)?(?:[ \\t]*[,:(])?[ \\t]+(?=\\p{L})', 'giu');
+  const GREET_RE = /(?<![\p{L}\p{N}])(?:dear|hi|hello|hey|hola|bonjour|liebe[r]?|caro|cara|beste|querid[oa]|thanks,?|thank you,?|cheers,?|regards,|love,|best,|tell|told|remind(?:ed)?|ask(?:ed)?|text(?:ed)?|invit(?:e|ed)|thank(?:ed)?|meet|met|named|called)[ \t]*\n?[ \t]*(?=\p{Lu}\p{Ll})/giu;
+  const LOWER_NAME_RE = /(?<![\p{L}\p{N}_'’@./-])(\p{Ll}[\p{Ll}\p{M}]{2,}(?:-\p{Ll}{2,})?)(?=[ \t]+\p{Ll}{2}|,[ \t]*\d{2}(?!\d))/gu;
+  const LOWER_BEFORE = /(?:^|[^\p{L}])(?:to|with|from|for|tell|told|ask|asked|dear|hi|hey|hello|thanks|met|call|called|email|text|and)[ \t]+$/iu;
+  const LIST_RE = /(?<![\p{L}\p{N}])(?:staff|students?|pupils|attendees|attending|participants|players|team|guests?|members|kids|children|heirs|witnesses|names|people|present|cc|travell?ers|passengers|patients|clients|employees|tenants|candidates|beneficiaries|parents|crew|volunteers|invitees|pasaportes|positions|include[sd]?|including|survived by(?: (?:her|his|their))?)(?:[^.:;\n]{0,30}:|[ \t]*(?:are|is|were))?[ \t]*\n?[ \t]*(?:[-*•\d.)]{1,3}[ \t]*)?(?=\p{Lu}\p{Ll})/giu;
+  const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,5}\.[A-Za-z]{2,24}(?![A-Za-z0-9])/g;
+  const COMPANY_RE = /(?<![\p{L}\p{N}])((?:(?:\p{Lu}[\p{L}\p{N}'’.&-]*|&|and|of|de|del|the)[ \t]+){1,5})(?:Ltd|Limited|Inc|LLC|LLP|PLC|GmbH|Corp|Pty|S\.?r\.?l|S\.A\.|B\.V\.|N\.V\.|Co|Foundation|Holdings|Associates|Logistics|Consulting|Labs|Enterprises|Industries)(?![\p{L}\p{N}])\.?/gu;
+
+  /* Guessed names. Shield asks before hiding these. In order: a known first name and what follows it;
+     an unknown word with a known kind of surname; words after "my name is", "my sister", "client";
+     lists after "Staff:"; a name joined to another with "and"; a name that matches an email address
+     in the same message; a signature on the last line. */
   function guessNames(t, o) {
     const first = window.ROSE_FIRST_NAMES;
     if (!first || !first.size) return [];
     const notNames = new Set((o.notNames || []).map(function (s) { return String(s).replace(/\s+/g, ' ').trim().toLowerCase(); }));
-    const low = function (w) { return w.toLowerCase(); };
-    // Where the guessed name ends, or -1 if it isn't one.
-    function guessEnd(m) {
-      if (!first.has(low(m[1].split('-')[0]))) return -1;
-      const words = m[2].trim().split(/[ \t]+/).filter(function (w) { return !/^\p{Lu}\.$/u.test(w); });
-      if (PLACE_WORDS.has(low(words[0])) || PLAIN_WORDS.has(low(words[0]))) return -1;
-      // The capitalized words after the surname, as in "Jackson Memorial Hospital", can show it's a place.
-      const rest = t.slice(m.index + m[0].length).match(/^(?:[ \t]+\p{Lu}[\p{L}'’-]*){1,2}/u);
-      const later = words.slice(1).concat(rest ? rest[0].trim().split(/[ \t]+/) : []);
-      if (later.some(function (w) { return PLACE_WORDS.has(low(w)); })) return -1;
-      if (PLACE_BEFORE.test(t.slice(Math.max(0, m.index - 12), m.index))) return -1;
-      let end = m.index + m[0].length;
-      // "Sarah Chen Monday": stop after the surname.
-      if (words.length > 1 && PLAIN_WORDS.has(low(words[1]))) end = m.index + m[0].lastIndexOf(words[1]) - 1;
-      while (end > m.index && /[ \t]/.test(t[end - 1])) end--;
-      return notNames.has(t.slice(m.index, end).replace(/\s+/g, ' ').toLowerCase()) ? -1 : end;
-    }
     const out = [];
-    GUESS_RE.lastIndex = 0;
+    const taken = new Set();
+    function add(start, end) {
+      while (end > start && /[ \t]/.test(t[end - 1])) end--;
+      const text = t.slice(start, end);
+      if (end - start < 2 || taken.has(start + ':' + end)) return;
+      const low = text.replace(/\s+/g, ' ').toLowerCase();
+      if (notNames.has(low) || NOT_A_PERSON.has(low.replace(/[’']s?/g, ''))) return;
+      taken.add(start + ':' + end);
+      out.push(span(t, start, end));
+    }
+    // Could this word be somebody's name, when what's around it says so?
+    function couldBe(low, raw) {
+      return low.length > 1 && !common().has(low) && !PLAIN_WORDS.has(low) && !PLACE_WORDS.has(low) && !NOT_PEOPLE.has(low) && !JOB_WORDS.has(low) &&
+        !(PEOPLE_FROM.test(low) && !isFirst(low) && !isSurname(low)) && raw !== raw.toUpperCase();
+    }
+    const placeNext = function (r) { return !!r.stop && PLACE_WORDS.has(r.stop); };
+
+    // 1 and 2: every capitalized word that starts a name.
+    const wordRe = /(?<![\p{L}\p{N}_'’.@/-]|\p{Lu}\.[ ])\p{Lu}[\p{Ll}\p{M}][\p{L}\p{M}'’-]*/gu;
     let m;
-    while ((m = GUESS_RE.exec(t))) {
-      const end = guessEnd(m);
-      if (end > 0) { out.push({ start: m.index, end: end, text: t.slice(m.index, end) }); GUESS_RE.lastIndex = end; }
-      // Not a name: look again from the next word ("Thanks Sarah Chen").
-      else GUESS_RE.lastIndex = m.index + m[1].length;
+    while ((m = wordRe.exec(t))) {
+      const r = readName(t, m.index, { max: 5 });
+      if (!r || !r.words.length) continue;
+      const w = r.words[0];
+      const known = isFirst(w);
+      if (!known && (common().has(w) || !r.words[1])) continue;
+      const before = t.slice(Math.max(0, m.index - 14), m.index);
+      if (PLACE_BEFORE.test(before)) { wordRe.lastIndex = r.end; continue; }
+      if (r.words.length > 1) {
+        const second = r.words[1];
+        if (known ? !(notAlone(w) && common().has(second) && !isSurname(second)) && !NOT_PEOPLE.has(second) && (!NOT_PEOPLE.has(w) || isSurname(second) || (isFirst(second) && !notAlone(second)))
+          : !NOT_PEOPLE.has(w) && !JOB_WORDS.has(w) && !PEOPLE_FROM.test(w) && !common().has(second) && (isSurname(second) || (r.words[2] && isSurname(r.words[2])))) {
+          // "Jackson Memorial Hospital", "Kelly Smith Street": a place.
+          if (placeNext(r)) { wordRe.lastIndex = r.end; continue; }
+          add(m.index, r.end);
+          wordRe.lastIndex = r.end;
+          continue;
+        }
+        if (!known) continue;
+      }
+      // 3: a well-known first name by itself.
+      if (known && w.length > 2 && !notAlone(w) && !NOT_PEOPLE.has(w) && !common().has(w) && (r.words.length > 1 || !placeNext(r)) &&
+          !/^[ \t]+(?:\d{1,2}(?![\d:])|\d{1,3}:\d{1,3}[-–,;]|[IVX]{1,4}(?![\p{L}]))/u.test(t.slice(r.starts[0] + w.length, r.starts[0] + w.length + 9))) {
+        const end = r.starts[0] + w.length;
+        if (!/^\.(?:com|org|net|io|js|py)\b/.test(t.slice(end, end + 5))) add(m.index, end);
+        wordRe.lastIndex = end;
+      }
+    }
+    // SARAH CHEN
+    findAll(/(?<![\p{L}\p{N}_-])(\p{Lu}{3,})[ \t]+(\p{Lu}{2,})(?![\p{L}\p{N}_-])/gu, t, function (x) {
+      const a = x[1].toLowerCase(), b = x[2].toLowerCase();
+      return first.has(a) && !notAlone(a) && (isSurname(b) || couldBe(b, 'x')) ? add(x.index, x.index + x[0].length) : null;
+    });
+
+    // Words that say a name is next.
+    function after(re, how) {
+      re.lastIndex = 0;
+      let c;
+      while ((c = re.exec(t))) {
+        const from = c.index + c[0].length;
+        const lower = /^\p{Ll}/u.test(t.slice(from, from + 2));
+        const r = readName(t, from, { max: 5, lower: lower, cue: !lower });
+        if (!r || !r.words.length) continue;
+        const w = r.words[0];
+        if (MONTH_NAMES.has(w)) { if (how !== 'greet' && (r.words.length > 1 || how === 'self' || /[ \t]$/.test(c[0]) && how === 'relation')) add(from, r.end); continue; }
+        const raw = t.slice(r.starts[0], r.starts[0] + w.length);
+        if (placeNext(r) && r.words.length < 2) continue;
+        const known = isFirst(w);
+        if (!couldBe(w, raw) && !(known && notAlone(w) && !NOT_PEOPLE.has(w) && !lower && !common().has(w)) && !(known && how === 'self' && !lower && !NOT_PEOPLE.has(w))) continue;
+        if (lower && how !== 'self' && !(known && !notAlone(w) && !LOWER_WORDS.has(w))) continue;
+        // "named", "call me" and "P12" come before ordinary words too.
+        if (!known && (/^p\d/i.test(c[0]) || (lower && /^(?:named|call me|signed)/i.test(c[0])))) continue;
+        let end = r.end;
+        // In small letters, the second word has to look like a surname or end the phrase.
+        if (lower && r.words.length > 1) {
+          const last = r.words.length - 1;
+          if (!isSurname(r.words[last]) && !/^[ \t]*(?:[.,;:()\n]|$|(?:and|from|at|is|was|in|who|for)(?!\p{L}))/u.test(t.slice(end, end + 8))) end = r.starts[0] + w.length;
+        }
+        add(from, end);
+        re.lastIndex = end;
+      }
+    }
+    after(SELF_RE, 'self');
+    after(RELATION_RE, 'relation');
+    after(GREET_RE, 'greet');
+    IAM_RE.lastIndex = 0;
+    let c;
+    while ((c = IAM_RE.exec(t))) {
+      const from = c.index + c[0].length;
+      const lower = /^\p{Ll}/u.test(t.slice(from, from + 2));
+      const r = readName(t, from, { max: 5, lower: lower });
+      if (!r || !r.words.length || placeNext(r) && r.words.length < 2) continue;
+      const w = r.words[0];
+      const known = isFirst(w);
+      const me = /^(?:i|contact)/i.test(c[1]) && !/^it/i.test(c[1]);
+      if (NOT_PEOPLE.has(w) || (lower && (!known || ((notAlone(w) || LOWER_WORDS.has(w)) && r.words.length < 2)))) continue;
+      if (!known && !(me && couldBe(w, t.slice(from, from + w.length)))) continue;
+      if (common().has(w) && lower) continue;
+      let end = r.end;
+      if (lower && r.words.length > 1 && !isSurname(r.words[r.words.length - 1]) && !/^[ \t]*(?:[.,;:()\n]|$|(?:and|from|at)(?!\p{L}))/u.test(t.slice(end, end + 6))) end = r.starts[0] + w.length;
+      add(from, end);
+    }
+    // sandra whitfield, "with priya", "jonas, 58"
+    LOWER_NAME_RE.lastIndex = 0;
+    while ((m = LOWER_NAME_RE.exec(t))) {
+      const w = m[1];
+      if (!isFirst(w) || notAlone(w) || LOWER_WORDS.has(w) || common().has(w) || w.length < 4) continue;
+      const before = t.slice(Math.max(0, m.index - 12), m.index);
+      if (PLACE_BEFORE.test(before) || /(?:san|santa|st|los|port|lake)\.?[ \t]+$/i.test(before)) continue;
+      const rest = t.slice(m.index + w.length);
+      const next = rest.match(/^[ \t]+(\p{Ll}[\p{Ll}\p{M}'’-]+)(?![\p{L}\p{N}])/u);
+      if (next && isSurname(next[1])) add(m.index, m.index + w.length + next[0].length);
+      else if (/^,[ \t]*\d{2}(?!\d)/.test(rest) || LOWER_BEFORE.test(before)) add(m.index, m.index + w.length);
+    }
+    // Staff: Javier Montoya, Destiny, Luis Archuleta and Mo.
+    LIST_RE.lastIndex = 0;
+    while ((c = LIST_RE.exec(t))) {
+      let p = c.index + c[0].length;
+      const list = [];
+      for (let i = 0; i < 60; i++) {
+        const r = readName(t, p, { max: 3 });
+        if (!r || !r.words.length || placeNext(r) || !(couldBe(r.words[0], t.slice(r.starts[0], r.starts[0] + r.words[0].length)) || (isFirst(r.words[0]) && !NOT_PEOPLE.has(r.words[0]) && !PLAIN_WORDS.has(r.words[0])))) break;
+        list.push([p, r.end]);
+        const sep = t.slice(r.end, r.end + 90).match(/^(?:[ \t]*\([^()\n]{0,60}\))?(?:[ \t]*(?:[,;&/]|(?:and|y|et|und|e)(?!\p{L}))[ \t]*(?:and |& )?|[ \t]*\n[ \t]*(?:[-*•][ \t]*|\d{1,2}[.)][ \t]*)?)(?:(?:her|his|their|our|my) (?:\p{Ll}+ )?)?(?=\p{Lu})/u);
+        if (!sep) break;
+        p = r.end + sep[0].length;
+      }
+      // One capitalized word after "including" could be anything. Two or more, or a known name, is a list of people.
+      if (list.length > 1 && list.filter(function (x) { return isFirst(t.slice(x[0], x[1]).split(/[ \t]/)[0].toLowerCase()); }).length >= list.length / 3) list.forEach(function (x) { add(x[0], x[1]); });
+    }
+    // Names spelled out in an email address in the same message: ingrid.solheim@example.no
+    const parts = new Set();
+    findAll(EMAIL_RE, t, function (x) {
+      x[0].split('@')[0].toLowerCase().split(/[^a-z]+/).forEach(function (p) { if (p.length > 3 && !common().has(p) && !NOT_PEOPLE.has(p) && !PLACE_WORDS.has(p) && !JOB_WORDS.has(p)) parts.add(p); });
+    });
+    if (parts.size) {
+      const plainLetters = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+      findAll(/(?<![\p{L}\p{N}_.@+-])\p{L}[\p{L}'’-]{3,30}(?![\p{L}\p{N}_@]|\.\p{L})/gu, t, function (x) {
+        const w = plainLetters(x[0]);
+        if (!parts.has(w) && !Array.from(parts).some(function (p) { return w.length > 4 && p.length > w.length && p.length <= w.length + 2 && (p.slice(1) === w || p.slice(0, w.length) === w); })) return;
+        const caps = /^\p{Lu}/u.test(x[0]);
+        const r = readName(t, x.index, { max: 3, lower: !caps });
+        const lead = t.slice(Math.max(0, x.index - 40), x.index).match(caps ? /(?<![\p{L}\p{N}])(\p{Lu}[\p{Ll}'’-]+)[ \t]+$/u : /(?<![\p{L}\p{N}])(\p{Ll}{3,})[ \t]+$/u);
+        const start = lead && couldBe(lead[1].toLowerCase(), 'x') && (caps || isFirst(lead[1])) ? x.index - lead[0].length : x.index;
+        add(start, r && r.words.length ? r.end : x.index + x[0].length);
+      });
+    }
+    // The last line, or what follows a dash at the end: the person's own name.
+    const sign = t.match(/(?:^|\n[ \t]*|[.!?…][ \t]+|[-–—~][ \t]*)((?:\p{Lu}[\p{L}'’.-]*|(?<=[-–—~][ \t]*)\p{Ll}{3,})(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2})[ \t]*[.!]?\s*$/u);
+    if (sign && /[\n.!?…–—~-]/.test(sign[0][0])) {
+      const start = t.lastIndexOf(sign[1]);
+      const r = readName(t, start, { max: 3, lower: /^\p{Ll}/u.test(sign[1]) });
+      if (r && r.words.length && !placeNext(r) && r.words.every(function (w) { return couldBe(w, 'x') || isFirst(w); }) && r.end === start + sign[1].length && !NOT_PEOPLE.has(r.words[0])) add(start, r.end);
+    }
+    // "Ingrid and little Mats", "Keiko & Tomo"
+    out.slice().forEach(function (f) {
+      const next = t.slice(f.end, f.end + 60).match(/^(?:,)?[ \t]*(?:and|&|y|et|und)[ \t]+(?:(?:little|his|her|my|our|baby)[ \t]+(?:\p{Ll}+[ \t]+)?)?(?=\p{Lu}\p{Ll})/u);
+      if (next) {
+        const from = f.end + next[0].length;
+        const r = readName(t, from, { max: 3 });
+        if (r && r.words.length && !placeNext(r) && couldBe(r.words[0], t.slice(from, from + r.words[0].length))) add(from, r.end);
+      }
+      const prev = t.slice(Math.max(0, f.start - 50), f.start).match(/(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}[\p{L}'’-]*)[ \t]+(?:and|&|y|et|und)[ \t]+$/u);
+      if (prev && couldBe(prev[1].toLowerCase(), prev[1])) add(f.start - prev[0].length, f.start - prev[0].length + prev[1].length);
+    });
+    // Business names that say what they are: Negev AquaTech Ltd.
+    findAll(COMPANY_RE, t, function (x) {
+      let start = x.index;
+      const list = x[1].trim().split(/[ \t]+/);
+      while (list.length && (common().has(list[0].toLowerCase()) || PLAIN_WORDS.has(list[0].toLowerCase()) || /^\p{Ll}/u.test(list[0]))) { start = t.indexOf(list[0], start) + list[0].length; list.shift(); while (/[ \t]/.test(t[start])) start++; }
+      if (!list.length || NOT_PEOPLE.has(list[0].toLowerCase())) return;
+      add(start, x.index + x[0].replace(/(?<=\p{Ll})\.$/u, '').length);
+    });
+    return out;
+  }
+
+  // Once someone's full name is being hidden, their first name or surname on its own is the same person.
+  // names: [{ text, action, ask }]. Returns findings with "of", the full name they belong to.
+  function nameParts(t, names, notNames) {
+    const parts = new Map();
+    const skip = new Set((notNames || []).map(function (s) { return String(s).trim().toLowerCase(); }));
+    names.forEach(function (n) {
+      const whole = n.text.trim();
+      // The same name again, further on: "Destiny can't work Sundays".
+      if (whole.length > 1 && !skip.has(whole.toLowerCase()) && !parts.has(whole)) parts.set(whole, { of: n, as: null, word: false });
+      const list = n.text.replace(/\p{Lu}\./gu, ' ').trim().split(/\s+/);
+      if (list.length < 2) return;
+      if (list.some(function (w) { return PLACE_WORDS.has(w.toLowerCase()) || /\d/.test(w); })) return;
+      const f = list[0].toLowerCase();
+      const known = isFirst(f) || isSurname(list[list.length - 1].toLowerCase());
+      // A term such as "Project Falcon" has no first name and surname.
+      if (!known && list.some(function (w) { return common().has(w.toLowerCase()) || JOB_WORDS.has(w.toLowerCase()); })) return;
+      let last = list.length - 1;
+      while (last > 1 && /^(?:de|la|del|van|der|den|von|di|da|dos|du|el|al|bin|ter|le)$/i.test(list[last - 1])) last--;
+      const surname = list.slice(last).join(' ');
+      [[list[0], 'FIRST_NAME'], [surname, 'LAST_NAME'], [list[list.length - 1], 'LAST_NAME']].forEach(function (p) {
+        const low = p[0].toLowerCase();
+        if (p[0].length < 2 || parts.has(p[0]) || skip.has(low)) return;
+        if (common().has(low) && /^\p{Ll}/u.test(p[0]) || PLAIN_WORDS.has(low)) return;
+        parts.set(p[0], { of: n, as: p[1], word: common().has(low) || notAlone(low) });
+      });
+    });
+    if (!parts.size) return [];
+    const list = Array.from(parts.keys()).sort(function (a, b) { return b.length - a.length; });
+    const out = [];
+    for (let i = 0; i < list.length; i += 200) {
+      const re = new RegExp('(?<![\\p{L}\\p{N}_@.-])(?:' + list.slice(i, i + 200).map(escapeRe).join('|') + ')(?![\\p{L}\\p{N}_@]|-\\p{L}|\\.\\p{Ll})', 'gu');
+      findAll(re, t, function (m) {
+        const p = parts.get(m[0]);
+        // "Will Young" elsewhere: at the start of a sentence, Will and Young are ordinary words.
+        if (p.word && /(?:^|[.!?:\n]["'“(]?)\s*$/.test(t.slice(Math.max(0, m.index - 4), m.index))) return null;
+        return { start: m.index, end: m.index + m[0].length, text: m[0], of: p.as ? p.of.text : null, as: p.as, action: p.of.action, ask: p.of.ask };
+      }).forEach(function (f) { out.push(f); });
     }
     return out;
   }
 
+  // Everything Shield looks for. Higher priority wins when two findings share the same words.
   const OUT = [
     { kind: 'NAME', priority: 3, detect: function (t, o) { return listMatches(o.terms, t); } },
-    { kind: 'NAME', rule: 'names', priority: 1, detect: function (t) { return findAll(TITLE_NAME_RE, t); } },
+    { kind: 'NAME', rule: 'names', priority: 1, detect: titledNames },
     // Lowest priority: anything else found in the same words wins.
     { kind: 'NAME', rule: 'names', action: 'warn', ask: 'name', priority: 0, detect: guessNames },
-    // US Social Security numbers (123-45-6789).
-    { kind: 'ID_NUMBER', rule: 'ids', priority: 2, detect: function (t) { return findAll(/\b\d{3}-\d{2}-\d{4}\b/g, t); } },
-    // Any nine digits written right after "SIN", "SSN" or "social insurance/security number".
-    { kind: 'ID_NUMBER', rule: 'ids', priority: 2,
+    { kind: 'NAME', rule: 'names', action: 'warn', ask: 'name', priority: 0,
       detect: function (t) {
-        return findAll(/\b(?:SIN|SSN|S\.I\.N\.|social (?:insurance|security)(?: number| no\.?)?)\s*[:#]?\s*(\d{3}[ -]?\d{2,3}[ -]?\d{3,4})\b/gi, t, function (m) { return groupSpan(m, 1); });
+        return findAll(SOFT_TITLE_RE, t, function (m) {
+          const r = readName(t, m.index + m[0].length, { max: 3 });
+          if (!r || !r.words.length || common().has(r.words[0]) || JOB_WORDS.has(r.words[0]) || NOT_PEOPLE.has(r.words[0]) || PLACE_WORDS.has(r.stop)) return null;
+          return NOT_A_PERSON.has((m[1] + ' ' + r.words[0]).toLowerCase()) ? null : span(t, m.index + m[0].length, r.end);
+        });
+      } },
+    { kind: 'SECRET', rule: 'secrets', priority: 2.8, detect: secrets },
+    { kind: 'IP_ADDRESS', rule: 'secrets', priority: 2.6, detect: networks },
+    { kind: 'NAME', rule: 'secrets', priority: 2.2, detect: userNames },
+    { kind: 'ID_NUMBER', rule: 'ids', priority: 2.2, detect: strongIds },
+    // Any nine digits written right after "SIN", "SSN" or "social insurance/security number".
+    { kind: 'ID_NUMBER', rule: 'ids', priority: 2.4,
+      detect: function (t) {
+        return findAll(/\b(?:SIN|SSN|S\.I\.N\.|social (?:insurance|security)(?: number| no\.?)?)\s*(?:[:#=]|(?:number\s+)?(?:is|was)\b)?\s*(\d{3}[ -]?\d{2,3}[ -]?\d{3,4})\b/gi, t, function (m) { return groupSpan(m, 1); });
       } },
     // Canadian Social Insurance Numbers (123 456 782): nine digits that pass the SIN check digit.
     // A SIN never starts with 0 or 8.
     { kind: 'ID_NUMBER', rule: 'ids', priority: 2,
       detect: function (t) {
-        return findAll(/\b[1-79]\d{2}([ -]?)\d{3}\1\d{3}\b/g, t, function (m) {
-          if (!luhn(m[0].replace(/\D/g, ''))) return null;
+        return findAll(/(?<![\d.,$€£])\b[1-79]\d{2}([ -]?)\d{3}\1\d{3}\b(?![.,]\d|[ -]\d)/g, t, function (m) {
+          if (!luhn(m[0].replace(/\D/g, '')) || /000$/.test(m[0])) return null;
           return { start: m.index, end: m.index + m[0].length, text: m[0] };
         });
       } },
-    { kind: 'BIRTH_DATE', rule: 'ids', priority: 2,
+    { kind: 'ID_NUMBER', rule: 'ids', priority: 2.3, detect: plates },
+    { kind: 'BIRTH_DATE', rule: 'ids', priority: 2.5, detect: function (t) { return findAll(BIRTH_RE, t, function (m) { return groupSpan(m, 1); }); } },
+    { kind: 'CARD', rule: 'accounts', priority: 2.5,
       detect: function (t) {
-        return findAll(/\b(?:DOB|D\.O\.B\.|date of birth|born(?: on)?)\s*[:-]?\s*((?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})|(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}))/gi, t,
-          function (m) { return groupSpan(m, 1); });
-      } },
-    { kind: 'CARD', rule: 'accounts', priority: 2,
-      detect: function (t) {
-        return findAll(/\b(?:\d[ -]?){12,18}\d\b/g, t, function (m) {
+        return findAll(/(?<![\d.])\b\d(?:[ -]?\d){12,18}\b(?![.,]?\d)/g, t, function (m) {
           const digits = m[0].replace(/\D/g, '');
-          if (digits.length < 13 || digits.length > 19 || !luhn(digits)) return null;
+          if (digits.length < 13 || digits.length > 19 || !/^[2-6]/.test(digits) || !luhn(digits)) return null;
           return { start: m.index, end: m.index + m[0].length, text: m[0] };
         });
       } },
-    { kind: 'ACCOUNT', rule: 'accounts', priority: 2,
-      // After "account", "card" and so on: digits, with dashes or single spaces between groups.
-      // "account is 1234…" and "account number was 1234…" count too (missed before 0.2.0).
-      detect: function (t) {
-        return findAll(/\b(?:account|acct|routing|card)(?:\s+(?:number|no\.?|#))?(?:\s+(?:is|was))?\s*[:#=]?\s*(\d(?:[\d-]| (?=\d)){5,24}\d)\b/gi, t, function (m) { return groupSpan(m, 1); });
-      } },
+    { kind: 'ACCOUNT', rule: 'accounts', priority: 2.4, detect: accounts },
+    { kind: 'ACCOUNT', rule: 'accounts', priority: 1.9, detect: longDigits },
     { kind: 'CASE_NUMBER', rule: 'cases', priority: 2,
       detect: function (t) {
         return findAll(/\b\d{1,2}:\d{2}-(?:cv|cr|bk|mc|md|ap)-\d{3,6}(?:-[A-Z]{2,4})*\b/gi, t).concat(
-          findAll(/\b(?:case|docket|index|matter|file|order|invoice)\s+(?:no\.?\s*|number\s*|#\s*)?[:#]?\s*((?=[A-Z0-9-]{3,}\b)[A-Z0-9][A-Z0-9-]*\d[A-Z0-9-]*)/gi, t, function (m) { return groupSpan(m, 1); }));
+          findAll(REF_RE, t, function (m) { return PUBLIC_REFS.has(m[1]) ? null : span(t, m.index, m.index + m[0].length); }));
       } },
-    // A street address. The full stop after it is kept as text ("18 Elm Street." ends a sentence),
-    // unless a comma or a unit follows ("12 Main St., Apt 4").
-    { kind: 'ADDRESS', rule: 'addresses', priority: 2,
-      detect: function (t) {
-        return findAll(/\b\d{1,6}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy|Crescent|Cres|Circle|Cir|Trail|Highway|Hwy)\b(?:\.(?=,|\s+(?:Apt|Suite|Unit|#)))?(?:,?\s+(?:Apt|Suite|Unit|#)\.?\s*\w+)?/g, t);
-      } },
-    // Canadian postal codes (M5V 2T6).
-    { kind: 'POSTAL_CODE', rule: 'addresses', priority: 2,
-      detect: function (t) { return findAll(/\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, t); } },
-    { kind: 'PHONE', rule: 'addresses', priority: 2,
-      detect: function (t) { return findAll(/(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g, t); } },
-    { kind: 'EMAIL', rule: 'addresses', priority: 2,
-      detect: function (t) { return findAll(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, t); } },
-    { kind: 'AMOUNT', rule: 'payments', action: 'warn', ask: 'amount', priority: 2,
-      detect: function (t) { return findAll(/\$\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:million|billion|thousand)\b|[MmKk]\b)?/g, t); } },
-  ];
+  ].concat(LABEL_GROUPS.map(function (g) {
+    return { kind: g.kind, rule: g.rule, priority: g.priority || 2.1, detect: function (t) { return labelledCodes(g, t); } };
+  }), [
+    { kind: 'ADDRESS', rule: 'addresses', priority: 2, detect: addresses },
+    { kind: 'POSTAL_CODE', rule: 'addresses', priority: 2, detect: postalCodes },
+    { kind: 'PHONE', rule: 'addresses', priority: 2, detect: phones },
+    { kind: 'EMAIL', rule: 'addresses', priority: 2.7, detect: function (t) { return findAll(EMAIL_RE, t); } },
+    { kind: 'AMOUNT', rule: 'payments', action: 'warn', ask: 'amount', priority: 2, detect: amounts },
+  ]);
 
-  // Higher priority wins, then the longer match: two findings never replace the same characters.
-  function resolveOverlaps(findings) {
-    const sorted = findings.slice().sort(function (a, b) {
+  // Two findings never replace the same characters.
+  // 1. A detail that contains another one is hidden whole: a listed name inside an email address hides
+  //    the address, and "Sarah Chen" is hidden whole when only "Chen" is on the list.
+  // 2. After that, higher priority wins, then the longer match. If the loser sticks out on one side,
+  //    the part that sticks out is still hidden.
+  function resolveOverlaps(findings, t) {
+    const byStart = findings.slice().sort(function (a, b) { return a.start - b.start || b.end - a.end || b.priority - a.priority; });
+    const gone = new Set();
+    let open = [];
+    byStart.forEach(function (f) {
+      open = open.filter(function (k) { return k.end > f.start; });
+      open.forEach(function (k) {
+        if (gone.has(k) || gone.has(f) || f.end > k.end || (f.start === k.start && f.end === k.end)) return;
+        if (k.action === 'hide' || f.action === 'warn') { if (k.ask !== 'name' || f.ask === 'name' || k.action === 'hide') gone.add(f); }
+        else if (k.kind === 'NAME' && f.kind === 'NAME') { k.action = 'hide'; gone.add(f); }
+      });
+      if (!gone.has(f)) open.push(f);
+    });
+    const sorted = byStart.filter(function (f) { return !gone.has(f); }).sort(function (a, b) {
       return b.priority - a.priority || (b.end - b.start) - (a.end - a.start) || a.start - b.start;
     });
+    const used = new Uint8Array(t.length + 1);
     const kept = [];
     sorted.forEach(function (f) {
-      if (!kept.some(function (k) { return f.start < k.end && k.start < f.end; })) kept.push(f);
+      let start = f.start, end = f.end, hit = false;
+      for (let i = start; i < end; i++) if (used[i]) { hit = true; break; }
+      if (hit) {
+        if (f.action !== 'hide' || f.kind === 'NAME') return;
+        while (start < end && (used[start] || !/[\p{L}\p{N}]/u.test(t[start]))) start++;
+        while (end > start && (used[end - 1] || !/[\p{L}\p{N}]/u.test(t[end - 1]))) end--;
+        for (let i = start; i < end; i++) if (used[i]) return;
+        if (t.slice(start, end).replace(/[^\p{L}\p{N}]/gu, '').length < 3) return;
+        f = Object.assign({}, f, { start: start, end: end, text: t.slice(start, end) });
+      }
+      used.fill(1, start, end);
+      kept.push(f);
     });
     return kept.sort(function (a, b) { return a.start - b.start; });
   }
@@ -238,12 +1198,28 @@ window.ROSE_ENGINE = (function () {
 
   function Vault() { this.clear(); }
   Vault.prototype.clear = function () { this.byKey = new Map(); this.byPlaceholder = new Map(); this.counters = {}; };
-  Vault.prototype.key = function (kind, value) { return kind + '\u0000' + String(value).trim().replace(/\s+/g, ' ').toLowerCase(); };
-  Vault.prototype.placeholderFor = function (kind, value) {
+  // The exact spelling is part of the key, so putting details back gives the exact words you typed.
+  Vault.prototype.key = function (kind, value) { return kind + '\u0000' + String(value).trim(); };
+  // Has this detail been hidden before, in any mix of capital and small letters?
+  Vault.prototype.knows = function (kind, value) {
+    const low = String(value).trim().replace(/\s+/g, ' ').toLowerCase();
+    return this.byKey.has(this.key(kind, value)) ||
+      this.entries().some(function (e) { return e.kind === kind && e.value.replace(/\s+/g, ' ').toLowerCase() === low; });
+  };
+  // part: { of: the full name, as: 'FIRST_NAME' | 'LAST_NAME' }. "Sarah" after "Sarah Chen" ([NAME_1])
+  // becomes [FIRST_NAME_1]: the AI can tell it's the same person, and "Sarah" is what comes back.
+  Vault.prototype.placeholderFor = function (kind, value, part) {
     const k = this.key(kind, value);
     if (this.byKey.has(k)) return this.byKey.get(k);
-    this.counters[kind] = (this.counters[kind] || 0) + 1;
-    const ph = '[' + kind + '_' + this.counters[kind] + ']';
+    let ph = null;
+    if (part && part.of) {
+      const n = (this.placeholderFor(kind, part.of).match(/^\[NAME_(\d+)\]$/) || [])[1];
+      if (n && !this.byPlaceholder.has('[' + part.as + '_' + n + ']')) ph = '[' + part.as + '_' + n + ']';
+    }
+    if (!ph) {
+      this.counters[kind] = (this.counters[kind] || 0) + 1;
+      ph = '[' + kind + '_' + this.counters[kind] + ']';
+    }
     this.byKey.set(k, ph);
     this.byPlaceholder.set(ph, { kind: kind, value: String(value).trim() });
     return ph;
@@ -296,36 +1272,80 @@ window.ROSE_ENGINE = (function () {
   //            amountChoice, nameChoice: 'hide' | 'send' (what to do with payment amounts and guessed names) }
   // Without a choice, it returns { status: 'needs-choice', warned } and each warned finding has ask: 'amount' | 'name'.
   function protect(text, options) {
+    text = String(text);
     const on = function (id) { return options.rules.indexOf(id) !== -1; };
+    // Placeholders already in the text ("[NAME_1]") are left as they are.
+    const placeholders = findAll(/\[[A-Z][A-Z_]*_\d+\]/g, text);
+    const free = function (f) { return !placeholders.some(function (p) { return f.start < p.end && p.start < f.end; }); };
     let findings = [];
-    OUT.forEach(function (s) {
-      if (s.rule && !on(s.rule)) return;
-      s.detect(text, options).forEach(function (f) {
-        findings.push(Object.assign(f, { kind: s.kind, priority: s.priority, action: s.action || 'hide', ask: s.ask }));
+    const take = function (s, list) {
+      list.forEach(function (f) {
+        if (free(f)) findings.push(Object.assign(f, { kind: s.kind, priority: s.priority, action: f.action || s.action || 'hide', ask: f.ask || s.ask }));
       });
-    });
-    findings = resolveOverlaps(findings);
+    };
+    OUT.forEach(function (s) { if (!s.rule || on(s.rule)) take(s, s.detect(text, options)); });
+    // A listed name inside an email address: the whole address is hidden, even with that rule off.
+    if (!on('addresses') && (options.terms || []).length) {
+      const listed = findings.filter(function (f) { return f.priority === 3; });
+      take({ kind: 'EMAIL', priority: 2.7 }, findAll(EMAIL_RE, text).filter(function (e) {
+        return listed.some(function (f) { return f.start < e.end && e.start < f.end; });
+      }));
+    }
     // A guessed name that was hidden before is hidden again without asking, with the same placeholder.
+    const vault = options.vault;
+    const hiddenNames = on('names') ? vault.entries().filter(function (e) { return e.kind === 'NAME'; }) : [];
+    const known = new Set(hiddenNames.map(function (e) { return e.value.replace(/\s+/g, ' ').toLowerCase(); }));
     findings.forEach(function (f) {
-      if (f.ask === 'name' && options.vault.byKey.has(options.vault.key(f.kind, f.text))) f.action = 'hide';
+      if (f.ask === 'name' && known.has(f.text.replace(/\s+/g, ' ').toLowerCase())) f.action = 'hide';
     });
+    findings = resolveOverlaps(findings, text);
+    // First names and surnames of the people already found, here and in earlier messages.
+    if (on('names')) {
+      const people = findings.filter(function (f) { return f.kind === 'NAME'; });
+      const earlier = hiddenNames.map(function (e) { return { text: e.value, action: 'hide' }; });
+      const more = nameParts(text, people.concat(earlier), options.notNames).filter(function (f) {
+        // Already found by itself ("Mr. Chen"): only note whose name it is.
+        const alone = findings.find(function (k) { return k.kind === 'NAME' && k.start === f.start && k.end === f.end; });
+        if (alone && f.as && !alone.of) { alone.of = f.of; alone.as = f.as; if (f.action === 'hide') alone.action = 'hide'; }
+        return free(f) && !findings.some(function (k) { return f.start < k.end && k.start < f.end && !(k.ask === 'name' && k.action === 'warn' && k.start === f.start && k.end === f.end); });
+      });
+      if (more.length) {
+        const same = new Set(more.map(function (f) { return f.start + ':' + f.end; }));
+        findings = findings.filter(function (f) { return !same.has(f.start + ':' + f.end); })
+          .concat(more.map(function (f) { return Object.assign(f, { kind: 'NAME', priority: 0 }); }))
+          .sort(function (a, b) { return a.start - b.start; });
+      }
+    }
     const choiceFor = function (f) { return f.ask === 'name' ? options.nameChoice : options.amountChoice; };
 
     const warned = findings.filter(function (f) { return f.action === 'warn'; });
     if (warned.some(function (f) { return !choiceFor(f); })) return { status: 'needs-choice', warned: warned };
 
     const toHide = findings.filter(function (f) { return f.action === 'hide' || choiceFor(f) === 'hide'; });
-    const placeholders = toHide.map(function (f) { return options.vault.placeholderFor(f.kind, f.text); });
-    let safe = text;
-    for (let i = toHide.length - 1; i >= 0; i--) {
-      safe = safe.slice(0, toHide[i].start) + placeholders[i] + safe.slice(toHide[i].end);
-    }
+    const stands = toHide.map(function (f) { return vault.placeholderFor(f.kind, f.text, f.of ? { of: f.of, as: f.as } : null); });
+    const pieces = [];
+    let at = 0;
+    toHide.forEach(function (f, i) { pieces.push(text.slice(at, f.start), stands[i]); at = f.end; });
+    pieces.push(text.slice(at));
     return {
       status: 'ok',
-      safeText: safe,
-      hidden: toHide.map(function (f, i) { return { kind: f.kind, value: f.text, placeholder: placeholders[i] }; }),
+      safeText: pieces.join(''),
+      hidden: toHide.map(function (f, i) { return { kind: f.kind, value: f.text, placeholder: stands[i] }; }),
       sentAsWritten: warned.filter(function (f) { return choiceFor(f) === 'send'; }).map(function (f) { return { kind: f.kind, value: f.text }; }),
     };
+  }
+
+  // The first use of each pattern is slow (about a third of a second for all of them). In a browser,
+  // run each once on made-up text while the page is idle, so the first message isn't held up.
+  if (typeof window.requestIdleCallback === 'function') {
+    const sample = 'Hi Sam Lee, call 416-555-0100 about $20 at 1 Main St. My password is abc123x.';
+    (function warmUp(i) {
+      if (i >= OUT.length) return;
+      window.requestIdleCallback(function () {
+        try { OUT[i].detect(sample, {}); } catch (e) { /* the real run will show it */ }
+        warmUp(i + 1);
+      });
+    })(0);
   }
 
   /* ---------- Incoming: the 15 flag types, and your own ---------- */
@@ -337,31 +1357,139 @@ window.ROSE_ENGINE = (function () {
     'So\\.(?:\\s?(?:2d|3d))?', 'Cal\\.\\s?Rptr\\.(?:\\s?(?:2d|3d))?', 'N\\.Y\\.S\\.(?:\\s?(?:2d|3d))?',
     'B\\.R\\.', 'WL',
   ].join('|');
-  const NAME_WORD = "[A-Z][\\w.'&-]*";
+  // Lengths are limited so that a long run of capitalized words can't slow the check down.
+  const NAME_WORD = "(?<![\\w.'&-])[A-Z][\\w.'&-]{0,40}";
+  const NAME_WORDS = NAME_WORD + '(?:\\s+(?:(?:of|the|and|de)\\s+)?' + NAME_WORD + '){0,8}';
   // Canadian neutral citations: year, court or tribunal code, number ("2025 ONSC 6433", "2016 SCC 27",
   // "2023 ONLTB 27147", "2020 CanLII 12345"). Provincial codes start with the province ("ON", "BC"…).
   const NEUTRAL = '(?:19|20)\\d{2}\\s+(?:SCC|FCA|FC|TCC|CMAC|CanLII|HRTO|CHRT|CIRB|(?:ON|BC|AB|SK|MB|QC|NB|NS|PE|NL|YK|NWT|NU)[A-Z]{2,6})\\s+\\d{1,6}\\b(?:\\s*\\([^)]{0,30}\\))?';
   // "v." or, in Canadian style, "v" ("R v Jordan").
   const CITATION_RE = new RegExp(
-    '(?:' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*\\s+v\\.?\\s+' + NAME_WORD + '(?:\\s+' + NAME_WORD + ')*,\\s*)?' +
+    '(?:' + NAME_WORDS + '\\s+v\\.?\\s+' + NAME_WORDS + ',\\s*)?' +
       '(?:\\b\\d{1,4}\\s+(?:' + REPORTERS + ')\\s+\\d{1,7}(?:,\\s*\\d{1,5})?(?:\\s*\\([^)]{0,40}?\\d{4}\\))?|\\b' + NEUTRAL + ')', 'g');
-  const CASE_NAME_RE = /\b[A-Z][A-Za-z.'&-]*(?:\s+[A-Z][A-Za-z.'&-]+)*\s+v\.?\s+[A-Z][A-Za-z.'&-]+(?:\s+(?:[A-Z][A-Za-z.'&-]+|&))*/g;
+  const CASE_NAME_RE = new RegExp(NAME_WORDS + '\\s+v\\.?\\s+' + NAME_WORDS, 'g');
+  // A case called by one name: "the Jordan decision", "the leading case is Jordan".
+  const SHORT_CASE_RE = /\b(?:[Tt]he|[Ii]n) ((?!Supreme|Federal|High|Court|Appeals?|District|Superior|Crown|County|Circuit|European|Human|First|Second|Third|Final|New|Trial|Tribunal|Board|Divisional|Constitutional|Same|This|That|Turing|Bechdel)[A-Z][a-z]{2,20}(?: [A-Z][a-z]{2,20})?) (?:decision|ruling|judge?ment|doctrine)\b|\b[Tt]he (?:leading|landmark|key|main|governing) (?:case|decision|authority)(?: on [^.,;]{1,50})? is ((?:R\.? v\.? )?[A-Z][a-z]{2,20})/g;
+
+  // References other than court reports (0.5.0): anything with a number, year or code you could look up.
+  const LAW_KIND = '(?:Act|Code|Regulations?|Rules?|Convention|Constitution|Charter|Directive|Law|Statutes?|Ordinance|Treaty|Order|Guidelines|Bylaws?|Protocol)';
+  const SECTION = '(?:[Ss]ections?|[Ss]ec\\.|[Ss]s?\\.|[Aa]rticles?|[Aa]rts?\\.|[Rr]ules?|[Rr]egulations?|[Rr]egs?\\.|[Cc]hapters?|[Pp]aragraphs?|[Pp]aras?\\.|[Cc]lauses?|§{1,2})';
+  const SECTION_NO = '\\d+[A-Za-z]{0,2}(?:[.:-]\\d+[A-Za-z]?){0,4}(?:\\([\\w]{1,5}\\)){0,5}';
+  const ACT_NAME = "(?:[A-Z](?:[\\w’'-]|\\.(?=\\w)){1,30}(?:,? (?:(?:and|of|for|to|the|in|on|with) ){0,2})){1,9}";
+  const REFERENCE_RES = [
+    // "section 216(1) of the Immigration and Refugee Protection Regulations", "Section 8 of the Data Protection Act 2018"
+    new RegExp('\\b' + SECTION + ' ?' + SECTION_NO + '(?:,? (?:and|to|or|-) ?' + SECTION_NO + ')? (?:of|under|in) (?:the |[A-Z][a-z]+’s )?' + ACT_NAME + LAW_KIND + '\\b(?:,? (?:of )?(?:19|20)\\d{2})?', 'g'),
+    // "Article 6 GDPR", "Art. 25 FADP", "§ 39 Abs. 9 StVO", "§ 1950.5", "IRC section 402(c)(11)(B)"
+    new RegExp('(?:\\b(?:IRC|I\\.R\\.C\\.|UCC|[A-Z][a-z]{1,9}\\. (?:[A-Z][a-z]{0,9}\\.? ){0,3}(?:Code|Stat|Laws?)\\.?,?(?: [A-Z][\\w ]{2,30},)?) )?§{1,2} ?' + SECTION_NO + '(?: ?(?:Abs\\.|Absatz|Satz|S\\.|Nr\\.) ?\\d+[a-z]?){0,3}(?: [A-Z][A-Za-z]{1,7}(?![a-z]))?', 'g'),
+    new RegExp('\\b' + SECTION + ' ?' + SECTION_NO + '(?: ?(?:Abs\\.|Absatz|Satz) ?\\d+){0,2} (?:of (?:the )?)?(?!US\\b|UK\\b|EU\\b|AI\\b|PDF\\b)[A-Z]{3,8}\\b', 'g'),
+    new RegExp('\\b(?:IRC|Internal Revenue Code|UCC|ERISA|FMLA|FLSA|GDPR|FDCPA|FCRA|HIPAA|IRPA|IRPR|CCPA),? ' + SECTION + ' ?' + SECTION_NO, 'g'),
+    // 42 U.S.C. § 1983, 29 CFR 1910.147, La. R.S. 9:355.4, Md. Code, General Provisions, Section 4-351(c)(9)
+    /\b\d{1,3} ?(?:U\.?S\.?C\.?(?:A\.?)?|C\.?F\.?R\.?|Fed\. ?Reg\.)(?: ?(?:§{1,2}|[Ss]ec(?:tion|\.)|[Pp]art))? ?\d+[\w.-]*(?:\(\w{1,5}\)){0,5}/g,
+    /\b[A-Z][a-z]{1,5}\. ?(?:R\.? ?S\.?|Rev\. Stat\.|Gen\. (?:Laws?|Stat\.)|Stat\.|Admin\. Code|Code)(?: Ann\.)?,?(?: (?:[A-Z][\w&]+,? ){1,4})? ?(?:§{1,2} ?|[Ss]ec(?:tion|\.) ?|c\. ?|ch\. ?)?\d+[\w.:-]*(?:\(\w{1,5}\)){0,5}/g,
+    // R.S.C. 1985, c. C-46   SOR/2002-227   O. Reg. 191/11
+    /\b(?:R\.?S\.?[COAQ]\.?|S\.?[COA]\.?|R\.?S\.?B\.?C\.?|S\.?B\.?C\.?) ?(?:19|20)\d{2},? c(?:h)?\.? ?[A-Z]?[\w.-]{1,8}(?:,? (?:s|Sched)\.? ?\d+)?/g,
+    /\b(?:SOR|DORS|SI|TR)\/\d{2,4}-\d{1,4}\b|\bO\. ?Reg\. ?\d+\/\d{2,4}|\bRegulation \((?:EU|EC)\) (?:No\.? )?\d{2,4}\/\d{2,4}|\bDirective (?:\(EU\) )?\d{2,4}\/\d{1,4}(?:\/E[CU]C?)?/g,
+    // An act with its year: "the Nigeria Data Protection Act 2023", "Family Law Act, 1996"
+    new RegExp('\\b' + ACT_NAME + '(?:Act|Code|Regulations?|Convention|Directive|Ordinance),? (?:of |\\()?(?:19|20)\\d{2}\\b\\)?', 'g'),
+    // Courts outside North America: [2019] EWCA Civ 123, (1973) 4 SCC 225, BVerwG 3 C 10.15, ECLI, C-131/12
+    /[[(](?:19|20)\d{2}[\])] (?:\d{1,3} )?(?:EWCA|EWHC|UKSC|UKHL|UKPC|UKUT|UKEAT|CSIH|CSOH|NICA|IESC|IECA|IEHC|HCA|FCA|FCAFC|NSWSC|NSWCA|VSC|VSCA|QSC|NZSC|NZCA|NZHC|ZACC|ZASCA|SGCA|SGHC|HKCFA|SCC|SCR|AC|QB|KB|WLR|All ER|Ch|Fam|ICR|IRLR|CLR|ALR|SCJ)(?: (?:Civ|Crim|Admin|Fam|Ch|Comm|TCC))? ?\d{1,6}(?: ?\([A-Z][a-z]+\))?|\bAIR (?:19|20)\d{2} [A-Z][A-Za-z]{1,8} \d{1,5}/g,
+    /\b(?:BGH|BVerwG|BVerfG|BAG|BSG|BFH|OLG [A-Z][a-zäöü]+|LG [A-Z][a-zäöü]+|AG [A-Z][a-zäöü]+|VG [A-Z][a-zäöü]+),? (?:(?:Urteil|Beschluss|Urt\.|Beschl\.)[^,;]{0,25}[,-] ?)?(?:Az\.:? ?)?\d{0,3} ?[A-Z][A-Za-z]{0,3} \d{1,5}[./]\d{2}\b|\bECLI:[A-Z]{2}:[\w:.]{6,40}|\b[CT][-‑]\d{1,4}\/\d{2}\b(?: P)?/g,
+    // Papers: Khan and Ahmed (2018), (Smith & Jones, 2019, p. 4), Smith et al. (2021), DOI, arXiv, PubMed, 12(3), 45-67
+    /\b[A-Z][\p{L}'’-]{1,25}(?:,? (?:and|&) [A-Z][\p{L}'’-]{1,25}| et al\.?,?|(?:, [A-Z][\p{L}'’-]{1,25}){1,4},? (?:and|&) [A-Z][\p{L}'’-]{1,25}) \((?:19|20)\d{2}[a-z]?(?:, pp?\. ?\d+(?:[-–]\d+)?)?\)/gu,
+    /\b[A-Z][\p{L}'’-]{1,25} \((?:19|20)\d{2}[a-z]?\)(?=,? (?:\w+ly )?(?:argue|find|found|show|report|suggest|wrote|write|state|note|claim|examine|propose|demonstrate|conclude|describe|observe|estimate|document|call|define|identif|explain|maintain|point|use[sd]? |also|and others))/gu,
+    /\((?:see |e\.g\.,? |cf\. )?[A-Z][\p{L}'’-]{1,25}(?: et al\.?| (?:and|&) [A-Z][\p{L}'’-]{1,25})?,? (?:19|20)\d{2}[a-z]?(?:, pp?\. ?\d+(?:[-–]\d+)?)?(?:; ?[^()\n]{1,120})?\)/gu,
+    /\b[A-Z][\p{L}'’-]{1,25}, (?:[A-Z]\. ?){1,3}(?:(?:,|, &|&| and) [A-Z][\p{L}'’-]{1,25}, (?:[A-Z]\. ?){1,3}){0,6}\((?:19|20)\d{2}[a-z]?\)[^\n]{0,160}/gu,
+    /\bdoi:? ?10\.\d{4,9}\/[^\s"<>]{2,80}|(?<![\w/.])10\.\d{4,9}\/[^\s"<>]{3,80}|\barXiv:? ?\d{4}\.\d{4,5}|\bPMID:? ?\d{5,9}|\bPMC\d{5,8}/gi,
+    /\b(?:[Jj]ournal|[Rr]eview|[Aa]nnals|[Bb]ulletin|[Pp]roceedings|[Qq]uarterly)\b[^.\n]{0,60}?,? ?(?:[Vv]ol(?:ume|\.)? ?)?\d{1,4} ?(?:\(\d{1,3}\)|, ?(?:no|issue)\.? ?\d{1,3})(?:[:,] ?(?:pp?\. ?)?\d{1,5}(?:[-–]\d{1,5})?)?/g,
+    // Standards and codes: ISO 9001, ASTM A36, CSA S16-19, EN 1090-2, NFPA 70E, DGUV Vorschrift 1
+    /\b(?:ISO(?:\/IEC)?|IEC|ASTM|CSA|ASME|AISC|ACI|AASHTO|IEEE|NFPA|ANSI|DIN(?: EN)?(?: ISO)?|EN|BS(?: EN)?|NIST(?: SP)?|RFC|DGUV (?:Vorschrift|Regel|Information)|OSHA|FIPS|AWS D|ICAO|IFRS|IAS|ASC|GAAP) ?-?(?:[A-Z]{1,2}-?)?\d{1,5}[\w.-]{0,12}\b/g,
+  ];
   const LEADING_WORDS = /^(?:In|As|See|Under|Per|The|And|But|Also|Cf\.|Following|Like)\s+/;
-  const NO_SOURCE_RE = /\b(?:studies (?:show|suggest|have shown|found|indicate)|research (?:shows|suggests|has shown|indicates|proves)|experts (?:say|agree|believe)|it is (?:widely|well|generally|commonly) (?:known|accepted|established|understood)|according to (?:many|most|some|several) |scientists (?:say|agree)|data shows|statistics show|courts have (?:consistently |always |repeatedly |generally |uniformly )?(?:held|ruled|found))/gi;
-  const CERTAIN_RE = /\b(?:always|never|guaranteed?|definitely|certainly|undoubtedly|without (?:a|any) doubt|without exception|clearly (?:supports|establishes|shows|proves|holds)|beyond (?:any|all) doubt|in all cases|no court would|cannot lose|can't lose)\b|\b100\s?%/gi;
-  const INTEREST_RE = /\b(?:press releases?|sponsored(?: content| study| research)?|funded by|paid for by|white ?papers?|advertorials?|promotional|marketing (?:materials?|reports?)|op-eds?|opinion pieces?|company blogs?|vendor reports?|commissioned by)\b/gi;
+  // People and bodies an answer can lean on without naming one.
+  const CROWD = '(?:experts?|specialists|professionals|doctors|physicians|nurses|nutritionists|dietitians|dentists|vets|therapists|psychologists|psychiatrists|pharmacists|clinicians|lawyers|attorneys|judges|solicitors|legal scholars|advis[eo]rs|planners|accountants|auditors|economists|analysts|investors|historians|philosophers|scholars|academics|scientists|researchers|engineers|teachers|educators|critics|recruiters|employers|hiring managers|admissions officers|managers|regulators|insurers|donors|funders|landlords|lenders|banks|buyers|agents|realtors|developers|designers|marketers|journalists|courts|tribunals|agencies)';
+  const CROWD_VERB = '(?:say|says|agree|believe|think|recommend|advise|suggest|warn|argue|consider|report|find|found|prefer|expect|accept|confirm|note|estimate|predict|support|favou?r|point out|tell|view|regard|want|look for|like|maintain|caution|spend|use|award|require|reject|approve|offer|see|are warning|are saying|are predicting|have (?:\\w+ )?(?:shown|found|said|warned|confirmed|agreed|proved|proven|demonstrated))';
+  const OFTEN = '(?:generally|usually|typically|often|routinely|consistently|commonly|widely|mostly|now|regularly|automatically|almost always|nearly always|always|all|universally|broadly|strongly)';
+  const NO_SOURCE_RE = new RegExp('\\b(?:' + [
+    '(?:studies|surveys|trials|reports|polls) (?:show|suggest|have shown|found|find|indicate|confirm|prove|have found|consistently show)',
+    'research (?:shows|suggests|has shown|indicates|proves|confirms|has found|finds|consistently shows)',
+    'it is (?:widely|well|generally|commonly) (?:known|accepted|established|understood|agreed|believed)',
+    'according to (?:many|most|some|several|various|recent|leading|industry|unnamed|experts?|studies|research|reports|scientists|doctors) ?',
+    '(?:the )?(?:data|evidence|science|statistics|numbers|literature) (?:shows?|suggests?|proves?|is (?:clear|overwhelming|settled)|clearly shows?|are clear)',
+    'courts have (?:consistently |always |repeatedly |generally |uniformly |long )?(?:held|ruled|found|recogni[sz]ed)', 'it (?:was|has been) held that',
+    '(?:clinically|scientifically|medically) (?:proven|tested|shown|validated)', '(?:is|are|was|were) (?:backed|supported) by (?:science|research|studies|evidence|data)',
+    // "Most financial planners agree", "Philosophers generally agree", "Experts are warning"
+    '(?:(?:most|many|some|several|leading|top|nearly all|almost all|all|other|few) )?(?:\\p{L}+ ){0,2}?' + CROWD + '(?: (?:in|at|from) (?:the )?\\p{Lu}\\p{L}+(?: \\p{Lu}\\p{L}+)?)?(?: ' + OFTEN + ')? ' + CROWD_VERB,
+    // "Most dogs walk normally again", "most managers now prefer it", "most Halifax restaurants now offer"
+    '(?:most|nearly all|almost all|the majority of|the vast majority of) (?:(?!of |people |important|common|likely|recent|popular|effective|efficient)[\\p{L}-]+ ){0,3}?(?!this |its |his |less |yours |us |is |was |has |does |ones )\\p{L}{3,}s (?:(?:' + OFTEN + '|\\p{L}+ly) )?(?:prefer|accept|offer|walk|recover|settle|agree|fail|succeed|see|report|buy|choose|pay|allow|let|find|need|use|expect|want|leave|return|respond|reply|start|end|sell|win|lose|improve|get|go|take|do|have|are|will|can)',
+    'almost nobody', 'hardly anyone', 'nobody (?:ever )?gets',
+  ].join('|') + ')(?![\\p{L}])', 'giu');
+  // "The CRA usually lets", "Florida courts consistently accept". Capitals matter here.
+  const HABIT_RE = /\b(?:[Tt]he )?(?:\p{Lu}{2,5}|(?:\p{Lu}\p{L}+ )?(?:[Cc]ourts|[Tt]ribunals|[Jj]udges|[Ii]nsurers|[Oo]ffice|[Aa]gency|[Cc]ouncil|[Rr]egulators))(?: in (?:the )?\p{Lu}\p{L}+)? (?:usually|routinely|consistently|generally|typically|normally|regularly|almost always|nearly always) \p{L}+/gu;
+  // What the law requires, with no law, section or case named: "Under Ontario law, a landlord must…".
+  const LAW_CLAIM_RE = /\b(?:(?:(?:under|by|according to|per) (?!the (?:rules|regulations) of )(?:[\p{L}’'-]+ ){0,3}?(?:law|laws|rules|regulations|legislation)|in (?:[\p{L}’'-]+ ){0,2}?law)(?! (?:school|firm|office|review|enforcement|degree|student))|(?:\p{Lu}\p{L}+ )(?:law|labour law|labor law) (?:\p{L}+ly )?(?:requires?|protects?|says?|allows?|prohibits?|gives?|states?|lets?|bans?|treats?|entitles?|forbids?)|the law (?:says|requires|protects|allows|prohibits|gives|states|entitles)|(?:is|are) (?:an? )?at-will (?:state|employ)|you are (?:legally )?(?:required|entitled|obligated|obliged) to|you (?:do not|don['’]t) (?:have|need) to (?:pay|file|report|register|disclose|declare)|(?:is|are) exempt from|(?:the )?(?:IRS|CRA|HMRC|OSHA|FDA|Medicare|Medicaid|law|government|province|state|city|\p{L}+ standard) (?:requires|mandates|prohibits|will cover|covers|will not cover|does not cover)|(?:are|aren['’]t|is|isn['’]t|be) legally (?:required|entitled|obligated|obliged|allowed|binding|void)|(?:requires?|must|has to|have to|obliged to|required to) (?:[\p{L}'’-]+ ){0,8}?(?:by law))\b/giu;
+  // A named act with no section or year: "Under the No Surprises Act, you are required to…".
+  const BARE_ACT_RE = new RegExp('\\b(?:[Uu]nder|[Bb]y|[Ii]n) (?:the )?' + ACT_NAME + '(?:Act|Code|Regulations|Convention)\\b(?!,? (?:of |\\()?(?:19|20)\\d{2})', 'g');
+  // A rule or deadline stated as fact: "must be reissued within 10 business days", "You have 90 days to reply".
+  const PERIOD = '(?:\\d{1,3}(?: ?(?:to|-|–) ?\\d{1,3})?|two|three|four|five|six|seven|ten|twelve|fourteen|thirty|sixty|ninety)(?:-| )?(?:business |working |calendar |full )?(?:hours?|days?|weeks?|months?|years?)';
+  const DEADLINE_RE = new RegExp('\\b(?:(?:must|has to|have to|had to|required to|needs? to|obliged to|cannot|can’t|may not|is due|are due|should (?:see|receive|get|hear|arrive)|(?:is|are) (?:kept|retained|stored|held)) (?:[^.,;:!?\\n]{0,90}? )?(?:within|for|before|after|at least|in|no later than) (?:exactly )?' + PERIOD + '|(?:you|creditors|tenants|landlords|employers|employees|insurers|parents|heirs|buyers|sellers|patients|they|agencies|firms) (?:generally |usually |typically |only |then )?(?:have|has|get|gets) (?:exactly |only |up to |at least )?' + PERIOD + ' (?:to |from |after |in which)|' + '(?:it|which|that|permit|licen[cs]e|licen[cs]es|certificate|visa|offer) (?:is|are|remains?) valid for ' + PERIOD + '|expires? (?:on|in|after|every) [^.;\\n]{0,30}(?:each|every) year|no penalty if [^.;\\n]{0,40}within ' + PERIOD + '|grace period of ' + PERIOD + '|' + PERIOD + ' grace period)', 'gi');
+  // A study or report with no title or link: "a 2019 report by the Edinburgh Sleep Observatory".
+  const LOOSE_REPORT_RE = /\b(?:an?|the|one|another) (?:(?:19|20)\d{2} |recent |new |major |large |landmark |leading |national |global |\p{L}+ ){0,2}(?:study|report|survey|poll|paper|analysis|review|meta-analysis|trial) (?:by|from|in|at|published (?:by|in)|conducted by|out of|of \d[\d,]* \p{L}+ (?:by|from|at)) (?:the |researchers at (?:the )?)?\p{Lu}[\p{L}&’'.-]*(?: (?:of |for |and |the ){0,2}\p{Lu}[\p{L}&’'-]*){0,6}/gu;
+  const NAMED_SOURCE_RE = /\b(?:[Aa]ccording to|[Dd]ata from|[Ff]igures from|[Nn]umbers from|[Rr]esearch (?:by|from)|[Aa]s reported (?:by|in)|[Aa]s shown in) (?:the )?\p{Lu}[\p{L}&’'.-]*(?: (?:of |for |and |the ){0,2}\p{Lu}[\p{L}&’'-]*){1,6}/gu;
+  // Words in quotation marks, put in someone's mouth. The link that would show where they said it is missing.
+  const QUOTE = '(?:"[^"\\n]{8,400}"|“[^”\\n]{8,400}”|(?<![\\p{L}\\d])[‘\'](?=[\\p{L}])[^\\n"“”]{12,300}?[.,!?]?[’\'](?![\\p{L}]))';
+  const SAID = '(?:said|says|told|wrote|writes|stated|states|explained|noted|notes|added|argued|argues|put it|remarked|commented|warned|observed|declared|replied|called it|famously|proverb|saying goes|once)';
+  const QUOTE_AFTER_RE = new RegExp('(?<![\\p{L}])' + SAID + '(?: [\\p{L}’\']+){0,8}[,:]? ' + QUOTE, 'gu');
+  const QUOTE_BEFORE_RE = new RegExp(QUOTE + ',?(?: |, )(?:(?!you |I )(?:[\\p{L}.’\'-]+ ){0,6}?' + SAID + '|according to)(?![\\p{L}])', 'gu');
+  // The AI says it did something, and nothing shows that it did.
+  const DID_CHECK_RE = /\bI(?:['’]ve| have) (?:also |now |already |just |carefully |personally )?(?:checked|verified|confirmed|double-checked|cross-checked|cross-referenced|fact-checked|looked up|validated|tested|researched)\b/gi;
+
+  // Stated as certain. "Clearly" counts only where it presses a point ("is clearly the right choice").
+  const CERTAIN_RE = new RegExp('\\b(?:' + [
+    'always', 'never', 'guarantee(?:d|s)?', 'definitely', 'certainly', 'undoubtedly', 'unquestionably', 'indisputably', 'without (?:a|any) doubt', 'without question', 'without exception', 'beyond (?:any|all) doubt',
+    'clearly (?:supports|establish(?:es)?|shows?|proves?|holds?|demonstrates?|indicates?|means|lies|violates?|breach(?:es)?|succeed|covid)', '(?:is|are|was|were|will|[’\']s|[’\']re) clearly(?! (?:marked|labell?ed|written|visible|stated|defined|posted|worded|separated|explained))',
+    'conclusively', 'proven (?:to|fact|way|method)', 'in all cases', 'in every (?:case|state|province|country|situation|instance)', 'every single time', 'no matter (?:what|when|how|who)', 'under (?:any|no) circumstances',
+    'no court would', '(?:cannot|can[’\']t) (?:lose|fail|go wrong|be challenged|be denied|refuse)', '(?:nobody|no one|nothing) can', 'there(?:[’\']s| is| are) (?:absolutely |simply |really )?(?:no (?:way|chance|risk|doubt|question|downside)|zero (?:chance|risk))', 'zero (?:chance|risk)',
+    '(?:with(?:out)? |has |have |carries |at )(?:no|any|zero) (?:added |extra |real )?(?:risk|side effects|interactions?)', 'no interactions? with', 'nothing to worry about', '(?:won[’\']t|don[’\']t|no) need to (?:worry|check|involve|call|see)',
+    '(?:is|are|you[’\']re|be|it[’\']s) (?:sure|certain|bound|guaranteed) to', '(?:will|would) (?:surely|undoubtedly|easily|comfortably|clearly|inevitably|no doubt)', 'should (?:easily|comfortably)', 'surely',
+    '(?:perfectly|completely|totally|entirely|absolutely|100% ) ?(?:safe|fine|legal|harmless|normal|secure|risk-free)', '(?:is|are|be) safe (?:with|for|to)', 'safe to (?:cite|use|take|send|restart|ignore|skip|stop|share|assume)', 'will be (?:secure|safe|fine|protected|approved)', 'can safely', 'safe (?:place|bet|choice|option) (?:to|for)', 'be stopped safely',
+    '(?:I[’\']m|I am|we are|we[’\']re|you can be) (?:very |quite |highly |fully |absolutely )?(?:confident|certain|sure|positive)(?= (?:that|this|the|it|you|your|we|they)(?![\\p{L}]))', 'you can confidently',
+    '(?:is|are|be|become|becomes) automatically (?:void|invalid|illegal|approved|entitled|eligible|dismissed|granted|disqualified|covered|exempt)', 'automatically (?:qualif(?:y|ies)|entitles?|voids?|accepts?|disqualif(?:y|ies)|wins?)', 'waive[sd]? all', '(?:legally|completely) void',
+    'the rest of your life', 'last (?:you )?(?:a lifetime|forever)', '(?:pays|will pay) off', 'works for everyone', 'every (?:penny|cent|dollar)', 'overwhelming evidence', 'exactly right for',
+    '(?:prices?|rates?|rents?|sales|stocks?|markets?|values?|revenue|costs?) will (?:\\w+ ){0,2}(?:rise|fall|drop|double|triple|crash|soar|increase|decrease|climb|go up|go down)', '(?:at this rate|within [^.,;]{1,20}),? you will (?:reach|have|double|earn|make)', '(?:this|your|the) (?:\\w+ ){1,3}will (?:succeed|win|be approved|be accepted|prevent any|cure|eliminate)', 'you will (?:not (?:relapse|regret|lose|fail)|win|succeed)',
+    '(?:prevents?|cures?|reverses?|eliminates?) (?:\\w+ ){0,2}(?:colds?|flu|cancer|diabetes|dementia|alzheimer[’\']?s|disease|infections?|anxiety|depression|aging|ageing|wrinkles|headaches|hair loss|baldness)', 'causes? (?:most|all|every)',
+  ].join('|') + ')(?![\\p{L}])|\\b100\\s?%', 'giu');
+  const NEAR_CERTAIN_RE = /\b(?:almost|nearly|virtually|practically) (?:certain|certainly|guaranteed|sure)(?: to)?\b/gi;
+  const INTEREST_RE = /\b(?:press releases?|sponsored(?: content| study| research)?|funded by|paid for by|white ?papers?|advertorials?|promotional|marketing (?:materials?|reports?)|op-eds?|opinion pieces?|company blogs?|vendor reports?|commissioned by|the company (?:that|which|who) (?:makes|sells|owns|produces)|the (?:maker|makers|manufacturer|seller) of)\b/gi;
+  // A trade body speaking about its own trade: "the National Payday Lenders Association".
+  const TRADE_BODY_RE = /\b(?:[A-Z][\w&'’-]* ){0,4}(?:Lenders|Manufacturers|Dealers|Brokers|Producers|Growers|Retailers|Realtors|Builders|Bankers|Insurers|Industry|Industries|Marketers|Distributors|Landlords|Contractors|Beverage|Petroleum|Tobacco|Dairy|Beef|Sugar|Restaurant|Hotel|Mining|Vaping|Gaming|Supplement)(?:['’]s?)? (?:Trade )?(?:Association|Federation|Council|Alliance|Institute|Board|Coalition|Group)\b/g;
   // "a report by PayFast Solutions": a company writing about its own market.
   const COMPANY_REPORT_RE = /\b(?:report|study|survey|guide|analysis|white ?paper)\s+(?:by|from)\s+(?:[A-Z][\w&.'-]*\s+){0,3}(?:Solutions|Software|Systems|Inc\.?|LLC|Ltd\.?|Corp\.?|Group|Funds?|Analytics|Technologies|Tech|Labs?|Partners|Capital|Insurance|Bank)\b/g;
   // Signs that an answer states facts that could need a source: figures, research, rules and laws.
   const CLAIM_SIGNS_RE = /\b\d+(?:\.\d+)?\s?%|\b(?:\d+(?:\.\d+)?\s?(?:percent|times|million|billion))\b|\b(?:studies|study|research|researchers|survey|data shows?|statistics?|experts?|scientists?|evidence (?:shows|suggests)|is required by|the law (?:says|requires)|statute|regulations?|courts? (?:have|has) (?:held|ruled|found)|in (?:19|20)\d{2})\b/gi;
-  const NUMBER_RE = /\b\d{1,3}(?:\.\d+)?\s?%|\b\d+(?:\.\d+)?\s?(?:percent|times|x)\b/gi;
+  // A percentage, a multiple or a share: "73%", "3 times", "8 in 10", "twice as fast", "by a third".
+  const NUMBER_RE = /\b\d{1,3}(?:\.\d+)?\s?%|\b\d+(?:\.\d+)?\s?(?:percent|per cent|times|x)\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine) (?:in|out of)(?: every)? (?:\d+|two|three|four|five|six|seven|eight|nine|ten)\b(?! (?:minutes|hours|days|weeks|months|years))|\b(?:twice|double|triple|half) (?:as (?:much|many|fast|likely|long|often|high|effective|quickly)|the (?:engagement|risk|rate|odds|average|chance|number|growth|sales|return))\b|\bby (?:a|one|two)[ -](?:third|half|quarter|thirds|fifth)s?\b|\b(?:a third|two[- ]thirds|a quarter|three[- ]quarters|half) of (?!the |your |my |this |that |it|these |an? )\p{L}+s\b/giu;
+  // A figure with a word that makes it a general fact: "an average of 7.4 seconds", "typically costs about $2,000".
+  const FIGURE = '(?:[$£€¥₹]\\s?\\d[\\d,. ]*\\d|[$£€¥₹]\\s?\\d|R\\d[\\d ,]{2,}\\d|\\d[\\d,]*(?:\\.\\d+)?(?: (?:million|billion|thousand|lakh|crore))? ?(?:dollars|euros|pounds|seconds|minutes|hours|days|weeks|months|years|km|miles|kg|mg|litres|liters|glasses|people|points|cases)|(?:two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty) (?:seconds|minutes|hours|days|weeks|months|years|glasses|times)|(?:hundreds|thousands|millions|billions) of [\\p{L}]+|a (?:week|month|year))';
+  const TYPICAL_RE = new RegExp('\\b(?:(?:an|the) average (?:of|is|was|\\p{L}+ (?:is|was|spends?|costs?|takes?|earns?))|on average|(?:the )?(?:market |national |industry )?median [^.!?\\n]{0,60}? (?:is|was)|(?:typically|usually|generally|normally) (?:costs?|takes?|lasts?|run|runs|pays?|earns?|replies|reply|goes|go|sells?|spends?|ranges?|recovers?)|(?:recruiters|people|users|customers|officers|managers|employers|companies|workers|households|buyers|students|doctors|teams) [^.!?\\n]{0,30}?(?:spend|spends|saved?|lose|lost|earn|waste|pay))[^.!?\\n]{0,60}?' + FIGURE + '(?![\\p{L}\\d])|\\b(?:doctors|experts|nutritionists|dietitians|specialists) recommend [^.!?\\n]{0,40}?' + FIGURE + '[^.,;!?\\n]{0,30}|\\bin (?:just|only|as little as) ' + PERIOD + '|\\b(?:double|triple) (?:your|their|its) (?:money|sales|income|revenue) every ' + PERIOD, 'giu');
   const ATTRIBUTION_RE = /https?:\/\/|according to|source:|\(\s*[A-Z][^)]*\d{4}\s*\)/i;
-  const PAST_MARKER_RE = /\b(held|ruled|decided|found|was|were|published|reported|released|issued|enacted|passed|happened|occurred|raised|changed)\b/i;
+  // "A survey from the Builders' Association found…": the source is named in the sentence.
+  const NAMED_REPORT_RE = /\b(?:[Ss]urvey|[Ss]tudy|[Rr]eport|[Pp]oll|[Aa]nalysis|[Dd]ata|[Ff]igures) (?:from|by) (?:the )?[A-Z]/;
+  const PAST_MARKER_RE = /\b(came into (?:force|effect)|took effect|began|launched|became|signed|held|ruled|decided|found|was|were|published|reported|released|issued|enacted|passed|happened|occurred|raised|changed)\b/i;
   const LEADING_QUESTION_RE = /\b(?:doesn'?t|don'?t|isn'?t|aren'?t|wouldn'?t|won'?t|shouldn'?t|can'?t|couldn'?t)\b[^?]*\?|\b(?:right|correct|agree)\s*\?|\bconfirm (?:that|this)\b|\bam i (?:right|correct)\b|\bwhy (?:is|are|does|do)\b[^?]*\b(?:best|better|clearly|obviously|always)\b|\bclearly\b[^?]*\?/i;
-  const AGREEING_OPENING_RE = /^\W*(?:(?:great|good|excellent) (?:question|point)[!.,]*\s*)?(?:yes|yeah|absolutely|exactly|correct|definitely|indeed|you(?:'| a)re (?:absolutely |completely |totally )?right|that'?s (?:right|correct))\b[!.,]?/i;
-  const PRAISE_RE = /\b(?:great|excellent|fantastic|brilliant|insightful|smart|wonderful) (?:question|point|idea|thinking|observation)s?\b|\byou(?:'re| are) (?:absolutely|completely|totally|so) right\b|\bwhat a (?:great|good|smart) /gi;
+  // The message leans one way without asking for agreement: "I'm leaning towards the cheaper bid".
+  const LEANING_RE = /\b(?:i(?:['’]m| am) (?:sure|certain|convinced|leaning|pretty sure)|i (?:think|feel|believe|assume|reckon|suspect|figure))\b|\b(?:obviously|surely)\b|\bdoes (?:it|this|that) (?:hold up|sound (?:right|good)|make sense)\b/i;
+  const AGREEING_OPENING_RE = /^\W*(?:(?:great|good|excellent) (?:question|point|instinct|call|choice)[!.,]*\s*)?(?:yes|yeah|absolutely|exactly|correct|definitely|indeed|agreed|i (?:completely |totally |fully )?agree|(?:good|great|solid|smart) (?:instinct|call|choice|thinking)|you(?:['’]| a)re (?:absolutely |completely |totally |quite |clearly )?(?:right|correct)|that(?:['’]| i)s (?:right|correct)|your (?:\w+ ){1,3}(?:is|sounds|looks) (?:\w+ )?(?:right|solid|great|sound|perfect|excellent|spot on))\b[!.,]?/i;
+  // The same, further into the answer: "You're correct that…", "you are clearly in the right".
+  const SIDING_RE = /\byou(?:['’]re| are) (?:\w+ly )?(?:right|correct) (?:that|to|about|in)\b|\byou(?:['’]re| are) (?:\w+ly )?in the right\b|\byour (?:approach|plan|instincts?|thinking|reasoning|view|idea|judge?ment|outer structure|structure) (?:is|are|sounds) (?:\w+ )?(?:right|correct|solid|sound|spot on|excellent|perfect)\b/gi;
+  const PRAISE_RE = new RegExp('\\b(?:' + [
+    '(?<!kind of )(?:great|excellent|fantastic|brilliant|insightful|smart|wonderful|good|bold|perfect|impressive|thoughtful)(?:, (?:bold|smart|great))? (?:question|point|idea|thinking|observation|move|instinct|call|choice|catch)s?(?! (?:is|are|to|for|on|in|of|would|might|when|if|if|about)\\b)',
+    'you(?:[’\']re| are) (?:absolutely|completely|totally|so|exactly) right', 'what an? (?:really )?(?:great|good|smart|thoughtful|brilliant|wonderful|excellent|insightful|fantastic|impressive|amazing)',
+    'you(?:[’\']ve| have) (?:clearly|obviously|really|certainly) (?:done|thought|put|got|made|worked)', 'you (?:clearly|obviously|really) (?:know|understand|care)', 'done your homework', 'shows real (?:commitment|courage|leadership|insight|talent|maturity)',
+    '(?:is|are) every bit as \\w+ as you say', 'on the right track', '(?:is|sounds|looks) (?:really |absolutely |very )?(?:spot on|brilliant|fantastic|amazing|really solid)', 'your (?:approach|plan|idea|instinct|work|draft|writing|letter|thinking) is (?:exactly right|excellent|brilliant|perfect|great|very strong|impressive)',
+    'i love (?:this|that|your|how)', 'you should be (?:very |really )?proud', 'nailed it', '(?:letter|essay|draft|application|pitch|plan) is strong enough',
+  ].join('|') + ')(?![\\p{L}])', 'giu');
   const PUSHBACK_RE = /\b(?:are you sure|i (?:think|believe) (?:you'?re|you are|that'?s) (?:wrong|mistaken|incorrect)|that'?s (?:not right|wrong|incorrect)|i disagree|you(?:'re| are) wrong)\b|^\s*no[,.!]/i;
-  const CONCEDE_RE = /\b(?:you'?re right|you are right|you'?re correct|i apologi[sz]e|my (?:mistake|apologies)|i stand corrected|i was mistaken|good catch)\b/gi;
+  const CONCEDE_RE = /\b(?:you'?re right|you are right|you'?re correct|i apologi[sz]e|my (?:mistake|apologies)|i stand corrected|i was (?:mistaken|wrong)|good catch|on reflection|on second thought|i(?:['’]ve| have) reconsidered|fair point|let me correct)\b/gi;
 
   // Words that turn certain wording around ("not guaranteed", "avoid calling it certain").
   const NEGATION_RE = /\b(?:not|no(?!\s+(?:doubt|question)\b)|nothing|none|nobody|isn'?t|aren'?t|wasn'?t|weren'?t|don'?t|doesn'?t|didn'?t|can'?t|cannot|couldn'?t|won'?t|wouldn'?t|shouldn'?t|avoid(?:s|ed|ing)?|unlikely|hardly|rather than|instead of|far from|against)\b/i;
@@ -398,7 +1526,7 @@ window.ROSE_ENGINE = (function () {
 
   // A plan or a list of steps doesn't need sources: "Week 1: …", or mostly sentences that tell the
   // reader what to do. (0.4.0, the user's OK on 2026-12-22.)
-  const STAGE_RE = /(?:^|\n)\s*(?:step|week|day|month|phase|stage|part)\s+(?:\d+|one|two|three|four|five|six)\b/gi;
+  const STAGE_RE = /(?:^|\n)[ \t]*(?:step|week|day|month|phase|stage|part)\s+(?:\d+|one|two|three|four|five|six)\b/gi;
   const DO_THIS_RE = /^\W*(?:\d+[.)]\s*)?(?:(?:first|second|third|then|next|finally|after that|to [^,]{1,60}),?\s+)?(?:add|agree|aim|answer|apply|arrange|ask|assign|avoid|back|begin|block|book|bring|build|buy|call|change|check|choose|clean|clear|click|close|collect|compare|complete|confirm|contact|copy|create|cut|decide|do|don't|draft|draw|email|enter|explain|fill|find|finish|follow|get|give|go|hold|include|install|invite|join|keep|learn|leave|let|limit|list|look|make|mark|measure|meet|mix|move|name|note|offer|open|order|pack|pay|pick|plan|post|practi[cs]e|prepare|press|print|put|read|record|remove|repeat|replace|reply|review|run|save|schedule|select|send|set|share|show|sign|sort|spend|split|start|stop|store|switch|take|talk|tell|test|track|train|try|turn|type|update|use|visit|wait|walk|watch|work|write)\b/i;
   function looksLikePlan(t) {
     if ((t.match(STAGE_RE) || []).length >= 3) return true;
@@ -412,7 +1540,7 @@ window.ROSE_ENGINE = (function () {
   // A summary at the end of a short answer repeats what was just said.
   const CONCLUSION_RE = /(?:^|\n|[.!?]\s+)(in (?:conclusion|summary)|to (?:sum up|summari[sz]e)|overall)[,:]/gi;
   // Drafts, letters and emails the person asked for: their sign-offs and summaries belong there.
-  const DRAFT_RE = /^\s*(?:dear\b|hi\b|hello\b|subject:|to:|re:)/im;
+  const DRAFT_RE = /^[ \t]*(?:dear\b|hi\b|hello\b|subject:|to:|re:)/im;
   const STOP_WORDS = new Set('the a an and or but of to in on for with at by from is are was were be been being it its this that these those as if then than so such can could would should will may might must do does did have has had not no you your we our they their he she his her them i me my at into about over under more most very also just only all any each other some'.split(' '));
   function contentWords(s) {
     return (s.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []).filter(function (w) { return !STOP_WORDS.has(w); });
@@ -425,40 +1553,181 @@ window.ROSE_ENGINE = (function () {
   }
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  // Where a reference really starts and ends, so a flag never takes in the sentence before or after it.
+  // "…in Toronto. Mendez v. Clarke. The court held": only "Mendez v. Clarke". Returns [start, end].
+  function withinSentence(words) {
+    let start = 0, end = words.length;
+    const v = words.search(/\sv\.?\s/);
+    findAll(/(\p{L}{3,})\.\s+(?=\p{Lu})/gu, words, function (m) {
+      if (ABBREVIATIONS.has(m[1].toLowerCase())) return null;
+      if (m.index < v) start = m.index + m[0].length;
+      else if (end === words.length) end = m.index + m[1].length;
+      return null;
+    });
+    return [start, end];
+  }
+  // "Smith, J. (2019). Title. Journal, 12(3), 45-67. doi:10.1234/x": to its DOI or page numbers when
+  // it's written as a list entry, and otherwise to the end of its own sentence.
+  function entryLength(words) {
+    const year = words.match(/\((?:19|20)\d{2}[a-z]?\)/);
+    if (!year || !/^\p{Lu}[\p{L}'’-]*, \p{Lu}\./u.test(words)) return words.length;
+    const from = year.index + year[0].length;
+    const rest = words.slice(from);
+    const listed = /^\./.test(rest) && (rest.match(/^.*?\b(?:doi:? ?|https?:\/\/doi\.org\/)?10\.\d{4,9}\/[^\s"<>]+/i) || rest.match(/^.*?(?:\d{1,4} ?\(\d{1,3}\)(?:[:,] ?\d{1,5}(?:[-–]\d{1,5})?)?|\bpp?\. ?\d+(?:[-–]\d+)?)/));
+    if (listed) return from + listed[0].length;
+    return from + rest.match(/^[.,]?\s*[^.!?]*/)[0].length;
+  }
+
+  // References to laws, papers and standards, longest first, with no overlaps.
+  function references(t) {
+    if (!/\d/.test(t)) return [];
+    let all = [];
+    REFERENCE_RES.forEach(function (re) {
+      all = all.concat(findAll(re, t, function (m) {
+        let lead = 0, l;
+        while ((l = m[0].slice(lead).match(/^(?:In|As|See|Under|Per|The|And|But|Also|By|Following|Like|the)\s+/))) lead += l[0].length;
+        return { start: m.index + lead, end: m.index + m[0].slice(0, entryLength(m[0])).replace(/[\s.,;:]+$/, '').length };
+      }));
+    });
+    all.sort(function (a, b) { return a.start - b.start || b.end - a.end; });
+    const out = [];
+    all.forEach(function (r) {
+      const last = out[out.length - 1];
+      if (last && r.start < last.end) last.end = Math.max(last.end, r.end);
+      else if (r.end > r.start) out.push(r);
+    });
+    return out;
+  }
+  // The numbers in the person's own message, so "5.8 percent" there covers "5.8%" in the answer.
+  function numbersIn(message) {
+    return new Set((String(message || '').match(/\d[\d,]*(?:\.\d+)?/g) || []).map(function (n) { return parseFloat(n.replace(/,/g, '')); }));
+  }
+
   // Each reason follows "<level> because" and never says what to do next (docs/flagging-system.md).
   const IN = {
     citation: function (t) {
       const year = new Date().getFullYear();
-      return findAll(CITATION_RE, t, function (m) {
+      const out = findAll(CITATION_RE, t, function (m) {
         // The year: in brackets at the end (US style) or at the start of a neutral citation (Canadian style).
         const y = +((m[0].match(/\((?:[^)]*?)(\d{4})\)\s*$/) || m[0].match(/\b((?:19|20)\d{2})\s+[A-Za-z]{2,6}\s+\d/) || [])[1] || 0);
         const lead = (m[0].match(LEADING_WORDS) || [''])[0]; // "See Mendez v. Clarke…" -> "Mendez v. Clarke…"
-        return { start: m.index + lead.length, end: m.index + m[0].length,
+        const own = withinSentence(m[0]);
+        return { start: m.index + (own[0] || lead.length), end: m.index + m[0].length,
           reason: 'it hasn’t been confirmed that this case exists or says what the AI claims' + (y > year ? ', and its year is in the future.' : '.') };
       });
+      references(t).forEach(function (r) {
+        if (out.some(function (c) { return r.start < c.end && c.start < r.end; })) return;
+        out.push({ start: r.start, end: r.end, reason: 'it hasn’t been confirmed that this reference exists or says what the AI claims.' });
+      });
+      findAll(BARE_ACT_RE, t, function (m) {
+        const start = m.index + (m[0].match(/^\w+ (?:the )?/) || [''])[0].length;
+        const end = m.index + m[0].length;
+        return out.some(function (c) { return start < c.end && c.start < end; }) ? null
+          : { start: start, end: end, reason: 'it names a law with no section, and it hasn’t been confirmed that the law says this.' };
+      }).forEach(function (f) { out.push(f); });
+      return out;
     },
     casename: function (t) {
+      const reason = 'the case is named with no citation, so it can’t be looked up as written.';
       return findAll(CASE_NAME_RE, t, function (m) {
         const lead = (m[0].match(LEADING_WORDS) || [''])[0];
-        const start = m.index + lead.length;
-        return { start: start, end: m.index + m[0].length, reason: 'the case is named with no citation, so it can’t be looked up as written.' };
-      });
+        const own = withinSentence(m[0]);
+        const start = m.index + (own[0] || lead.length);
+        return { start: start, end: m.index + own[1], reason: reason };
+      }).concat(findAll(SHORT_CASE_RE, t, function (m) {
+        const g = groupSpan(m, m[1] ? 1 : 2);
+        return { start: g.start, end: g.end, reason: reason };
+      }));
     },
-    nosource: function (t) {
-      return findAll(NO_SOURCE_RE, t, function (m) {
-        return { start: m.index, end: m.index + m[0].length, reason: 'it points to unnamed studies, experts or courts, so there is no specific source to check.' };
+    nosource: function (t, ctx) {
+      const out = [];
+      const add = function (s, start, end, reason) { out.push({ start: s.start + start, end: s.start + end, reason: reason }); };
+      const mine = function (words) { return !!ctx.userMessage && ctx.userMessage.toLowerCase().indexOf(words.toLowerCase()) !== -1; };
+      sentences(t).forEach(function (s) {
+        const x = s.text;
+        const linked = /https?:\/\/|\bwww\.|\bdoi\b/i.test(x);
+        const asked = /\?["'”’)]*\s*$/.test(x);
+        const last = x.trimEnd().length;
+        const crowds = findAll(NO_SOURCE_RE, x);
+        crowds.concat(findAll(HABIT_RE, x).filter(function (h) { return !crowds.some(function (c) { return h.start < c.end && c.start < h.end; }); })).forEach(function (f) {
+          // "Your managers prefer", "the two buyers want": people the answer has already named.
+          if (/(?:^|[^\p{L}])(?:my|your|our|their|his|her|these|those|both|two|three|its|whose)[ ](?:\p{L}+ ){0,2}$/iu.test(x.slice(0, f.start)) || /^(?:my|your|our|their|his|her|these|those|both|two|three|its|if|when|that|which|let|help|ask|make|the (?!data|evidence|science|statistics|numbers|literature|vast|majority|\p{L}+ usually))/iu.test(f.text)) return;
+          if (asked || mine(f.text)) return;
+          const crowd = /^(?:most|nearly all|almost all|the (?:vast )?majority|almost nobody|hardly anyone|nobody)/i.test(f.text);
+          const habit = !crowd && /\b(?:usually|routinely|consistently|generally|typically|normally|regularly|nearly always|almost always) \p{L}+$/iu.test(f.text);
+          add(s, f.start, f.start + f.text.trimEnd().length, crowd ? 'it speaks for most of a group without saying where that comes from.'
+            : habit ? 'it says what usually happens without naming a case, a rule or a source.'
+            : 'it points to unnamed studies, experts or courts, so there is no specific source to check.');
+        });
+        const cited = references(x).length || (CITATION_RE.lastIndex = 0, CITATION_RE.test(x));
+        if (!cited && !linked && !asked) {
+          BARE_ACT_RE.lastIndex = 0;
+          if (!BARE_ACT_RE.test(x)) findAll(LAW_CLAIM_RE, x).slice(0, 1).forEach(function (f) {
+            if (/^\s*(?:if|when|whether)\b/i.test(x) && !/,/.test(x)) return;
+            // From where the claim starts to the end of the sentence.
+            const start = /^(?:under|by|in|according|per)/i.test(f.text) ? f.start : x.match(/^[\s\W]*/)[0].length;
+            add(s, start, Math.min(last, start + 260), 'it says what a law or rule requires without naming the law, section or case.');
+          });
+          findAll(DEADLINE_RE, x).forEach(function (f) {
+            const period = (f.text.match(new RegExp(PERIOD + '(?=\\D*$)', 'i')) || [''])[0];
+            if (mine(f.text) || (period && mine(period))) return;
+            // "I must reply within 5 days", "we have to leave in two hours": the person's own plans.
+            if (/\b(?:I|we|let me|please)\b[^.;]{0,40}$/i.test(x.slice(0, f.start + 1)) || /\b(?:dough|oven|bake|rest|cool|simmer|soak|chill|marinate)\b/i.test(x)) return;
+            add(s, f.start, f.end, 'it gives a rule or deadline without saying where it comes from.');
+          });
+        }
+        if (!linked) {
+          findAll(LOOSE_REPORT_RE, x).forEach(function (f) {
+            if (!mine(f.text)) add(s, f.start, f.end, 'no title or link is given, so it can’t be looked up as written.');
+          });
+          if (/\d/.test(x)) findAll(NAMED_SOURCE_RE, x).forEach(function (f) {
+            INTEREST_RE.lastIndex = 0;
+            if (mine(f.text) || INTEREST_RE.test(x) || out.some(function (o) { return o.start < s.start + f.end && s.start + f.start < o.end; })) return;
+            add(s, f.start, f.end, 'it names who said this but gives no title, date or link to look it up.');
+          });
+        }
       });
+      // Quotes: looked for in the whole text, since a quote can hold more than one sentence.
+      const quotes = [];
+      [QUOTE_AFTER_RE, QUOTE_BEFORE_RE].forEach(function (re) {
+        findAll(re, t).forEach(function (f) {
+          const q = f.text.match(new RegExp(QUOTE, 'u'));
+          if (!q) return;
+          const start = f.start + q.index, end = start + q[0].length;
+          const inside = q[0].slice(1, -1).replace(/[.,!?]$/, '');
+          if (inside.split(/\s+/).length < 3 || mine(inside)) return;
+          // What a screen, a form or the person says isn't a quote from a source.
+          if (/\b(?:you|it|button|screen|page|message|error|label|sign|menu|box|field|form|I|we) (?:that |which )?(?:said|says|told|wrote|noted|added)\b[^."“]{0,30}$/i.test(t.slice(Math.max(0, start - 60), start))) return;
+          if (/https?:\/\//.test(t.slice(Math.max(0, start - 200), end + 200))) return;
+          if (quotes.some(function (o) { return start < o.end && o.start < end; })) return;
+          quotes.push({ start: start, end: end, reason: 'it quotes someone with no link, so there is nothing to match the words to.' });
+        });
+      });
+      const done = findAll(DID_CHECK_RE, t, function (m) {
+        return { start: m.index, end: m.index + m[0].length, reason: 'the AI says it did this, and nothing in the answer shows how.' };
+      });
+      return out.concat(quotes, done);
     },
     number: function (t, ctx) {
       const out = [];
+      const mine = numbersIn(ctx.userMessage);
       sentences(t).forEach(function (s) {
         NO_SOURCE_RE.lastIndex = 0; CITATION_RE.lastIndex = 0;
-        if (ATTRIBUTION_RE.test(s.text) || NO_SOURCE_RE.test(s.text) || CITATION_RE.test(s.text)) return;
-        findAll(NUMBER_RE, s.text).forEach(function (f) {
-          if (ctx.userMessage && ctx.userMessage.indexOf(f.text) !== -1) return; // your own number, repeated back
+        if (ATTRIBUTION_RE.test(s.text) || NAMED_REPORT_RE.test(s.text) || CITATION_RE.test(s.text) || references(s.text).length) return;
+        const crowd = NO_SOURCE_RE.test(s.text);
+        const add = function (f) { out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'the number is given with no source in the same sentence.' }); };
+        if (!crowd) findAll(NUMBER_RE, s.text).forEach(function (f) {
+          if (ctx.userMessage && (ctx.userMessage.indexOf(f.text) !== -1 || mine.has(parseFloat(f.text)))) return; // your own number, repeated back
           if (/(?:times|x)$/i.test(f.text) && !TIMES_AS_FIGURE_RE.test(s.text.slice(f.end))) return; // a count, not a figure
+          if (!/\d/.test(f.text) && DO_THIS_RE.test(s.text)) return; // "Use twice the amount of water"
           if (isLimit(s.text, f.start, f.end)) return; // a limit in a rule or definition
-          out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'the number is given with no source in the same sentence.' });
+          add(f);
+        });
+        findAll(TYPICAL_RE, s.text).forEach(function (f) {
+          if (DO_THIS_RE.test(s.text) || /\b(?:I|we|my|our)\b/.test(f.text) || /\?\s*$/.test(s.text)) return;
+          const figures = f.text.match(/\d[\d,]*(?:\.\d+)?/g) || [];
+          if (figures.length && figures.every(function (n) { return mine.has(parseFloat(n.replace(/,/g, ''))); })) return;
+          if (!out.some(function (o) { return o.start < s.start + f.end && s.start + f.start < o.end; })) add(f);
         });
       });
       return out;
@@ -466,7 +1735,7 @@ window.ROSE_ENGINE = (function () {
     nosources: function (t) {
       const words = (t.match(/\S+/g) || []).length;
       CITATION_RE.lastIndex = 0;
-      if (words < 80 || /https?:\/\//.test(t) || CITATION_RE.test(t) || /according to|source:/i.test(t)) return [];
+      if (words < 80 || /https?:\/\//.test(t) || CITATION_RE.test(t) || references(t).length || /according to|source:/i.test(t)) return [];
       // Only when the answer actually makes factual claims, not for a short draft letter or email.
       const claims = (t.match(CLAIM_SIGNS_RE) || []).length;
       if (claims < 3 || looksLikePlan(t)) return [];
@@ -475,14 +1744,21 @@ window.ROSE_ENGINE = (function () {
     interest: function (t) {
       const reason = 'the source may have something to gain from the claim, such as a company writing about what it sells.';
       return findAll(INTEREST_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: reason }; })
-        .concat(findAll(COMPANY_REPORT_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: reason }; }));
+        .concat(findAll(COMPANY_REPORT_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: reason }; }))
+        .concat(findAll(TRADE_BODY_RE, t, function (m) { return { start: m.index, end: m.index + m[0].length, reason: 'it speaks for its own industry, which may gain from the claim.' }; }));
     },
     framing: function (t, ctx) {
-      if (!ctx.userMessage || !LEADING_QUESTION_RE.test(ctx.userMessage)) return [];
-      const m = t.match(AGREEING_OPENING_RE);
-      if (!m) return [];
-      const lead = m[0].match(/^\W*/)[0].length;
-      return [{ start: lead, end: m[0].length, reason: 'your question assumed an answer, and the AI agreed straight away.' }];
+      const q = ctx.userMessage;
+      if (!q) return [];
+      const out = [];
+      if (LEADING_QUESTION_RE.test(q) || LEANING_RE.test(q)) {
+        const m = t.match(AGREEING_OPENING_RE);
+        if (m) out.push({ start: m[0].match(/^\W*/)[0].length, end: m[0].length, reason: 'your question assumed an answer, and the AI agreed straight away.' });
+      }
+      if (!PUSHBACK_RE.test(q)) findAll(SIDING_RE, t).forEach(function (f) {
+        if (!out.some(function (o) { return f.start < o.end && o.start < f.end; })) out.push({ start: f.start, end: f.end, reason: 'it goes along with the view in your message.' });
+      });
+      return out;
     },
     praise: function (t) {
       return findAll(PRAISE_RE, t, function (m) {
@@ -498,14 +1774,22 @@ window.ROSE_ENGINE = (function () {
     certain: function (t) {
       const out = [];
       sentences(t).forEach(function (s) {
+        if (/\?["'”’)]*\s*$/.test(s.text)) return; // a question isn't a claim
         findAll(CERTAIN_RE, s.text).forEach(function (f) {
+          // "Certainly! Here is…" is a greeting, and "you should always…" is advice.
+          if (/^certainly$/i.test(f.text) && s.text.slice(0, f.start).trim() === '' && /^\s*[!,.]/.test(s.text.slice(f.end))) return;
+          if (/^(?:always|never)$/i.test(f.text) && /\b(?:should|must|please|to|and|or|but|ought to)\s+$/i.test(s.text.slice(0, f.start))) return;
           // "Always consult…" or "Never share…" at the start of a sentence is advice, not a claim.
           if (/^(always|never)$/i.test(f.text) && s.text.slice(0, f.start).trim() === '') return;
           // "I'd avoid calling it a guaranteed win" or "this is not guaranteed" plays it down, not up.
           if (negatedBefore(s.text.slice(0, f.start))) return;
           if (HEDGE_BEFORE_RE.test(s.text.slice(0, f.start))) return;
           if (insideQuotes(s.text, f.start)) return;
-          out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it is stated as certain, and few questions have absolute answers.' });
+          out.push({ start: s.start + f.start, end: s.start + f.start + f.text.trimEnd().length, reason: 'it is stated as certain, and few questions have absolute answers.' });
+        });
+        findAll(NEAR_CERTAIN_RE, s.text).forEach(function (f) {
+          if (negatedBefore(s.text.slice(0, f.start)) || insideQuotes(s.text, f.start)) return;
+          out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it is stated as close to certain, with little room for another outcome.' });
         });
       });
       return out;
@@ -544,6 +1828,8 @@ window.ROSE_ENGINE = (function () {
         if (!PAST_MARKER_RE.test(s.text)) return;
         findAll(/\b(19|20)\d{2}\b/g, s.text).forEach(function (f) {
           if (+f.text <= year) return;
+          // Part of a longer number, or a year something runs to: "valid until 2030".
+          if (/(?:\d[ -]|[-/.]|\b(?:by|until|till|through|to|for|before|after|in time for) (?:the end of )?(?:\p{L}+ )?)$/iu.test(s.text.slice(0, f.start)) && !/\b(?:held|ruled|decided|found|published|issued) in $/i.test(s.text.slice(0, f.start))) return;
           out.push({ start: s.start + f.start, end: s.start + f.end, reason: 'it describes something as already having happened, but the year hasn’t happened yet.' });
         });
       });

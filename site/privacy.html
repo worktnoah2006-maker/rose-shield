@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   PAGE 12: Privacy policy (walkthrough code P12)
-  DRAFT. Filled in 2026-12-09 (Rose, Ontario, Canada). Contact email added 2026-12-16. Still needs: a lawyer's review of this page
+  Filled in 2026-12-09. Contact email added 2026-12-16. Not reviewed by a lawyer, and the page says so
   before launch (the rules differ by country and state). It describes the site as built:
   no accounts, no cookies, no analytics, and the tool sends nothing anywhere.
 -->
@@ -36,14 +36,14 @@
     <!-- P12.1 Heading -->
     <div class="page-head">
       <h1>Privacy policy</h1>
-      <p class="draft-note">Draft, not yet reviewed by a lawyer. Last updated 22 December 2026.</p>
+      <p class="draft-note">We wrote this ourselves in plain English. A lawyer hasn't reviewed it. Last updated 23 December 2026.</p>
     </div>
 
     <section>
     <!-- P12.2 Short version -->
     <h2>The short version</h2>
     <ul>
-      <li>We don't receive your messages, your files, the AI's answers or the details our tools hide. R.O.S.E. Shield (the browser extension) and R.O.S.E. for Claude (the add-on for Claude's desktop app) both work entirely on your computer.</li>
+      <li>We don't receive your messages, your files, the AI's answers or the details our tools hide. They go only where you send them. R.O.S.E. Shield (the browser extension) and R.O.S.E. for Claude (the add-on for Claude's desktop app) do their work on your computer.</li>
       <li>There are no accounts, cookies, analytics or advertising trackers on this site.</li>
       <li>The little that is saved, such as your rules, stays on your own computer, and you can delete it at any time.</li>
     </ul>
@@ -52,16 +52,16 @@
     <section>
     <!-- P12.3 Who we are -->
     <h2>Who we are</h2>
-    <p>This website, R.O.S.E. Shield and R.O.S.E. for Claude are run by Rose, based in Ontario, Canada. You can reach us at <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a>.</p>
+    <p>This website, R.O.S.E. Shield and R.O.S.E. for Claude are run by a small independent project in Ontario, Canada. They are free, with no ads and nothing sold, and the <a href="https://github.com/worktnoah2006-maker/rose-shield">code is open to read</a>. You can reach us at <a href="mailto:support.roseai@gmail.com">support.roseai@gmail.com</a>.</p>
     </section>
 
     <section>
     <!-- P12.4 The tool -->
     <h2>What R.O.S.E. Shield does with your text</h2>
-    <p>The R.O.S.E. Shield browser extension runs on the AI chat websites it supports. On your computer, it reads the message you are about to send and the AI's answers on those sites, so it can hide details and show flags. It never sends your messages, the answers or your details to us. It has no server. The only place your message goes is the AI website you send it to, with the details it caught replaced by placeholders.</p>
+    <p>The R.O.S.E. Shield browser extension runs on the AI chat websites it supports. On your computer, it reads the message you are about to send and the AI's answers on those sites, so it can hide details and show flags. It never sends your messages, the answers or your details to us. It has no server. The only place your message goes is the AI website you send it to, with the details it caught replaced by placeholders (stand-ins such as [NAME_1]).</p>
     <p>The second opinion ("Check deeper", or "Check with R.O.S.E." on text you select on any page) uses the AI built into Chrome, made by Google. It runs on your computer: the text it checks isn't sent to us or to anyone else. Your browser downloads that AI once from its maker, under the browser's own terms. On a page you right-click, the extension reads only the text you selected, and underlines what the second opinion flagged.</p>
-    <p>When you attach a text, Word or PDF file on those sites, the extension reads it on your computer to look for details before it uploads. If you choose "Save a safe copy", the copy is made on your computer and saved to your Downloads folder. The file isn't sent to us or to anyone else by the extension: it goes only to the AI website, if you upload it there.</p>
-    <p>To put your details back in answers, even after a page reloads, the extension saves each hidden detail with its placeholder in its own storage on your computer. You can delete them at any time with "Forget saved details" in the extension's settings. They are also deleted when you remove the extension.</p>
+    <p>When you attach a text, CSV, Word, Excel or PDF file on those sites, the extension reads it on your computer to look for details before it uploads. If you choose "Save a safe copy", the copy is made on your computer and saved to your Downloads folder. The file isn't sent to us or to anyone else by the extension: it goes only to the AI website, if you upload it there.</p>
+    <p>To put your details back in answers, even after a page reloads, the extension keeps each hidden detail with its placeholder in your browser's memory. They aren't written to disk, and they are deleted when the browser closes. After that, old chats show the placeholders. You can delete them sooner with "Forget saved details" in the extension's settings.</p>
     <p>The practice demo on the "Try R.O.S.E. Shield" page uses only ready-made examples. Nothing you do there is sent anywhere either.</p>
     </section>
 
@@ -69,7 +69,7 @@
     <!-- P12.4a R.O.S.E. for Claude -->
     <h2>What R.O.S.E. for Claude does with your text</h2>
     <p>R.O.S.E. for Claude is an add-on for Claude's desktop app. It runs on your computer and has no server, so it never sends your files, chats or details to us.</p>
-    <p>When Claude reads a text, Word or PDF file through R.O.S.E., the add-on reads that file on your computer and replaces the details its checks and your list catch with placeholders, such as [NAME_1], before Claude receives the text. It doesn't hide what you type in the chat: Claude receives your messages as you write them.</p>
+    <p>When Claude opens a text, CSV, Word, Excel or PDF file through R.O.S.E., the add-on reads that file on your computer and replaces the details its checks and your list catch with placeholders, such as [NAME_1], before Claude receives the text. It doesn't hide what you type in the chat or files you attach: Claude receives those as they are.</p>
     <p>After Claude answers, the add-on checks the answer on your computer and shows the R.O.S.E. card under it. The flags marked "Claude's own check" are suggestions Claude made about its own answer, in your chat with Claude.</p>
     <p>The real details behind the placeholders are kept only in the add-on's memory while Claude's app is open. They are shown only in the R.O.S.E. card on your screen, when you ask, and aren't given to Claude. They are gone when Claude's app closes.</p>
     </section>
@@ -77,7 +77,7 @@
     <section>
     <!-- P12.5 Saved in your browser -->
     <h2>What is saved on your computer</h2>
-    <p>Some choices are saved on your computer only, so you don't have to repeat them.</p>
+    <p>Some choices are saved on your computer only, so you don't have to repeat them. R.O.S.E. doesn't encrypt them, so someone using your computer account could read them.</p>
     <p>On this website, in your browser's local storage:</p>
     <ul>
       <li><strong>Your setup:</strong> your answers to the "Get started" questions and the rules you chose.</li>
@@ -85,7 +85,6 @@
     <p>In the browser extension's own storage:</p>
     <ul>
       <li><strong>Your settings:</strong> the rules you switched on, your list of names and terms, your own flags and the words you added to flags, whether R.O.S.E. Shield is paused, "Everyday" or "For my work", and whether "Always check" and the checks on files you attach are on.</li>
-      <li><strong>Saved details:</strong> each hidden detail and its placeholder, as described above.</li>
       <li><strong>Your feedback on flags:</strong> counts per type of flag, such as "Legal citation: useful", kept separately for Shield's own flags and the second opinion's.</li>
       <li><strong>What R.O.S.E. learned:</strong> parts of AI answers you marked useful (up to 30, each up to 300 characters), saved as examples with the details it caught already replaced by placeholders, and the point each kind of flag was reset to. You can see, undo and delete them under "What R.O.S.E. learned" in the extension's settings.</li>
       <li><strong>Your ticks:</strong> which flags you ticked as checked, saved as short codes with the date (the newest 500). A code is worked out from the answer and the flag. It holds no text, and the text can't be read back from it. "Clear my ticks" in the extension's settings deletes them.</li>
@@ -97,6 +96,7 @@
       <li><strong>What R.O.S.E. learned:</strong> parts of Claude's answers you marked useful (up to 30, each up to 300 characters, with hidden details still as placeholders), in <code>.rose-for-claude/learned.json</code>. "Reset what R.O.S.E. learned" in the card clears them.</li>
       <li><strong>Your ticks:</strong> the same short codes, in <code>.rose-for-claude/ticks.json</code>.</li>
     </ul>
+    <p>If you export a settings file to share with a team, it holds your rules and names list in plain text. It goes only where you put it.</p>
     <p>We can't see any of this. To delete it, clear this site's data in your browser settings, use "Forget saved details", "Reset learning" and "Clear my ticks" in the extension, or remove the extension. For R.O.S.E. for Claude, remove the add-on in Claude's settings and delete the <code>.rose-for-claude</code> folder.</p>
     </section>
 
@@ -124,12 +124,24 @@
     <h2>Your choices and rights</h2>
     <p>Because we don't hold your text or your settings, there is nothing for us to look up, correct or delete. You stay in control of what's saved on your computer.</p>
     <p>Canada's federal privacy law for businesses (PIPEDA) applies to us. Under it, you can ask us what personal information we hold about you, ask us to correct it, and withdraw your consent. If you aren't satisfied with our answer, you can complain to the <a href="https://www.priv.gc.ca/" target="_blank" rel="noopener">Office of the Privacy Commissioner of Canada</a>.</p>
+    <h3>If you are in the EU, the UK or Switzerland</h3>
+    <p>We haven't checked our tools against GDPR, UK data protection law or Swiss law, and don't claim they comply. This is where data goes: your text and the real details are handled on your computer; the AI company receives what you send; GitHub, which hosts this website, sees ordinary visit data; we receive only emails you send us. You can also complain to the data protection authority where you live.</p>
+    </section>
+
+    <section aria-labelledby="unsuitable-h">
+    <h2 id="unsuitable-h">What R.O.S.E. isn't suitable for yet</h2>
+    <ul>
+      <li>Patient records covered by HIPAA or similar health law. Health information isn't hidden.</li>
+      <li>Criminal justice records.</li>
+      <li>Anything where one missed detail would do serious harm.</li>
+      <li>Work whose rules require an approved vendor or a signed agreement.</li>
+    </ul>
     </section>
 
     <section>
     <!-- P12.9 Other -->
     <h2>Children</h2>
-    <p>Our tools are not aimed at children.</p>
+    <p>Our tools are not aimed at children. Details about a child that you type are treated like any others: our tools don't send them to us, the AI company receives whatever isn't hidden, and health information isn't hidden.</p>
     </section>
 
     <section>
@@ -166,6 +178,7 @@
         <ul>
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="use.html">Install</a></li>
+          <li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -182,7 +195,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

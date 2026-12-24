@@ -54,7 +54,7 @@
         <li><strong>R.O.S.E. Shield checks it first.</strong> If it finds details your rules cover, it stops the send, swaps them for placeholders such as [NAME_1], and lists what it hid.</li>
         <li><strong>Read your message again.</strong> If a detail is still there, change it by hand.</li>
         <li><strong>Press Enter or Send again</strong> to send the safe version. The AI sees only the placeholders.</li>
-        <li><strong>Read the answer.</strong> Your details are put back in, on your screen only.</li>
+        <li><strong>Read the answer.</strong> Your details are put back in, on your screen only. Once you close the browser, the real details are deleted, so older chats show the placeholders.</li>
       </ol>
     </section>
 
@@ -62,8 +62,8 @@
     <section aria-labelledby="asks-h">
       <h2 id="asks-h">If it asks you something</h2>
       <ul>
-        <li><strong>“This may be a name.”</strong> It spotted a name that isn't on your list. Hide it, or say it's not a name. It remembers your answer.</li>
-        <li><strong>“This message has payment amounts.”</strong> Hide them, or send them as written.</li>
+        <li><strong>“This may be a name. Hide it?”</strong> It spotted a name that isn't on your list. Choose <strong>Hide it</strong> or <strong>It's not a name</strong>. It remembers your answer.</li>
+        <li><strong>“Hide the payment amounts?”</strong> Choose <strong>Hide them</strong> or <strong>Send them as written</strong>. Balances and totals count too.</li>
         <li><strong>“Your question suggests an answer.”</strong> AIs tend to agree with how a question is asked. Reword it, or send it as written. You can switch this note off.</li>
       </ul>
     </section>
@@ -71,8 +71,42 @@
     <!-- P14.5 Rules (moved here from P10) -->
     <section aria-labelledby="rules-h">
       <h2 id="rules-h">Help it catch more</h2>
-      <p>Click R.O.S.E. Shield's button, then <strong>Settings</strong>, and add your clients' names and any other private terms. It hides them every time. It can't spot health information, and it misses names, so this list matters.</p>
-      <p>Every rule starts on. To find out which ones you need, <a href="get-started.html">answer a few questions</a>: you get a short code to paste into Settings.</p>
+      <p>Shield misses some names, so give it a list. Health information isn't hidden, on the list or off it, unless you add the exact words yourself.</p>
+      <h3>Add a whole list of names</h3>
+      <ol>
+        <li>Click R.O.S.E. Shield's button, then <strong>Settings</strong>.</li>
+        <li>Under <strong>Names and terms to always hide</strong>, paste your list, one per line. A column copied from a spreadsheet works.</li>
+        <li>Click <strong>Save the list</strong>.</li>
+      </ol>
+      <p>It hides exactly what's on the list, ignoring capitals. If you write first names on their own, add those lines too. For a new class or caseload, replace the list. Product names and project code names can go there as well.</p>
+      <h3>Hide names without being asked</h3>
+      <p>In Settings, switch on <strong>Hide every name it spots without asking</strong>. It starts off. It suits names that are new every time. It still misses some, and may hide words that aren't names: each one gets a <strong>Not a name</strong> button.</p>
+      <p>Writing fiction with invented names? In Settings, under <strong>Before you send</strong>, switch off the names rule. Names on your list are still hidden.</p>
+    </section>
+
+    <!-- P14.6 Keeping something visible -->
+    <section aria-labelledby="keep-h">
+      <h2 id="keep-h">Keep something visible on purpose</h2>
+      <p>Sometimes the AI needs the real thing, such as the address in a property listing or the birth years in a family tree.</p>
+      <ul>
+        <li><strong>A name it asked about:</strong> choose <strong>It's not a name</strong>.</li>
+        <li><strong>An amount:</strong> choose <strong>Send them as written</strong>.</li>
+        <li><strong>Anything else:</strong> in Settings, under <strong>Before you send</strong>, switch that rule off, send, then switch it back on. A rule covers its whole group: the address rule also covers phone numbers and email addresses.</li>
+        <li><strong>A word on your list:</strong> take it off the list.</li>
+      </ul>
+    </section>
+
+    <!-- P14.7 Teams -->
+    <section aria-labelledby="team-h">
+      <h2 id="team-h">Share one setup with your team</h2>
+      <p>There is no R.O.S.E. server or admin panel. Instead, one person saves their setup as a file and the others load it.</p>
+      <ol>
+        <li>Set up your rules in Settings.</li>
+        <li>Under <strong>Share this setup with your team</strong>, click <strong>Save a setup file</strong>. Your names list is left out unless you tick <strong>Include my names list</strong>. With it, the file holds every name in plain text, so share it only with people who may see them.</li>
+        <li>Each person installs Shield, opens Settings and clicks <strong>Open a setup file</strong>. They see what will change, then click <strong>Apply these changes</strong>.</li>
+      </ol>
+      <p>Changes don't pass on by themselves: share a new file when the setup changes.</p>
+      <p>Only setting up for yourself? <a href="get-started.html">Answer a few questions</a> to get a short code to paste into Settings.</p>
     </section>
 
     <p class="page-end button-row">
@@ -102,7 +136,7 @@
         <h2>Use it</h2>
         <ul>
           <li><a href="get-started.html">Get started</a></li>
-          <li><a href="use.html">Install</a></li>
+          <li><a href="use.html">Install</a></li><li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -119,7 +153,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

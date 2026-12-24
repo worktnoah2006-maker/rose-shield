@@ -43,7 +43,7 @@
     <section aria-labelledby="choose-h">
       <h2 id="choose-h">Then you choose</h2>
       <ul>
-        <li><strong>Save a safe copy.</strong> The same file, with the details swapped for placeholders, saved to your Downloads folder. Attach that one instead. In the answer, your details are put back, on your screen only.</li>
+        <li><strong>Save a safe copy.</strong> The same file, with the details swapped for placeholders (stand-ins such as [NAME_1]), saved to your Downloads folder. Attach that one instead. In the answer, your details are put back, on your screen only.</li>
         <li><strong>Upload the original anyway.</strong></li>
         <li><strong>Cancel.</strong></li>
       </ul>
@@ -52,17 +52,21 @@
 
     <!-- P17.3 Kinds of file -->
     <section aria-labelledby="kinds-h">
-      <h2 id="kinds-h">What it can read</h2>
+      <h2 id="kinds-h">What is and isn't checked</h2>
       <table class="ref-table">
         <thead><tr><th scope="col">File</th><th scope="col">What happens</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Text files</th><td>Checked. The safe copy is the same kind of file.</td></tr>
+          <tr><th scope="row">Text files, such as .txt, .md, .json, .log, code and chess games (.pgn)</th><td>Checked. The safe copy is the same kind of file.</td></tr>
+          <tr><th scope="row">Spreadsheets saved as CSV (.csv, .tsv)</th><td>Checked cell by cell, using the column headings.</td></tr>
+          <tr><th scope="row">Excel (.xlsx)</th><td>Checked cell by cell, using the column headings. The safe copy is an Excel file with sheets, cells, formulas and basic formatting. Pictures, charts, macros and pivot tables are left out, and it tells you.</td></tr>
           <tr><th scope="row">Word (.docx)</th><td>Checked. The safe copy is a Word file. A paragraph can lose some formatting where a detail was hidden.</td></tr>
           <tr><th scope="row">PDF with text in it</th><td>Checked. The safe copy is a text file, without the layout.</td></tr>
-          <tr><th scope="row">Scanned pages and pictures</th><td>Not checked. It tells you, so you can look at the file yourself.</td></tr>
-          <tr><th scope="row">Older Word files (.doc) and everything else</th><td>Not checked. It tells you.</td></tr>
+          <tr><th scope="row">Old or other office files (.doc, .xls, .ods, .odt, Numbers, Pages)</th><td>Not checked. Save it as .docx or .xlsx first.</td></tr>
+          <tr><th scope="row">Photos, pictures and scanned pages, including a scanned PDF</th><td>Not checked. A photo of a passport or letter goes up as it is.</td></tr>
+          <tr><th scope="row">Presentations, zip files, sound, video and files with a password</th><td>Not checked.</td></tr>
         </tbody>
       </table>
+      <p>For a file it can't check, it tells you, so you can look at it yourself. Files over 20 MB aren't checked. Health details inside any file aren't hidden.</p>
     </section>
 
     <!-- P17.4 Limits -->
@@ -75,7 +79,7 @@
     <!-- P17.5 Claude's app -->
     <section aria-labelledby="app-h">
       <h2 id="app-h">In Claude's desktop app</h2>
-      <p><a href="use.html#claude-h">R.O.S.E. for Claude</a> hides details in files that Claude reads through it: text files up to 1 MB, and Word and PDF files up to 10 MB. The R.O.S.E. card lists what was hidden.</p>
+      <p><a href="claude.html">R.O.S.E. for Claude</a> hides details only in files that Claude opens through it. Attaching a file the usual way goes straight to Claude. Its page shows what to say to Claude, and which files it opens.</p>
     </section>
 
     <p class="page-end button-row">
@@ -105,7 +109,7 @@
         <h2>Use it</h2>
         <ul>
           <li><a href="get-started.html">Get started</a></li>
-          <li><a href="use.html">Install</a></li>
+          <li><a href="use.html">Install</a></li><li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -122,7 +126,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

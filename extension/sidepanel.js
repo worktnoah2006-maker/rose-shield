@@ -172,6 +172,7 @@
     if (state === 'downloadable') {
       const actions = make('div', 'actions');
       actions.appendChild(button('button', 'Download the browser’s AI', function () { startDownload(withJob); }));
+      box.appendChild(make('p', 'small', 'It needs Google Chrome, about 16 GB of memory and about 22 GB of free space.'));
       box.appendChild(actions);
     }
     if (state === 'downloading') {

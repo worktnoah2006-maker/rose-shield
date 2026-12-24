@@ -13,15 +13,15 @@
   <main class="page">
     <p class="brand">R.O.S.E. Shield</p>
     <h1>Settings</h1>
-    <p class="muted">Everything on this page is saved on this computer only. Nothing is sent to us.</p>
-    <p class="muted"><span class="rose-version"></span> · <a href="https://worktnoah2006-maker.github.io/rose-shield/use.html#whats-new" target="_blank" rel="noopener">Check for updates</a>. To update, download the new zip, replace your <code>rose-shield</code> folder with it, then click the reload arrow on R.O.S.E. Shield's card at <code>chrome://extensions</code> (or <code>edge://extensions</code>).</p>
+    <p class="muted">Everything on this page is saved on this computer only. Nothing is sent to us. Shield doesn’t encrypt your settings or your names list, so someone who can use your account on this computer could read them.</p>
+    <p class="muted"><span class="rose-version"></span> · <a href="https://worktnoah2006-maker.github.io/rose-shield/whats-new.html" target="_blank" rel="noopener">Check for updates</a>. To update, download the new zip, replace your <code>rose-shield</code> folder with it, then click the reload arrow on R.O.S.E. Shield's card at <code>chrome://extensions</code> (or <code>edge://extensions</code>). Your settings and names list stay.</p>
 
     <section aria-labelledby="mode-h">
       <h2 id="mode-h">What you use AI for</h2>
       <p class="muted">This sets which flags are on. You can still switch any flag on or off below.</p>
       <div class="rule-list" role="radiogroup" aria-labelledby="mode-h">
-        <label class="rule"><input type="radio" name="mode" value="everyday"> <span><strong>Everyday</strong>: questions about life, money, health, shopping or news. The legal flags (legal citations and court cases) are off.</span></label>
-        <label class="rule"><input type="radio" name="mode" value="work"> <span><strong>For my work</strong>: client work at a firm, such as law, accounting or advice. Every flag is on.</span></label>
+        <label class="rule"><input type="radio" name="mode" value="everyday"> <span><strong>Everyday</strong>: questions about life, money, shopping or news. The flag for court cases with no citation is off.</span></label>
+        <label class="rule"><input type="radio" name="mode" value="work"> <span><strong>For my work</strong>: client work, such as law, accounting or advice. Every flag is on.</span></label>
       </div>
       <p id="mode-done" class="muted" role="status"></p>
     </section>
@@ -36,32 +36,51 @@
     <section aria-labelledby="import-h">
       <h2 id="import-h">Import rules from the website</h2>
       <label class="field-label" for="import-code">Paste the rules code from the "Your starting setup" page of the R.O.S.E. website. It switches on the rules you chose there and switches off the rest.</label>
-      <textarea id="import-code" rows="2" spellcheck="false" placeholder="ROSE-RULES-2: …"></textarea>
+      <textarea id="import-code" rows="2" spellcheck="false" placeholder="ROSE-RULES-3: …"></textarea>
       <p class="row"><button type="button" class="button" id="import">Import</button> <span id="import-done" class="muted" role="status"></span></p>
     </section>
 
     <section aria-labelledby="out-h">
       <h2 id="out-h">Before you send</h2>
-      <p class="muted">R.O.S.E. Shield hides these details before your message reaches the AI, and puts them back in the answer.</p>
+      <p class="muted">R.O.S.E. Shield swaps these details for placeholders (stand-ins such as [NAME_1]) before your message reaches the AI, and puts them back in the answer on your screen.</p>
       <div id="rules-out" class="rule-list"></div>
+      <p id="not-hidden" class="readback"></p>
       <h3>Files you attach</h3>
-      <label class="rule"><input type="checkbox" id="uploads"> <span><strong>Check files I attach</strong> (text, Word and PDF files) for these details before they upload to ChatGPT or Claude, and offer a safe copy. Files are read on this computer only. Pictures and scanned pages can’t be read. If a site changes how uploads work, Shield may not see a file, so check what you attach.</span></label>
+      <label class="rule"><input type="checkbox" id="uploads"> <span><strong>Check files I attach</strong> (text, CSV, Excel .xlsx, Word .docx and PDF files) for these details before they upload to ChatGPT or Claude, and offer a copy with the details swapped. Files are read on this computer only. Pictures, scanned pages and older .doc and .xls files can’t be read: Shield tells you. If a site changes how uploads work, Shield may not see a file, so check what you attach.</span></label>
       <h3>A note on leading questions</h3>
       <label class="rule"><input type="checkbox" id="lead-note"> <span><strong>Show a note when my question suggests an answer</strong>, such as “this is fine, right?”. AIs tend to agree with how a question is asked. The note never changes your message, and sending again goes ahead.</span></label>
     </section>
 
     <section aria-labelledby="terms-h">
       <h2 id="terms-h">Names and terms to always hide</h2>
-      <label class="field-label" for="terms">One per line: client names, company names, project names or anything else private.</label>
-      <textarea id="terms" rows="6" spellcheck="false"></textarea>
+      <label class="field-label" for="terms">Clients, pupils, companies, projects or anything else private. Paste a whole list if you have one: one per line, or separated by commas.</label>
+      <textarea id="terms" rows="8" spellcheck="false" aria-describedby="terms-help"></textarea>
+      <p id="terms-help" class="muted">Each entry is hidden as you write it (capitals don’t matter), so add a first name on its own line if you use it alone. Repeats are dropped when you save. For a different class or group, replace the list and save again.</p>
       <p class="row"><button type="button" class="button" id="save-terms">Save the list</button> <span id="terms-saved" class="muted" role="status"></span></p>
+      <h3>Other names it spots</h3>
+      <label class="rule"><input type="checkbox" id="auto-names"> <span><strong>Hide every name it spots without asking.</strong> For when names are new every time and a list isn’t practical. It still misses some, and it may hide words that aren’t names: each one gets a “Not a name” button. When this is off, it asks first.</span></label>
+      <p class="muted">Writing fiction, or tired of questions about names? Switch off the names rule under “Before you send”. Names on your list are still hidden.</p>
     </section>
 
     <section aria-labelledby="notnames-h">
       <h2 id="notnames-h">Not names</h2>
-      <p class="muted">R.O.S.E. Shield asks before hiding a name that isn't on your list, such as "Sarah Chen". When you answer "Not a name", it remembers and won't ask about those words again.</p>
+      <p class="muted">When you answer “Not a name”, R.O.S.E. Shield remembers those words and won’t hide them or ask about them again.</p>
       <p id="notnames-list"></p>
-      <p class="row"><button type="button" class="button button-outline" id="clear-notnames">Clear the list</button> <span id="notnames-done" class="muted" role="status"></span></p>
+      <p class="row"><button type="button" class="button button-outline" id="clear-notnames">Clear the “Not names” list</button> <span id="notnames-done" class="muted" role="status"></span></p>
+    </section>
+
+    <section aria-labelledby="share-h">
+      <h2 id="share-h">Share this setup with your team</h2>
+      <p class="muted">Save your setup as a file and give it to the people you work with. Each of them opens it here, once. There’s no server and no account, so a later change means sharing a new file. The file holds your rules, “What you use AI for”, your own flags, the words you added and the “without asking” choice.</p>
+      <label class="rule"><input type="checkbox" id="share-names" aria-describedby="share-warn"> <span><strong>Include my names list.</strong> <span id="share-warn">The file will then hold every name and term on your list, in plain text. Share it only with people who may see them.</span></span></label>
+      <p class="row"><button type="button" class="button" id="share-save">Save a setup file</button> <button type="button" class="button button-outline" id="share-open">Open a setup file</button> <span id="share-done" class="muted" role="status"></span></p>
+      <input type="file" id="share-file" accept=".json,application/json" aria-label="Setup file" hidden>
+      <div id="share-preview" class="readback" role="group" aria-labelledby="share-preview-h" hidden>
+        <h3 id="share-preview-h" tabindex="-1">What this file will change</h3>
+        <ul id="share-changes"></ul>
+        <p class="muted">Nothing is removed from your lists.</p>
+        <p class="row"><button type="button" class="button" id="share-apply">Apply these changes</button> <button type="button" class="button button-outline" id="share-cancel">Cancel</button></p>
+      </div>
     </section>
 
     <section aria-labelledby="in-h">
@@ -77,7 +96,7 @@
       <div id="own-list"></div>
       <h3>Add a flag</h3>
       <div class="field"><label class="field-label" for="own-name">Name</label><input type="text" id="own-name" maxlength="40" placeholder="For example: US law"></div>
-      <div class="field"><label class="field-label" for="own-desc">What to flag</label><textarea id="own-desc" rows="2" placeholder="For example: mentions of United States laws, courts or agencies"></textarea></div>
+      <div class="field"><label class="field-label" for="own-desc">What to flag</label><textarea id="own-desc" rows="2" maxlength="500" placeholder="For example: mentions of United States laws, courts or agencies"></textarea></div>
       <div class="field"><label class="field-label" for="own-words">Example words or phrases (optional, one per line)</label><textarea id="own-words" rows="3" spellcheck="false"></textarea></div>
       <div class="field"><label class="field-label" for="own-level">How strong a sign</label><select id="own-level"></select></div>
       <p class="row"><button type="button" class="button" id="own-check">Check it</button> <span id="own-msg" class="muted" role="status"></span></p>
@@ -95,7 +114,7 @@
 
     <section aria-labelledby="learned-h">
       <h2 id="learned-h">What R.O.S.E. learned</h2>
-      <p class="muted">Your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Legal citations, cases with no citation, future dates, figures and the three agreement flags never drop below “Some sign” from clicks: only switching them off above does that. Parts you marked useful are kept as examples for the second opinion, with your saved details swapped for placeholders. All of this stays on this computer.</p>
+      <p class="muted">Your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Citations and references, cases with no citation, future dates, figures and the three agreement flags never drop below “Some sign” from clicks: only switching them off above does that. Parts you marked useful are kept as examples for the second opinion, with your saved details swapped for placeholders. All of this stays on this computer.</p>
       <div id="learned-levels"></div>
       <h3>Examples it learns from</h3>
       <div id="learned-examples"></div>
@@ -111,10 +130,10 @@
 
     <section aria-labelledby="saved-h">
       <h2 id="saved-h">Saved details</h2>
-      <p class="muted">To put your details back in answers, even after a page reloads, R.O.S.E. Shield keeps each hidden detail and its placeholder on this computer.</p>
+      <p class="muted">To put your details back in answers, R.O.S.E. Shield keeps each real detail and its placeholder in the browser’s memory. They’re never written to disk, and they’re deleted when you close the browser (its last window), or when Shield is updated or reloaded. After that, older chats show the placeholders.</p>
       <p id="saved-count"></p>
       <p class="row"><button type="button" class="button button-outline" id="forget">Forget saved details</button> <span id="forget-done" class="muted" role="status"></span></p>
-      <p class="muted">After forgetting, placeholders in older answers can no longer be put back.</p>
+      <p class="muted">This deletes them now, without waiting for you to close the browser.</p>
     </section>
 
     <section aria-labelledby="fb-h">
@@ -132,6 +151,7 @@
   <script src="store.js"></script>
   <script src="ai-check.js"></script>
   <script src="ai-status.js"></script>
+  <script src="setup-file.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

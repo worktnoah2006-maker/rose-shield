@@ -14,9 +14,13 @@ window.ROSE = (function () {
 
   // Answer choices. The key is stored; the label is shown.
   const CHOICES = {
+    // What the person uses AI for. "personal" skips every question about a business.
+    for: { personal: 'For me', work: 'For work' },
     business: {
-      law: 'Law', accounting: 'Accounting', consulting: 'Consulting',
-      financial: 'Financial advice', therapy: 'Therapy or counselling', other: 'Other',
+      law: 'Law', accounting: 'Accounting', consulting: 'Consulting', financial: 'Financial advice',
+      therapy: 'Therapy or counselling', health: 'Health and care', education: 'Education',
+      trades: 'Shop or trades', hospitality: 'Hospitality', property: 'Property', engineering: 'Engineering',
+      charity: 'Charity', media: 'Writing, marketing or media', other: 'Other',
     },
     size: {
       solo: 'Just me', small: '2–10 people', medium: '11–50 people',
@@ -27,7 +31,7 @@ window.ROSE = (function () {
     },
     info: {
       names: 'Client or customer names',
-      ids: 'ID numbers, such as Social Insurance or Social Security numbers',
+      ids: 'ID numbers, such as Social Insurance, passport, NHS or tax numbers',
       accounts: 'Account or card numbers',
       health: 'Health information',
       cases: 'Case, file or order numbers',
@@ -72,16 +76,25 @@ window.ROSE = (function () {
   // Group names used in "Common for …" reasons.
   const BUSINESS_GROUP = {
     law: 'law firms', accounting: 'accounting firms', consulting: 'consulting firms',
-    financial: 'financial advisers', therapy: 'therapy and counselling practices', other: 'most businesses',
+    financial: 'financial advisers', therapy: 'therapy and counselling practices',
+    health: 'health and care providers', education: 'schools and education', trades: 'shops and trades',
+    hospitality: 'hospitality businesses', property: 'property businesses', engineering: 'engineering firms',
+    charity: 'charities', media: 'writing, marketing and media work', other: 'most businesses',
+  };
+
+  // Answers people can give that no rule covers. Pages show the sentence instead of a rule (0.5.0:
+  // health details can't be recognized, so there is no rule that says they are hidden).
+  const NOT_HIDDEN = {
+    health: 'R.O.S.E. doesn’t hide health information, such as conditions, medicines or test results, so leave it out or add the exact words to your own list.',
   };
 
   // Every rule R.O.S.E. Shield can suggest.
   // side "out" = before sending (hide or warn); side "in" = in the AI's answer (flag).
   const OUT_RULES = [
     { id: 'names',     side: 'out', text: 'Never send client or customer names.' },
-    { id: 'ids',       side: 'out', text: 'Hide ID numbers, such as Social Insurance and Social Security numbers.' },
-    { id: 'accounts',  side: 'out', text: 'Hide account and card numbers.' },
-    { id: 'health',    side: 'out', text: 'Hide health information.' },
+    { id: 'ids',       side: 'out', text: 'Hide ID numbers, such as Social Insurance, passport, NHS and tax numbers.' },
+    { id: 'accounts',  side: 'out', text: 'Hide account and card numbers, including IBANs.' },
+    { id: 'secrets',   side: 'out', text: 'Hide passwords and access keys.' },
     { id: 'cases',     side: 'out', text: 'Hide case, file and order numbers.' },
     { id: 'addresses', side: 'out', text: 'Hide home addresses and phone numbers.' },
     { id: 'payments',  side: 'out', text: 'Warn me before sending payment amounts.' },
@@ -101,7 +114,15 @@ window.ROSE = (function () {
     accounting: ['names', 'ids', 'accounts', 'payments'],
     consulting: ['names', 'payments', 'interest'],
     financial: ['names', 'ids', 'accounts', 'interest'],
-    therapy: ['names', 'health'],
+    therapy: ['names'],
+    health: ['names', 'ids', 'addresses', 'nosource'],
+    education: ['names', 'ids', 'citation'],
+    trades: ['names', 'addresses', 'payments'],
+    hospitality: ['names', 'ids', 'accounts', 'cases'],
+    property: ['names', 'addresses', 'payments'],
+    engineering: ['names', 'cases', 'citation', 'number'],
+    charity: ['names', 'addresses', 'payments', 'number'],
+    media: ['names', 'nosource', 'number'],
     other: ['names'],
   };
 
@@ -110,21 +131,25 @@ window.ROSE = (function () {
 
   /* ---------- Saving in this browser ---------- */
 
+  const RULES_VERSION = 4;
+
   // Saves from before the 11 flag types used 4 broad flag rules: switch each to the types it covered.
   // The two types with no older rule (certain, future) start on. Saves from before 0.3 (version 2)
-  // get the 4 answer-quality types switched on.
+  // get the 4 answer-quality types switched on. Saves from before 0.5 (version 3) lose the health
+  // rule, which never worked, and get the rule for passwords and access keys.
   function upgrade(data) {
-    if (!data || !Array.isArray(data.rules) || data.rulesVersion === 3) return data;
+    if (!data || !Array.isArray(data.rules) || data.rulesVersion === RULES_VERSION) return data;
     const next = [];
     function add(id) { if (next.indexOf(id) === -1) next.push(id); }
-    if (data.rulesVersion === 2) data.rules.forEach(add);
+    if (data.rulesVersion === 2 || data.rulesVersion === 3) data.rules.forEach(add);
     else {
       data.rules.forEach(function (id) { (F.OLD_IDS[id] || [id]).forEach(add); });
       ['certain', 'future'].forEach(add);
     }
-    F.NEW_IN_03.forEach(add);
+    if (data.rulesVersion !== 3) F.NEW_IN_03.forEach(add);
+    add('secrets');
     data.rules = RULES.map(function (r) { return r.id; }).filter(function (id) { return next.indexOf(id) !== -1; });
-    data.rulesVersion = 3;
+    data.rulesVersion = RULES_VERSION;
     return data;
   }
 
@@ -132,7 +157,7 @@ window.ROSE = (function () {
     try { return upgrade(JSON.parse(localStorage.getItem(STORAGE_KEY))) || null; } catch (e) { return null; }
   }
   function save(data) {
-    if (data && Array.isArray(data.rules)) data.rulesVersion = 3;
+    if (data && Array.isArray(data.rules)) data.rulesVersion = RULES_VERSION;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
   }
 
@@ -145,22 +170,28 @@ window.ROSE = (function () {
     if (!answers) { DEFAULT_RULES.forEach(function (id) { add(id, 'A good place to start.'); }); return order(why); }
 
     (answers.info || []).forEach(function (id) {
-      add(id, 'You said you handle ' + REASON_WORDS.info[id] + '.');
+      if (!NOT_HIDDEN[id] && REASON_WORDS.info[id]) add(id, 'You said you handle ' + REASON_WORDS.info[id] + '.');
     });
     const worries = answers.worries || [];
     if (worries.indexOf('leak') !== -1) {
       add('names', "You're worried about sensitive data leaking.");
       add('ids', "You're worried about sensitive data leaking.");
+      add('secrets', "You're worried about sensitive data leaking.");
     }
     Object.keys(WORRY_FLAGS).forEach(function (worry) {
       if (worries.indexOf(worry) === -1) return;
       WORRY_FLAGS[worry].forEach(function (id) { add(id, "You're worried about " + REASON_WORDS.worries[worry] + '.'); });
     });
-    if (answers.checks === 'nobody') {
+    // Someone using AI for themselves never sees a reason about a business.
+    const personal = answers.for === 'personal';
+    if (answers.checks === 'nobody' && !personal) {
       F.IDS.forEach(function (id) { add(id, 'Nobody checks AI work at your business today.'); });
     }
-    const business = answers.business || 'other';
-    (BUSINESS_DEFAULTS[business] || []).forEach(function (id) { add(id, 'Common for ' + BUSINESS_GROUP[business] + '.'); });
+    const business = BUSINESS_DEFAULTS[answers.business] ? answers.business : 'other';
+    if (!personal) (BUSINESS_DEFAULTS[business] || []).forEach(function (id) { add(id, 'Common for ' + BUSINESS_GROUP[business] + '.'); });
+    // Every hiding rule starts on too, whatever the answers were: the answers only change the reason
+    // shown, so answering the questions never hides less than skipping them (0.5.0).
+    OUT_RULES.forEach(function (r) { add(r.id, 'On by default, so nothing is left out. Switch it off if you don’t need it.'); });
     // Every flag type starts on: R.O.S.E. Shield leans towards flagging, and you can switch any of them off.
     F.IDS.forEach(function (id) { add(id, 'On by default. Switch it off if you don’t need it.'); });
     return order(why);
@@ -181,13 +212,14 @@ window.ROSE = (function () {
   function ruleById(id) { return RULES.find(function (r) { return r.id === id; }); }
 
   /* ---------- Rules code: P8 → the extension's settings page ---------- */
-  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-2: names, cases, citation".
+  // A short, readable code listing the rules switched on, e.g. "ROSE-RULES-3: names, cases, citation".
   // It holds rule names only, never answers or details. The visitor copies it on P8 and pastes it
   // into the extension's "Import rules from the website" box.
   // Version 2 (0.3) knows the answer-quality types. A version 1 code was made before they existed,
-  // so they're switched on when it's read, as they are for everyone else.
-  const CODE_PREFIX = 'ROSE-RULES-2:';
-  const OLD_PREFIX = 'ROSE-RULES-1:';
+  // so they're switched on when it's read, as they are for everyone else. Version 3 (0.5) has the
+  // rule for passwords and access keys, switched on when an older code is read, and no health rule.
+  const CODE_PREFIX = 'ROSE-RULES-3:';
+  const OLD_PREFIXES = ['ROSE-RULES-1:', 'ROSE-RULES-2:'];
   function rulesCode(rules) {
     const on = RULES.map(function (r) { return r.id; }).filter(function (id) { return rules.indexOf(id) !== -1; });
     return CODE_PREFIX + ' ' + on.join(', ');
@@ -196,15 +228,16 @@ window.ROSE = (function () {
   function readRulesCode(text) {
     const s = String(text || '').trim();
     const up = s.toUpperCase();
-    const prefix = up.indexOf(CODE_PREFIX) === 0 ? CODE_PREFIX : up.indexOf(OLD_PREFIX) === 0 ? OLD_PREFIX : null;
+    const prefix = [CODE_PREFIX].concat(OLD_PREFIXES).find(function (x) { return up.indexOf(x) === 0; });
     if (!prefix) return null;
     const ids = s.slice(prefix.length).split(/[\s,]+/).filter(Boolean);
-    if (prefix === OLD_PREFIX) F.NEW_IN_03.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+    if (prefix === OLD_PREFIXES[0]) F.NEW_IN_03.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+    if (prefix !== CODE_PREFIX && ids.indexOf('secrets') === -1) ids.push('secrets');
     return RULES.map(function (r) { return r.id; }).filter(function (id) { return ids.indexOf(id) !== -1; });
   }
 
   return {
-    CHOICES: CHOICES, RULES: RULES, FAMILIES: F.FAMILIES,
+    CHOICES: CHOICES, NOT_HIDDEN: NOT_HIDDEN, RULES: RULES, FAMILIES: F.FAMILIES,
     load: load, save: save, suggest: suggest, activeRules: activeRules, ruleById: ruleById,
     rulesCode: rulesCode, readRulesCode: readRulesCode,
   };

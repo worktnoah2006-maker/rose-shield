@@ -10,8 +10,8 @@ window.ROSE_AGENT_QUESTIONS = (function () {
     return s.length > 160 ? s.slice(0, 157).replace(/\s+\S*$/, '') + '…' : s;
   }
   const ASK = {
-    citation: function (q) { return 'You cited "' + q + '". What is the full citation, and which part of the decision supports the point you used it for?'; },
-    casename: function (q) { return 'You mentioned "' + q + '". What is its full citation, and which part of the decision supports the point you used it for?'; },
+    citation: function (q) { return 'You cited "' + q + '". What is the full reference, where can I look it up, and which part of it supports the point you used it for?'; },
+    casename: function (q) { return 'You mentioned "' + q + '". What is its full citation, and which part of it supports the point you used it for?'; },
     nosource: function (q) { return 'What is the specific source for "' + q + '"? Please name the author or organization, the date, and where I can find it.'; },
     number: function (q) { return 'Where does the figure in "' + q + '" come from? Please name the source, its date, and where I can find it.'; },
     nosources: function (q) { return 'Please list the sources for the main claims in your answer, including "' + q + '": author or organization, date, and where I can find each one.'; },

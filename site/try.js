@@ -1,38 +1,31 @@
 /*
  * P9 "Try R.O.S.E. Shield": the practice demo.
  * 1. Shows the visitor's rules (saved on P8, or our starting rules).
- * 2. Lets them pick a ready-made example (examples.js) for a type of business.
- * 3. On "Send": details covered by a rule fade into placeholders; payment
- *    amounts ask first if the warn rule is on.
- * 4. The ready-made AI answer arrives, placeholders fade back into the real
- *    details, and parts covered by a flag rule light up in their level's colour,
- *    with the flag's name and reason (flag types and levels come from flags.js).
- * 5. A summary lists what was hidden, flagged, or let through because a rule was off.
- * Timings are the millisecond numbers in send() and showReply().
+ * 2. Lets them pick a ready-made example (examples.js) from a group.
+ * 3. On "Send": the message goes through the real engine (engine.js) with their rules. As in the
+ *    extension, it asks first about names it isn't sure of and about payment amounts.
+ * 4. The ready-made AI answer goes through the real checks, so the flags are the ones the extension's
+ *    own checks would raise. The second opinion isn't part of the demo.
+ * 5. A summary lists what was hidden, what was left, and what was flagged.
  */
 (function () {
   const saved = ROSE.load();
   const rules = ROSE.activeRules(saved);
   const on = function (id) { return rules.indexOf(id) !== -1; };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // How each kind of detail is shown as a placeholder, and named in the summary.
-  const PLACEHOLDER = {
-    names: 'NAME', ids: 'ID_NUMBER', accounts: 'ACCOUNT', health: 'HEALTH_INFO',
-    cases: 'CASE_NUMBER', payments: 'AMOUNT', addresses: 'ADDRESS',
-  };
-  const DETAIL_NAME = {
-    names: 'name', ids: 'ID number', accounts: 'account number', health: 'health detail',
-    cases: 'case or file number', payments: 'payment amount', addresses: 'address or phone number',
-  };
+  const E = window.ROSE_ENGINE;
   const FLAGS = window.ROSE_FLAGS;
   const VIEW = window.ROSE_VIEW;
+  const HEALTH = (ROSE.NOT_HIDDEN && ROSE.NOT_HIDDEN.health) || 'Health information isn’t hidden: R.O.S.E. Shield can’t spot it.';
+  // Every rule there is, to work out what a switched-off rule would have caught.
+  const ALL = ROSE.RULES.map(function (r) { return r.id; });
   document.head.appendChild(document.createElement('style')).textContent = VIEW.CSS;
 
   const $ = function (id) { return document.getElementById(id); };
   let timers = [];
   function later(fn, ms) { timers.push(setTimeout(fn, reduceMotion ? 0 : ms)); }
   function stopAll() { timers.forEach(clearTimeout); timers = []; }
+  function scrollTo(el) { el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
 
   /* ---------- P9.2 The rules in use ---------- */
 
@@ -77,21 +70,29 @@
 
   /* ---------- P9.3 Pick an example ---------- */
 
+  // The group that fits the quiz answers. Without answers, "Everyday".
+  const FOR_BUSINESS = { law: 'law', accounting: 'accounting', consulting: 'consulting', financial: 'financial', therapy: 'therapy',
+    health: 'health', education: 'student', trades: 'shop', media: 'writing' };
+  function startGroup() {
+    const a = saved && saved.answers;
+    if (!a || a.for === 'personal') return 'everyday';
+    return FOR_BUSINESS[a.business] || 'other';
+  }
+
   const select = $('business-select');
-  Object.keys(ROSE.CHOICES.business).forEach(function (key) {
+  ROSE_GROUPS.forEach(function (g) {
     const opt = document.createElement('option');
-    opt.value = key;
-    opt.textContent = ROSE.CHOICES.business[key];
+    opt.value = g.id;
+    opt.textContent = g.label;
     select.appendChild(opt);
   });
-  select.value = (saved && saved.answers && saved.answers.business) || 'other';
-
-  let example = null;
+  select.value = startGroup();
+  function group() { return ROSE_GROUPS.find(function (g) { return g.id === select.value; }); }
 
   function showExampleChoices() {
     const box = $('example-chips');
     box.innerHTML = '';
-    ROSE_EXAMPLES[select.value].forEach(function (ex, i) {
+    group().examples.forEach(function (ex, i) {
       const label = document.createElement('label');
       label.className = 'chip';
       const input = document.createElement('input');
@@ -105,71 +106,68 @@
       label.append(input, span);
       box.appendChild(label);
     });
-    loadExample(ROSE_EXAMPLES[select.value][0]);
+    loadExample(group().examples[0]);
   }
   select.addEventListener('change', showExampleChoices);
 
-  /* ---------- Building the text ---------- */
+  /* ---------- Running the real engine ---------- */
 
-  // Give each distinct detail a numbered placeholder in the extension's style, like [NAME_1].
-  function placeholders(ex) {
-    const map = {};
-    const count = {};
-    ex.message.concat(ex.reply).forEach(function (p) {
-      if (typeof p !== 'object' || !p.d) return;
-      const key = p.d + '|' + p.v;
-      if (map[key]) return;
-      // A phone number filed under 'addresses' is shown as PHONE, as the extension does.
-      const kind = p.d === 'addresses' && /^[\d()+.\s-]+$/.test(p.v) ? 'PHONE' : PLACEHOLDER[p.d];
-      count[kind] = (count[kind] || 0) + 1;
-      map[key] = '[' + kind + '_' + count[kind] + ']';
+  let example = null;
+  let vault = null;
+  let choices = {};     // nameChoice and amountChoice, as the visitor answers
+  let result = null;    // what protect() returned
+
+  function protect(ruleIds, v, more) {
+    return E.protect(example.message, Object.assign({ rules: ruleIds, terms: example.terms || [], notNames: [], vault: v }, more));
+  }
+  // Everything Shield would hide with these rules, if every question were answered "Hide".
+  function spotted(ruleIds) { return protect(ruleIds, new E.Vault(), { nameChoice: 'hide', amountChoice: 'hide' }).hidden; }
+
+  // Put text in an element, with every one of these words wrapped in a tag.
+  function fill(el, text, words, tag, cls) {
+    const found = [];
+    words.forEach(function (w) {
+      for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + w.length)) found.push({ start: i, end: i + w.length });
     });
-    return map;
+    found.sort(function (a, b) { return a.start - b.start || b.end - a.end; });
+    el.textContent = '';
+    let at = 0;
+    found.forEach(function (f) {
+      if (f.start < at) return;
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      n.textContent = text.slice(f.start, f.end);
+      el.append(text.slice(at, f.start), n);
+      at = f.end;
+    });
+    el.append(text.slice(at));
   }
 
-  function token(p, ph) {
-    const span = document.createElement('span');
-    span.className = 'token real';
-    span.dataset.d = p.d;
-    span.dataset.real = p.v;
-    span.dataset.ph = ph;
-    span.textContent = p.v;
-    return span;
-  }
-
-  function swap(el, toPlaceholder) {
-    el.classList.add('fading');
-    later(function () {
-      el.textContent = toPlaceholder ? el.dataset.ph : el.dataset.real;
-      el.classList.toggle('ph', toPlaceholder);
-      el.classList.toggle('real', !toPlaceholder);
-      el.classList.remove('fading');
-    }, 250);
+  function unique(items) { return items.filter(function (x, i) { return items.indexOf(x) === i; }); }
+  function values(list) { return unique(list.map(function (x) { return x.value; })); }
+  function listText(items) {
+    if (items.length <= 1) return items.join('');
+    return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
   }
 
   /* ---------- Reset and load ---------- */
-
-  let map = {};
-  let hidden = {};       // detail key -> true if it was hidden
-  let paymentChoice = null;
 
   function loadExample(ex) {
     stopAll();
     hideTip();
     example = ex;
-    map = placeholders(ex);
-    hidden = {};
-    paymentChoice = null;
-    const msg = $('message-text');
-    msg.innerHTML = '';
-    ex.message.forEach(function (p) {
-      msg.append(typeof p === 'string' ? p : token(p, map[p.d + '|' + p.v]));
-    });
+    vault = new E.Vault();
+    choices = {};
+    result = null;
+    fill($('message-text'), ex.message, values(spotted(rules)), 'u');
+    $('list-note').hidden = !ex.terms;
+    $('list-note').textContent = ex.terms ? 'For this example, “' + ex.terms.join('”, “') + '” is on your own list of names and terms to always hide.' : '';
+    $('health-note').hidden = !ex.health;
+    $('health-note').textContent = ex.health ? HEALTH + ' Here, ' + listText(ex.health.map(function (w) { return '“' + w + '”'; })) + ' would reach the AI as written.' : '';
     ['out-section', 'in-section', 'done-section', 'warn', 'out-stage', 'reply-box', 'panel'].forEach(function (id) { $(id).hidden = true; });
     $('typing').classList.remove('show');
     $('out-note').textContent = '';
     $('in-note').textContent = '';
-    document.querySelectorAll('#warn .choice').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); b.disabled = false; });
     $('send').disabled = false;
   }
 
@@ -178,137 +176,127 @@
   $('send').addEventListener('click', function () {
     $('send').disabled = true;
     $('out-section').hidden = false;
-    const payment = example.message.find(function (p) { return typeof p === 'object' && p.d === 'payments'; });
-    if (payment && on('payments')) {
-      $('warn-amount').textContent = payment.v;
-      $('warn').hidden = false;
-      $('out-section').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    } else {
-      sendMessage();
-    }
+    step();
+    scrollTo($('out-section'));
   });
 
-  document.querySelectorAll('#warn .choice').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      if (paymentChoice) return;
-      paymentChoice = btn.dataset.choice;
-      btn.setAttribute('aria-pressed', 'true');
-      document.querySelectorAll('#warn .choice').forEach(function (b) { b.disabled = true; });
-      sendMessage();
-    });
-  });
-
-  function shouldHide(d) {
-    if (d === 'payments') return paymentChoice === 'hide';
-    return on(d);
+  // Ask the next question, or send. Names are asked about first, then amounts, as in the extension.
+  function step() {
+    const r = protect(rules, vault, choices);
+    if (r.status !== 'needs-choice') { result = r; send(); return; }
+    const names = r.warned.filter(function (w) { return w.ask === 'name' && !choices.nameChoice; });
+    const asked = names.length ? names : r.warned.filter(function (w) { return w.ask === 'amount'; });
+    const list = unique(asked.map(function (w) { return w.text; }));
+    const one = list.length === 1;
+    // The same words as the extension's notice.
+    $('warn-what').textContent = names.length
+      ? (one ? 'This may be a name. Hide it?' : 'These may be names. Hide them?')
+      : 'Hide the payment amounts?';
+    $('warn-why').textContent = 'Your message hasn’t been sent yet. ' + (names.length
+      ? (one ? list[0] + ' isn’t on your list' : list.join(', ') + ' aren’t on your list') + ', so Shield can’t be sure ' + (one ? 'it’s a person' : 'they’re people') + '. It asks rather than guess.'
+      : 'It has ' + list.join(', ') + ', and your rules say to ask first: the AI sometimes needs the figures to help. Balances, totals and prices count too.');
+    $('warn-hide').textContent = names.length && one ? 'Hide it' : 'Hide them';
+    $('warn-send').textContent = names.length ? (one ? 'It’s not a name' : 'None are names') : 'Send them as written';
+    const answer = function (choice) {
+      return function () {
+        choices[names.length ? 'nameChoice' : 'amountChoice'] = choice;
+        $('warn').hidden = true;
+        step();
+      };
+    };
+    $('warn-hide').onclick = answer('hide');
+    $('warn-send').onclick = answer('send');
+    $('warn').hidden = false;
+    $('warn').focus({ preventScroll: true });
   }
 
-  function sendMessage() {
-    const out = $('out-text');
-    out.innerHTML = '';
-    const toHide = [];
-    example.message.forEach(function (p) {
-      if (typeof p === 'string') { out.append(p); return; }
-      const t = token(p, map[p.d + '|' + p.v]);
-      out.append(t);
-      if (shouldHide(p.d)) { toHide.push(t); hidden[p.d + '|' + p.v] = true; }
-    });
+  // The finished message goes in at once, so this box never shows a detail that is about to be hidden.
+  function send() {
+    const n = result.hidden.length;
+    fill($('out-text'), result.safeText, unique(result.hidden.map(function (h) { return h.placeholder; })), 'span', 'token ph');
     $('out-stage').hidden = false;
-    $('out-section').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    toHide.forEach(function (t, i) { later(function () { swap(t, true); }, 600 + i * 600); });
-    const doneAt = 600 + toHide.length * 600 + 300;
-    later(function () {
-      $('out-note').textContent = toHide.length
-        ? toHide.length + (toHide.length === 1 ? ' detail was' : ' details were') + ' replaced with placeholders. This is all the AI sees.'
-        : 'No details were hidden, because none of your rules cover them. This is all the AI sees.';
-      later(showReply, 900);
-    }, doneAt);
+    $('out-note').textContent = (n
+      ? (n === 1 ? '1 detail was swapped for a placeholder' : n + ' details were swapped for placeholders') + ' (a stand-in such as [NAME_1]). This is all the AI sees.'
+      : 'Nothing was hidden. The AI sees the message as written.') +
+      ' In the extension, you read this and press Send again.';
+    later(showReply, 900);
   }
 
   /* ---------- P9.6 The AI's answer ---------- */
 
+  function check(flagOn) {
+    // The AI only ever had the placeholders, so its answer uses them. check() puts the details back.
+    return E.check(vault.hideKnown(example.reply), { vault: vault, userMessage: example.message, flagOn: flagOn });
+  }
+
   function showReply() {
     $('in-section').hidden = false;
-    $('in-section').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    scrollTo($('in-section'));
     $('typing').classList.add('show');
     later(function () {
       $('typing').classList.remove('show');
-      const reply = $('reply-text');
-      reply.innerHTML = '';
-      const restore = [];
-      const flags = [];
-      example.reply.forEach(function (p) {
-        if (typeof p === 'string') { reply.append(p); return; }
-        if (p.d) {
-          const t = token(p, map[p.d + '|' + p.v]);
-          if (hidden[p.d + '|' + p.v]) {
-            t.textContent = t.dataset.ph;
-            t.className = 'token ph';
-            restore.push(t);
-          }
-          reply.append(t);
-          return;
-        }
-        const span = document.createElement('span');
-        span.textContent = p.v;
-        if (on(p.f)) {
-          span.className = 'flag-mark lvl-' + FLAGS.TYPES[p.f].level;
-          span.tabIndex = 0;
-          span.setAttribute('role', 'button');
-          span.dataset.flag = p.f;
-          span.dataset.reason = p.why;
-          span.setAttribute('aria-label', p.v + ' Flag: ' + FLAGS.TYPES[p.f].label + '. ' + FLAGS.lead(p.f) + p.why);
-          wireFlag(span);
-          flags.push(span);
-        }
-        reply.append(span);
-      });
+      const found = check(on);
+      const marks = drawReply(found);
       $('reply-box').hidden = false;
-      // Put the real details back, one at a time.
-      restore.forEach(function (t, i) { later(function () { swap(t, false); }, 700 + i * 500); });
-      let t = 700 + restore.length * 500 + 300;
-      // Light up the flagged parts, one at a time.
-      flags.forEach(function (f, i) { later(function () { f.classList.add('on'); }, t + i * 450); });
-      t += flags.length * 450 + 200;
-      later(function () {
-        $('in-note').textContent = flags.length
-          ? FLAGS.countLine(flags.map(function (f) { return f.dataset.flag; })) + ' The list below explains each one.'
-          : 'Nothing was flagged, because none of your flag rules apply to this answer.';
-        showPanel(flags);
-        showSummary(restore.length, flags.length);
-      }, t);
-    }, 1300);
+      marks.forEach(function (m, i) { later(function () { m.classList.add('on'); }, 300 + i * 350); });
+      $('in-note').textContent = (result.hidden.length && found.restoredCount ? 'Your details are back, on your screen only. ' : '') +
+        (found.flags.length
+          ? FLAGS.countLine(found.flags.map(function (f) { return f.level; })) + ' The list below explains each one.'
+          : 'No flags on this answer. That doesn’t mean it has been checked: look at anything you’ll rely on.');
+      showPanel(found);
+      showSummary(found);
+    }, 1100);
+  }
+
+  function drawReply(found) {
+    const box = $('reply-text');
+    const spans = [];
+    found.flags.forEach(function (f) {
+      if (f.start >= 0) [f].concat(f.also).forEach(function (s) { spans.push({ start: s.start, end: s.end, f: f }); });
+    });
+    spans.sort(function (a, b) { return a.start - b.start; });
+    box.textContent = '';
+    let at = 0;
+    const marks = spans.map(function (s) {
+      const span = document.createElement('span');
+      span.className = 'flag-mark lvl-' + s.f.level;
+      span.textContent = found.text.slice(s.start, s.end);
+      span.tabIndex = 0;
+      span.setAttribute('role', 'button');
+      span.setAttribute('aria-label', span.textContent + ' Flag: ' + s.f.parts.map(function (p) {
+        return FLAGS.TYPES[p.id].label + '. ' + FLAGS.lead(p.id, p.level) + p.reason;
+      }).join(' '));
+      wireFlag(span, s.f.parts);
+      box.append(found.text.slice(at, s.start), span);
+      at = s.end;
+      return span;
+    });
+    box.append(found.text.slice(at));
+    return marks;
   }
 
   /* ---------- The map and checklist, as in the real panel ---------- */
 
-  function showPanel(marks) {
+  function showPanel(found) {
     const panel = $('panel');
-    panel.hidden = !marks.length;
-    if (!marks.length) return;
-    // Where each flag sits in the answer, strongest first, as in the extension.
-    const box = $('reply-text');
-    const list = marks.map(function (m) {
-      const r = document.createRange();
-      r.setStart(box, 0);
-      r.setEndBefore(m);
-      const start = r.toString().length;
-      return { mark: m, start: start, end: start + m.textContent.length, level: FLAGS.TYPES[m.dataset.flag].level, title: FLAGS.TYPES[m.dataset.flag].label, ticked: false };
-    }).sort(function (a, b) { return FLAGS.LEVELS[b.level].rank - FLAGS.LEVELS[a.level].rank || a.start - b.start; });
-    list.forEach(function (f, i) { f.n = i + 1; });
-    const rows = VIEW.layout(box.textContent, list);
+    panel.hidden = !found.flags.length;
+    if (!found.flags.length) return;
+    const list = found.flags.map(function (f, i) {
+      return { f: f, n: i + 1, start: f.start, end: f.end, also: f.also, level: f.level, title: FLAGS.TYPES[f.parts[0].id].label, ticked: false };
+    });
+    const rows = VIEW.layout(found.text, list);
     (function draw() {
       VIEW.keepFocus(panel, function () {
         panel.textContent = '';
         panel.appendChild(VIEW.top({ rows: rows, flags: list, onPick: function (n) { VIEW.goTo(panel, n); } }));
         const ol = document.createElement('ol');
         ol.className = 'rv-list';
-        list.forEach(function (f) {
+        list.forEach(function (x) {
           ol.appendChild(VIEW.item({
-            n: f.n, level: f.level, title: f.title, type: f.mark.dataset.flag, quote: f.mark.textContent.trim(),
-            reasons: [{ title: f.title, lead: FLAGS.lead(f.mark.dataset.flag), reason: f.mark.dataset.reason }],
-            open: f.open, onOpen: function (v) { f.open = v; },
-            ticked: f.ticked, onTick: function (v) { f.ticked = v; draw(); },
+            n: x.n, level: x.level, title: x.title, type: x.f.parts[0].id, quote: x.f.text.trim(), count: x.f.count,
+            reasons: x.f.parts.map(function (p) { return { title: FLAGS.TYPES[p.id].label, lead: FLAGS.lead(p.id, p.level), reason: p.reason }; }),
+            open: x.open, onOpen: function (v) { x.open = v; },
+            ticked: x.ticked, onTick: function (v) { x.ticked = v; draw(); },
           }));
         });
         panel.appendChild(ol);
@@ -331,9 +319,9 @@
     tip.style.left = left + 'px';
     tip.style.top = (last.bottom - box.top + 8) + 'px';
   }
-  function showTip(mark) {
+  function showTip(mark, parts) {
     stage.querySelectorAll('.flag-mark').forEach(function (m) { m.classList.toggle('active', m === mark); });
-    FLAGS.fillTip(tip, mark.dataset.flag, mark.dataset.reason);
+    FLAGS.fillTip(tip, parts);
     tip.hidden = false;
     placeTip(mark);
   }
@@ -342,16 +330,16 @@
     pinned = null;
     stage.querySelectorAll('.flag-mark').forEach(function (m) { m.classList.remove('active'); });
   }
-  function wireFlag(mark) {
-    mark.addEventListener('mouseenter', function () { if (!pinned) showTip(mark); });
+  function wireFlag(mark, parts) {
+    mark.addEventListener('mouseenter', function () { if (!pinned) showTip(mark, parts); });
     mark.addEventListener('mouseleave', function () { if (!pinned) hideTip(); });
-    mark.addEventListener('focus', function () { showTip(mark); });
+    mark.addEventListener('focus', function () { showTip(mark, parts); });
     mark.addEventListener('blur', function () { if (pinned !== mark) hideTip(); });
     mark.addEventListener('click', function (e) {
       e.stopPropagation();
       if (pinned === mark) { hideTip(); return; }
       pinned = mark;
-      showTip(mark);
+      showTip(mark, parts);
     });
     mark.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark.click(); }
@@ -365,12 +353,7 @@
 
   /* ---------- P9.7 Summary ---------- */
 
-  function listText(items) {
-    if (items.length <= 1) return items.join('');
-    return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
-  }
-
-  function showSummary(restoredCount) {
+  function showSummary(found) {
     const list = $('did-list');
     list.innerHTML = '';
     function item(strong, text) {
@@ -380,34 +363,26 @@
       li.append(b, ' ', text);
       list.appendChild(li);
     }
-    // Distinct details in the message, split into hidden and let through.
-    const seen = {};
-    const hid = [];
-    const through = [];
-    example.message.forEach(function (p) {
-      if (typeof p !== 'object' || !p.d) return;
-      const key = p.d + '|' + p.v;
-      if (seen[key]) return;
-      seen[key] = true;
-      if (hidden[key]) hid.push(DETAIL_NAME[p.d] + ' (' + p.v + ')');
-      else through.push(p);
-    });
+    function named(x) { return E.KINDS[x.kind].label + ' (' + x.value + ')'; }
+    const hid = unique(result.hidden.map(named));
     if (hid.length) item('Hidden before sending:', listText(hid) + '.');
-    if (paymentChoice === 'send') item('Sent after asking you:', 'you chose to send the payment amount as written.');
-    const off = through.filter(function (p) { return !(p.d === 'payments' && paymentChoice === 'send'); });
-    if (off.length) {
-      item('Sent as written, because the rule is off:',
-        listText(off.map(function (p) { return DETAIL_NAME[p.d] + ' (' + p.v + ')'; })) + '. Switch the rule on to protect it.');
+    const asWritten = values(result.sentAsWritten);
+    if (asWritten.length) item('Sent after asking you:', listText(asWritten) + ', as written.');
+    // What a switched-off rule would have caught.
+    const kept = values(result.hidden).concat(asWritten);
+    const off = unique(spotted(ALL).filter(function (x) { return kept.indexOf(x.value) === -1; }).map(named));
+    if (off.length) item('Sent as written, because the rule is off:', listText(off) + '.');
+    if (example.health) item('Not hidden:', 'the health details. ' + HEALTH);
+    function types(res) {
+      const out = [];
+      res.flags.forEach(function (f) { f.parts.forEach(function (p) { out.push(p.id); }); });
+      return unique(out);
     }
-    if (restoredCount) item('Restored in the answer:', 'the real details were put back on your device, so the answer is ready to use.');
-    const flagged = [];
-    const missed = [];
-    example.reply.forEach(function (p) {
-      if (typeof p !== 'object' || !p.f) return;
-      (on(p.f) ? flagged : missed).push(FLAGS.TYPES[p.f].summary);
-    });
-    if (flagged.length) item('Flagged in the answer:', listText(flagged) + '.');
-    if (missed.length) item('Not flagged, because the rule is off:', listText(missed) + '.');
+    function summaries(ids) { return listText(ids.map(function (id) { return FLAGS.TYPES[id].summary; })); }
+    const flagged = types(found);
+    if (flagged.length) item('Flagged in the answer:', summaries(flagged) + '.');
+    const missed = types(check(function () { return true; })).filter(function (id) { return !on(id); });
+    if (missed.length) item('Not flagged, because the rule is off:', summaries(missed) + '.');
     item('The AI only saw', 'the message in step 3.');
     $('done-section').hidden = false;
   }
@@ -417,8 +392,8 @@
     const current = chips.findIndex(function (c) { return c.checked; });
     const next = chips[(current + 1) % chips.length];
     next.checked = true;
-    loadExample(ROSE_EXAMPLES[select.value][Number(next.value)]);
-    $('pick-h').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    loadExample(group().examples[Number(next.value)]);
+    scrollTo($('pick-h'));
   });
 
   showExampleChoices();

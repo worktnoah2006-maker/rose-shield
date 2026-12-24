@@ -80,9 +80,9 @@ window.ROSE_AI = (function () {
   // Short examples help the small on-device AI most. They are deliberately NOT taken from the test
   // set (extension/test/ai-test-set.js), so the test still measures something real.
   const WHEN = {
-    citation: 'a legal case citation with numbers, such as "531 U.S. 98" or "2019 ONCA 112". A case named without numbers is casename, not citation.',
+    citation: 'a reference the reader could look up, with a number or a year: a legal citation ("531 U.S. 98", "2019 ONCA 112"), a section of a law ("section 12 of the Rental Act"), a standard ("ISO 14001"), or a paper or book ("Lopez and Chan (2017)", a DOI). A case named without numbers is casename, not citation.',
     casename: 'a court case named without a citation: "Brown v. Hall", or a short name such as "the Morgan decision". Quote just the case name.',
-    nosource: 'a claim that leans on a vague or unnamed source: "nutritionists say", "many lawyers believe", "regulators tend to", "insurers typically", or a statement of what the law requires with no law or case named.',
+    nosource: 'a claim that leans on a vague or unnamed source: "nutritionists say", "many lawyers believe", "regulators tend to", "insurers typically", a statement of what the law requires with no law or case named, or a quote put in someone\'s mouth with no link to it.',
     number: 'a statistic, percentage or amount stated as a fact about the world, with no source in the same sentence: "half of renters overpay", "costs about $2,000 a year", "cuts the risk by 40%". Not dates, days or times, not a figure whose source is named in the same sentence, and not a limit set by a rule or a definition ("holds at least 40% of the shares", "a quorum is more than 50% of members").',
     nosources: 'only for a text that makes several factual claims about the world and names no source anywhere. Quote the sentence with the strongest claim. Never for drafts, emails, plans, schedules, steps, instructions or summaries.',
     interest: 'a source that may gain from the claim: a company describing its own product, a vendor report, a press release, sponsored content, an industry association or lobby group speaking about its own industry.',

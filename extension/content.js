@@ -5,7 +5,8 @@
  * against your rules. If it finds details to hide, it stops that send, swaps the details
  * for placeholders such as [NAME_1] in the message box, and shows what it hid. Press Enter
  * or Send again to send the safe version. Payment amounts and guessed names (a common first
- * name followed by a capitalized word, such as "Sarah Chen") get a choice first.
+ * name followed by a capitalized word, such as "Sarah Chen") get a choice first. With "Hide every
+ * name it spots without asking" on in Settings, guessed names are hidden straight away.
  *
  * Coming back: once a reply has finished, it puts your details back in place of the
  * placeholders (on your screen only), highlights the parts worth checking, and adds a
@@ -75,7 +76,7 @@
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
   function isOurs(node) {
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
-    return !!(el && el.closest('rose-shield-panel, rose-shield-bar'));
+    return !!(el && el.closest('rose-shield-panel, rose-shield-bar, rose-shield-say'));
   }
   function saveVault() { STORE.set({ vault: vault.toJSON() }); }
 
@@ -169,15 +170,22 @@
           if (choice === 'off') STORE.get(['settings']).then(function (d) {
             STORE.set({ settings: Object.assign(STORE.settingsFrom(d.settings), { leadNote: false }) });
           });
-          if (choice === 'send') pressSend(box);
+          if (choice === 'send') pressSend(box); else box.focus();
         },
       });
       return false;
     }
-    const r = protectWith(text, {});
-    if (r.status === 'needs-choice') { askNext(box, r.warned, {}); return false; }
+    // Names are hidden without asking? Then say which ones were guesses, so each can be put back.
+    let choices = {}, guessed = [];
+    let r = protectWith(text, choices);
+    if (r.status === 'needs-choice' && settings.autoNames) {
+      guessed = unique(r.warned.filter(function (w) { return w.ask === 'name'; }));
+      choices = { name: 'hide', guessed: guessed };
+      r = protectWith(text, choices);
+    }
+    if (r.status === 'needs-choice') { askNext(box, r.warned, choices); return false; }
     if (!r.hidden.length) { approved = null; hideNotice(); return true; }
-    applySafe(box, r);
+    applySafe(box, r, guessed);
     return false;
   }
 
@@ -190,10 +198,10 @@
   function decide(box, choices) {
     const r = protectWith(readText(box), choices);
     if (r.status === 'needs-choice') { askNext(box, r.warned, choices); return; }
-    if (r.hidden.length) { applySafe(box, r); return; }
+    if (r.hidden.length) { applySafe(box, r, choices.guessed); return; }
     approved = norm(readText(box));
     showBar({
-      title: 'Nothing was hidden.',
+      title: 'Nothing was hidden. Your message hasn’t been sent yet.',
       text: (r.sentAsWritten.length ? 'These will be sent as written: ' + r.sentAsWritten.map(function (s) { return s.value; }).join(', ') + '. ' : '') +
         'Press Enter or Send again to send your message.',
     });
@@ -225,8 +233,10 @@
     return text.indexOf(NOTE) !== -1 ? text : text.replace(/\s+$/, '') + '\n' + NOTE;
   }
 
-  function applySafe(box, r) {
-    writeText(box, withNote(r.safeText));
+  // guessed: names hidden without asking, each with a "Not a name" button.
+  function applySafe(box, r, guessed) {
+    let wrote = withNote(r.safeText);
+    writeText(box, wrote);
     approved = norm(readText(box));
     saveVault();
     const seen = {};
@@ -234,17 +244,27 @@
       .map(function (h) { return [h.placeholder, h.value]; });
     const count = r.hidden.length;
     showBar({
-      title: 'Hid ' + count + (count === 1 ? ' detail.' : ' details.'),
-      text: 'Check your message, then press Enter or Send again to send it.',
+      title: 'Hid ' + count + (count === 1 ? ' detail.' : ' details.') + ' Your message hasn’t been sent yet.',
+      text: 'The AI will see the words in square brackets. You’ll see your own words again in its answer. Check your message, then press Enter or Send again to send it.',
       rows: rows,
+      guessed: guessed || [],
+      onNotName: function (value, placeholder) {
+        rememberNotNames([value]);
+        // From the text as Shield wrote it, unless it has been edited since: reading a message box
+        // back can add blank lines.
+        wrote = (norm(readText(box)) === approved ? wrote : readText(box)).split(placeholder).join(value);
+        writeText(box, wrote);
+        approved = norm(readText(box));
+      },
       sent: r.sentAsWritten.map(function (s) { return s.value; }),
     });
   }
 
   function askAboutAmounts(box, warned, choices) {
     showBar({
-      title: 'This message has payment amounts.',
-      text: 'Your rules say to ask first: ' + unique(warned).join(', ') + '.',
+      kind: 'ask',
+      title: 'Hide the payment amounts?',
+      text: 'Your message hasn’t been sent yet. It has ' + unique(warned).join(', ') + ', and your rules say to ask first.',
       buttons: [['Hide them', 'hide'], ['Send them as written', 'send']],
       onChoice: function (choice) { decide(box, Object.assign({}, choices, { amount: choice })); },
     });
@@ -255,8 +275,9 @@
     let values = unique(warned);
     const one = values.length === 1;
     showBar({
-      title: one ? 'This may be a name.' : 'These may be names.',
-      text: (one ? 'It isn’t on your list. Hide it' : 'They aren’t on your list. Hide them') + ' before sending?',
+      kind: 'ask',
+      title: one ? 'This may be a name. Hide it?' : 'These may be names. Hide them?',
+      text: 'Your message hasn’t been sent yet. ' + (one ? 'This isn’t on your list.' : 'These aren’t on your list.'),
       names: values,
       perName: !one,
       onNotName: function (value) {
@@ -325,7 +346,7 @@
       kind: 'warning',
       title: 'Not protecting this page.',
       text: 'R.O.S.E. Shield can’t find ' + SITE.name + '’s message box, so it may not check what you send here. ' +
-        'The site may have changed. Don’t send private details until R.O.S.E. Shield is updated.',
+        'The site may have changed. Don’t send private details here until R.O.S.E. Shield is updated.',
       onClose: function () { warningDismissed = true; },
     });
   }
@@ -605,6 +626,32 @@
     return host.shadowRoot;
   }
 
+  // What a screen reader says when a notice appears. The two areas are on the page from the start,
+  // because text that arrives together with its own live area often isn't read out.
+  const says = {};
+  function setUpSay() {
+    const host = document.createElement('rose-shield-say');
+    host.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
+    const root = host.attachShadow({ mode: 'open' });
+    ['status', 'alert'].forEach(function (role) {
+      says[role] = make('div');
+      says[role].setAttribute('role', role);
+      root.appendChild(says[role]);
+    });
+    (document.body || document.documentElement).appendChild(host);
+    says.host = host;
+  }
+  let sayTimer = null;
+  function say(text, urgent) {
+    if (!says.host || !says.host.isConnected) setUpSay();
+    says.status.textContent = says.alert.textContent = '';
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(function () { says[urgent ? 'alert' : 'status'].textContent = 'R.O.S.E. Shield: ' + text; }, 150);
+  }
+  if (document.body) setUpSay(); else document.addEventListener('DOMContentLoaded', setUpSay);
+  // uploads.js uses the same areas for its own notices.
+  window.__roseSay = say;
+
   // The notice near the message box.
   let barHost = null;
   let barKind = null;   // 'warning' while the "Not protecting this page" notice shows
@@ -636,11 +683,20 @@
     if (!barHost || !barHost.isConnected) {
       barHost = document.createElement('rose-shield-bar');
       barHost.style.cssText = 'position:fixed;display:block;overflow:auto;max-width:calc(100vw - 32px);z-index:2147483647;border-radius:8px;';
+      // Escape closes the notice. Keys pressed in it stay in it: the site has shortcuts of its own.
+      barHost.addEventListener('keydown', function (e) {
+        e.stopPropagation();
+        if (e.key === 'Escape') closeBar();
+        // Enter still held down from sending must not press a button here.
+        if (e.repeat) e.preventDefault();
+      });
       (document.body || document.documentElement).appendChild(barHost);
     }
     const root = shadowFor(barHost);
     const card = make('div', 'card bar' + (o.kind === 'warning' ? ' warn' : ''));
-    card.setAttribute('role', o.kind === 'warning' ? 'alert' : 'status');
+    const asks = o.kind === 'ask' || o.kind === 'lead';
+    card.setAttribute('role', asks ? 'dialog' : 'group');
+    card.setAttribute('aria-label', 'R.O.S.E. Shield: ' + o.title);
     const head = make('p');
     head.append(make('span', 'brand', 'R.O.S.E. Shield'), ' ', make('strong', null, o.title));
     card.appendChild(head);
@@ -652,6 +708,15 @@
         const a = make('td');
         a.appendChild(make('code', null, r[0]));
         tr.append(a, make('td', null, r[1]));
+        if ((o.guessed || []).indexOf(r[1]) !== -1) {
+          const b = make('button', 'choice quiet', 'Not a name');
+          b.type = 'button';
+          b.setAttribute('aria-label', r[1] + ' is not a name: put it back');
+          b.addEventListener('click', function () { tr.remove(); o.onNotName(r[1], r[0]); });
+          const cell = make('td');
+          cell.appendChild(b);
+          tr.appendChild(cell);
+        }
         table.appendChild(tr);
       });
       card.appendChild(table);
@@ -666,7 +731,12 @@
           const b = make('button', 'choice quiet', 'Not a name');
           b.type = 'button';
           b.setAttribute('aria-label', value + ' is not a name');
-          b.addEventListener('click', function () { tr.remove(); o.onNotName(value); });
+          b.addEventListener('click', function () {
+            tr.remove();
+            const next = root.querySelector('button.main');
+            if (next) next.focus();
+            o.onNotName(value);
+          });
           const cell = make('td');
           cell.appendChild(b);
           tr.appendChild(cell);
@@ -690,10 +760,23 @@
     const close = make('button', 'close', '×');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', function () { const fn = barOnClose; hideBar(); if (fn) fn(); });
+    close.addEventListener('click', closeBar);
     card.appendChild(close);
     root.appendChild(card);
     placeBar();
+    say([o.title, o.text || ''].concat((o.rows || []).map(function (r) { return r[1] + ' became ' + r[0] + '.'; }), o.names || []).join(' '), o.kind === 'warning');
+    // A question needs an answer, so the keyboard goes to it. Other notices leave you in your message.
+    const first = asks && root.querySelector('button.main');
+    if (first) first.focus();
+  }
+  // Closed by the person: back to the message box.
+  function closeBar() {
+    const fn = barOnClose;
+    const inside = document.activeElement === barHost;
+    hideBar();
+    if (fn) fn();
+    const box = inside && (findComposer() || lastBox);
+    if (box && box.isConnected) box.focus();
   }
   // Hide a "Hid N details" notice, but leave the "Not protecting" warning up.
   // While the page isn't protected, the warning comes back once the notice goes.
@@ -753,9 +836,13 @@
     details.appendChild(summary);
 
     if (s.restored) details.appendChild(make('p', 'muted', 'Your details were put back in this answer (' + s.restored + (s.restored === 1 ? ' place).' : ' places).')));
-    if (s.unknown.length) {
-      details.appendChild(make('p', 'muted', 'This answer has placeholders R.O.S.E. Shield didn’t make, such as ' + s.unknown.slice(0, 3).join(', ') + '. They were left as they are.'));
-    }
+    // Placeholders with no details behind them: either Shield made them and the details are gone (its
+    // number has been used), or the AI made them up.
+    const left = s.unknown.filter(function (u) { return !vault.byPlaceholder.has(u); });
+    const gone = left.filter(function (u) { const m = /^\[([A-Z_]+)_(\d+)\]$/.exec(u); return m && +m[2] <= (vault.counters[m[1]] || 0); });
+    const strange = left.filter(function (u) { return gone.indexOf(u) === -1; });
+    if (gone.length) details.appendChild(make('p', 'muted', gone.slice(0, 3).join(', ') + (gone.length === 1 ? ' stays' : ' stay') + ' as written: the real details are deleted when you close the browser, and Shield no longer has them.'));
+    if (strange.length) details.appendChild(make('p', 'muted', 'This answer has placeholders R.O.S.E. Shield didn’t make, such as ' + strange.slice(0, 3).join(', ') + '. They were left as they are.'));
 
     if (visible.length) {
       const numbered = visible.map(function (f) { return { n: numberOf(s, f), start: f.start, end: f.end, also: f.also }; });

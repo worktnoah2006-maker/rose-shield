@@ -1215,3 +1215,19 @@ main.container .toc li { margin: 0; }
 img.pic__mark { background: none; vertical-align: -3px; }
 /* 400% zoom */
 @media (max-width: 480px) { #business-select { width: 100%; min-width: 0; } .example-for { flex-wrap: wrap; } .flow3, .flow-device { min-width: 0; } .flow3 { overflow-wrap: anywhere; } .flow-box { min-width: 0 !important; } }
+
+/* Draft 35: the table of what is hidden (How it works, Your data), and the wide card picture (R.O.S.E. for Claude) */
+.hide-table { width: 100%; max-width: 44rem; border-collapse: collapse; margin: 0.5rem 0 1rem; }
+.hide-table th, .hide-table td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem 0.6rem 0; border-top: 1px solid var(--line); }
+.hide-table th { width: 8rem; font-weight: 500; }
+.pic--wide { max-width: 34rem; font-size: 13.5px; }
+.install-steps > li > div > p { margin: 0 0 0.5rem; }
+.install-steps > li > div > p:first-child::before { content: counter(step); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: 0.6rem;
+  border-radius: 999px; background: var(--accent-tint); color: var(--accent-dark); font-weight: 500; font-size: 0.875rem; }
+.install-steps ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+main.container code { overflow-wrap: anywhere; }
+details > summary { cursor: pointer; min-height: 44px; }
+
+/* Draft 35: on a phone or tablet (touch, no mouse) the download can't be used, so say that instead */
+.phone-note { display: none; margin: 0 0 1rem; padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-tint); }
+@media (hover: none) and (pointer: coarse) { .phone-note { display: block; } .needs-computer { display: none; } }

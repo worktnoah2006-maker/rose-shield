@@ -2,41 +2,71 @@
 
 R.O.S.E. Shield sits inside the AI chat website you already use and protects your data in both directions:
 
-- **Before you send:** when you press Enter or Send, it checks your message against your rules. If it finds details to hide, it stops that send and swaps them for placeholders such as `[NAME_1]`. It then shows you what it hid, and adds one short line asking the AI to keep the bracketed words as written. Press Enter or Send again to send the safe version. For payment amounts, it asks first.
+- **Before you send:** when you press Enter or Send, it checks your message against your rules. If it finds details to hide, it stops that send and swaps them for placeholders (stand-ins such as `[NAME_1]`). It then shows you what it hid, and adds one short line asking the AI to keep the bracketed words as written. Press Enter or Send again to send the safe version. For payment amounts and names that aren't on your list, it asks first. Settings can hide every name it spots without asking (from 0.5.0).
 - **In the answer:** once the reply has finished, it puts your details back in place of the placeholders, on your screen only. It also highlights the parts worth checking and adds a panel under the reply. Each flag says how strong a sign it is (**Strong**, **Clear**, **Some** or **Faint**; Faint signs are folded away) and has **Useful**, **Not useful** and **Dismiss** buttons.
 - **Answer map and checklist (from 0.4.0):** the panel and the side panel count the flags at each level, draw where they sit in the answer, and list them. Click a mark to go to its card. **What does this mean?** explains each kind of flag and when it's often fine. **Checked** ticks are remembered on your computer as short codes with no text (the newest 500); Settings has **Clear my ticks**.
-- **Files you attach (from 0.3.0):** text, Word (.docx) and PDF files attached on ChatGPT or Claude (attach button, drag and drop, or paste) are read on your computer first. If they hold details your rules cover, the upload is stopped and you can **Save a safe copy** (details swapped for placeholders; Word stays Word, a PDF becomes text), **Upload the original anyway** or **Cancel**. PDFs are read with pdf.js (Apache-2.0, in `lib/pdfjs`).
-- **Learning (from 0.3.0):** your Useful and Not useful clicks move each kind of flag up or down a level, or quiet it, on your computer only. Legal citations, cases, figures, future dates and the three agreement flags never drop below Some sign. Parts you mark Useful become examples for the second opinion (details already swapped). Settings shows what was learned, with Undo, Delete and Reset.
+- **Files you attach (from 0.3.0):** text, CSV, Excel (.xlsx), Word (.docx) and PDF files attached on ChatGPT or Claude (attach button, drag and drop, or paste) are read on your computer first. If they hold details your rules cover, the upload is stopped and you can **Save a safe copy** (details swapped for placeholders), **Upload the original anyway** or **Cancel**. Word, Excel and CSV files keep their type; a PDF becomes text. Payment amounts stay unless you tick **Also hide payment amounts**. PDFs are read with pdf.js (Apache-2.0, in `lib/pdfjs`).
+- **Spreadsheets (from 0.5.0):** each cell is checked with its column heading, so numbers under "Account no." and names under "Client" are found. The Excel safe copy holds only the parts Shield understands: cells, formulas, sheet names, comments (moved to a last sheet), number formats and column widths. Pictures, charts, macros, pivot tables and links are left out, and it says so. A formula's saved result is left out when a hidden detail could be worked out from it.
+- **Share a setup (from 0.5.0):** Settings can save your rules, flags and added words as a file that others open in their Settings. Your names list is in it only if you tick a box. Opening a file shows what will change first. There's no server, so a later change means sharing a new file.
+- **Learning (from 0.3.0):** your Useful and Not useful clicks move each kind of flag up or down a level, or quiet it, on your computer only. Citations and references, cases, figures, future dates and the three agreement flags never drop below Some sign. Parts you mark Useful become examples for the second opinion (details already swapped). Settings shows what was learned, with Undo, Delete and Reset.
 - **Your own flags (from 0.3.0):** describe a flag in plain English in Settings, or select text and choose **Flag things like this**. Words you add are found by Shield's own checks; the description is used by the second opinion. Flags that ask whether something is true or false are refused.
-- **Before-send note (from 0.3.0):** when your question suggests its own answer ("Isn't it true that…"), a quiet note says AIs tend to agree with how you ask. It never blocks: send it as written, or reword it.
-
+- **Before-send note (from 0.3.0):** when your question suggests its own answer ("Isn't it true that…"), a quiet note says AIs tend to agree with how you ask. Send it as written, or reword it.
 - **Second opinion (from 0.2.0):** press **Check deeper** under an answer, or select text on any page, right-click it and choose **Check with R.O.S.E.**. The side panel opens, and the AI built into Chrome (Gemini Nano) looks for parts worth checking that Shield's patterns missed. Its suggestions are held to Shield's flag rules: only the 15 flag types and your own flags, the exact words quoted, a reason, and no verdict words. From 0.4.0 it then goes over its own flags a second time and drops the ones that don't hold up. **Ask the AI** puts a follow-up question in the chat box (you press Send). **Always check** in Settings checks each new answer while the side panel is open (it starts off). **Edge:** Shield's hiding and flags work in Edge, but Edge's built-in AI is still switched off by default (it needs a setting in `edge://flags`), so the second opinion needs Chrome for now.
 
-R.O.S.E. Shield itself sends nothing anywhere. It has no server and no tracking. The second opinion runs on your computer: the browser downloads its AI once from Google, and the text it checks isn't sent anywhere. The AI website receives only what you send, with your details replaced.
+R.O.S.E. Shield itself sends nothing anywhere. It has no server and no tracking. The second opinion runs on your computer: the browser downloads its AI once from Google, and the text it checks isn't sent anywhere. The AI website receives only what you send, with the details Shield found replaced.
+
+**What it keeps:** the real details behind placeholders stay in the browser's memory. They're never written to disk, and they're deleted when you close the browser (its last window), or when Shield is updated or reloaded (from 0.5.0; older versions kept them on disk until you deleted them, and the update removes those). After that, older chats show the placeholders. Your settings and names list stay on this computer until you remove Shield, and Shield doesn't encrypt them: someone who can use your account on this computer could read them.
 
 **Permissions:** `storage` (settings, on this computer), `sidePanel` (the second opinion), `contextMenus` ("Check with R.O.S.E." and "Flag things like this"), `activeTab` and `scripting` (to read the text you right-clicked and underline what the second opinion flagged, only in that tab and only after your click), and access to chatgpt.com and claude.ai.
 
 **The second opinion needs** Chrome 138 or later on Windows, Mac or Linux, with about 16 GB of memory (or a graphics card with more than 4 GB of its own) and about 22 GB of free space. On other computers, the side panel says so plainly, and everything else keeps working.
 
-**Works on:** ChatGPT (chatgpt.com) and Claude (claude.ai), in Google Chrome or Microsoft Edge on a computer.
+**Works on:** ChatGPT (chatgpt.com) and Claude (claude.ai), in Google Chrome or Microsoft Edge (version 138 or later) on a computer. Not on phones or tablets, and not in Firefox or Safari.
 
 ---
 
-## Install it (early testers)
+## Install it
 
-Until R.O.S.E. Shield is listed in the Chrome Web Store, install it from a folder on your computer:
+R.O.S.E. Shield isn't in the Chrome or Edge stores. You install it from a folder on your computer. It takes about five minutes, once.
 
-1. Download `rose-shield.zip` from the "Get R.O.S.E. Shield" page of the R.O.S.E. website, and unzip it. Keep the unzipped folder: the browser runs the extension from it, so don't delete or move it.
-2. Open your browser's extensions page:
-   - Chrome: type `chrome://extensions` in the address bar.
-   - Edge: type `edge://extensions` in the address bar.
-3. Turn on **Developer mode** (top right in Chrome; on the left in Edge).
-4. Click **Load unpacked** and choose the unzipped `rose-shield` folder. (If you're working from the source code instead, choose the `extension` folder.)
-5. Pin R.O.S.E. Shield from the puzzle-piece menu, so its button is always visible.
-6. A welcome page opens: choose **Everyday** or **For my work**, and click **Download the browser's AI** if it asks (for the second opinion; the browser downloads it once).
-7. Click the button, then **Settings**. Add the client names and other private terms you want always hidden.
+1. **Download** `rose-shield.zip` from the "Get R.O.S.E. Shield" page of the R.O.S.E. website. A zip is one file with a folder packed inside.
+2. **Unpack it.**
+   - Windows: right-click the file in your Downloads folder and choose **Extract All**, then **Extract**.
+   - Mac: double-click the file in Finder. (Safari may have unpacked it already.)
+   - Chromebook: in the Files app, right-click the file and choose **Extract all**.
+3. **Move the unpacked `rose-shield` folder to Documents**, so that tidying Downloads won't delete it. The browser runs Shield from this folder: if it moves later, Shield stops until you do step 5 again.
+4. **Open the extensions page.** Type `chrome://extensions` (Chrome) or `edge://extensions` (Edge) in the address bar and press Enter. Turn on the switch named **Developer mode**.
+5. **Choose the button named "Load unpacked"**, then choose the `rose-shield` folder. (Working from the source code? Choose the `extension` folder.)
+6. **Answer the welcome page**, which opens by itself: **Everyday** or **For my work**. The second opinion is optional; the page checks whether this computer can run it before offering a download.
+7. **Add your names.** On the welcome page, open **Settings** and paste the names you want always hidden.
 
-To update to a newer version, replace the folder with the new download and click the reload arrow on R.O.S.E. Shield's card on the extensions page. From version 0.1.8, the toolbar panel and Settings show which version you have, with a **Check for updates** link to the website's "What's new" list. R.O.S.E. Shield never checks for updates by itself.
+If ChatGPT or Claude was already open, reload that page. To keep Shield's button in view, open the Extensions menu (the puzzle-piece button beside the address bar) and pin it.
+
+**By keyboard:** on the extensions page, Tab to **Developer mode** and press Space, then Tab to **Load unpacked** and press Enter.
+
+### Why Developer mode?
+
+It's the browser's own switch for running an extension from a folder instead of a store. It lets extensions be loaded from folders on this computer. It doesn't open your computer to anyone, and it doesn't change other programs or websites. The care it asks for is this: load only folders you trust, because a store hasn't checked them. Shield's code is open, so anyone can read it first.
+
+**It has to stay on.** Chrome (from version 134) switches off extensions loaded from a folder while Developer mode is off, so turning it off also turns Shield off. Expect the same in Edge. Your browser may remind you now and then that it's on. If you stop using Shield, choose **Remove** on its card, turn Developer mode off, and delete the folder.
+
+**On a Chromebook,** this is the switch on the extensions page. It is not the Chromebook's own "developer mode", which erases the device: leave that one alone. A school or work Chromebook may block the switch, and then Shield can't be installed on it.
+
+### Update it
+
+Replace the files in the `rose-shield` folder with the ones from the new download, then choose the reload button on Shield's card on the extensions page. Your settings and names list stay. The details behind placeholders are deleted, as when you close the browser. The toolbar panel and Settings show your version and a **Check for updates** link. Shield never checks for updates by itself.
+
+### For IT departments
+
+- **Install:** an unpacked folder only, so Developer mode on the extensions page must be allowed. The policies `ExtensionDeveloperModeSettings` and `DeveloperToolsAvailability` can block it. There's no store listing, signed package or managed deployment, and no automatic updates: each computer is updated by hand.
+- **Runs on:** `chatgpt.com`, `chat.openai.com` and `claude.ai`. On any other page it sees text only when the person selects it and chooses one of its right-click items.
+- **Permissions:** `storage`, `sidePanel`, `contextMenus`, `activeTab`, `scripting`. No access to all sites, browsing history, cookies or downloads.
+- **Network:** no server, no accounts, no tracking, and no network requests from its code. The browser itself downloads its built-in AI from Google if a person asks for the second opinion.
+- **On disk:** settings, the names list, flag counts and examples (with known details swapped for placeholders), in the browser profile, not encrypted by Shield. The details behind placeholders are in memory only.
+- **Team setup:** a settings file that people open themselves. It can't be enforced, and people can change or pause Shield.
+- **Limits:** it finds details by pattern and misses some. Don't treat it as data loss prevention, and don't rely on it for health information, which it doesn't hide.
+
+---
 
 To report a problem, email **support.roseai@gmail.com** (made-up details only).
 
@@ -44,8 +74,10 @@ To report a problem, email **support.roseai@gmail.com** (made-up details only).
 
 ## What it can't do yet
 
-- **Hiding works by spotting patterns.** It catches ID numbers (Canadian Social Insurance Numbers and US Social Security numbers), account and card numbers, case and file numbers, street addresses, Canadian postal codes, phone numbers, email addresses and payment amounts. It hides names on your list and names after a title such as Mr. or Dr. From version 0.1.7 it also asks about other names it spots: a common first name followed by a capitalized word, such as "Sarah Chen". Answer "Not a name" and it won't ask about those words again (you can clear that list in Settings). Its list of first names is short and written by hand, so it misses many names: add your clients' names to your list. It can't spot health information on its own, so add the terms you use to your list.
-- **Files:** only text, Word (.docx) and PDF files with text in them are checked. Pictures, scanned pages and older Word files (.doc) can't be read: Shield says so and lets them through. If a site changes how uploads work, Shield may not see a file at all.
+- **Health information isn't hidden.** Diagnoses, medicines and symptoms go to the AI as you write them, unless the exact words are on your list.
+- **Hiding works by spotting patterns.** It looks for ID numbers, account and card numbers, passwords and access keys, case and file numbers, addresses, phone numbers, email addresses and payment amounts, in formats from several countries. It hides names on your list and names after a title such as Mr. or Dr., and asks about other names it spots: a common first name followed by a capitalized word, such as "Sarah Chen". Answer "Not a name" and it won't ask about those words again (you can clear that list in Settings). It misses some names, so add the ones you use to your list.
+- **Files:** pictures, photos, scanned pages, presentations and older Word and Excel files (.doc, .xls) can't be read, and neither can pictures inside a Word or Excel file. Shield names what it didn't check. A column of names with an unusual heading can be missed. If a site changes how uploads work, Shield may not see a file at all.
+- **Spreadsheets in the safe copy** lose charts, pictures, drop-down lists, colour rules and table styles. Formula results left out come back when you open and save the copy in Excel, except where they need a hidden detail.
 - **The answer-quality flags are new.** Padding and repeat checks can flag lines that are fine; "doesn't answer the question" and "vague" need the second opinion and miss a lot.
 - **Flags come from pattern checks.** They will miss things, and some will be about things that are fine. The second opinion's AI is small and runs on your computer: it misses things too, and English only.
 - **Your details are put back only on your screen.** The AI site's own copy button and its chat history keep the placeholders.
@@ -60,12 +92,13 @@ To report a problem, email **support.roseai@gmail.com** (made-up details only).
 |---|---|
 | `manifest.json` | Tells the browser what the extension is and which sites it runs on |
 | `content.js` | The part that runs on the AI sites: checks messages, restores details, shows flags, the before-send note |
-| `files.js`, `uploads.js` | Reading text, Word and PDF files, safe copies, and checking files you attach (also used by R.O.S.E. for Claude) |
+| `files.js`, `uploads.js` | Reading text, CSV, Excel, Word and PDF files, safe copies, and checking files you attach (also used by R.O.S.E. for Claude) |
 | `sites.js` | Where to find the message box, send button and replies on each AI site |
-| `store.js` | Saving settings, saved details and feedback on this computer |
-| `settings.html`, `settings.js` | The settings page: rules, the name and term list, saved details, feedback, your own flags, words added to flags, what R.O.S.E. learned |
+| `store.js` | Saving settings and feedback on this computer, and the details behind placeholders in the browser's memory |
+| `setup-file.js` | Saving a setup as a file, and reading one safely |
+| `settings.html`, `settings.js` | The settings page: rules, the name and term list, sharing a setup, saved details, feedback, your own flags, words added to flags, what R.O.S.E. learned |
 | `popup.html`, `popup.js` | The panel that opens from the toolbar button: on or paused, whether it's protecting the open page, and a link to settings |
-| `background.js` | Shows the red **!** on the toolbar button for a tab it isn't protecting; adds the right-click item; opens the side panel; opens the welcome page on install. Sends nothing anywhere |
+| `background.js` | Shows the red **!** on the toolbar button for a tab it isn't protecting; says why in the button's title; adds the right-click items; opens the pages' access to session storage and empties it when the last window closes; opens the side panel; opens the welcome page on install. Sends nothing anywhere |
 | `ai-check.js` | The second opinion: asks the browser's built-in AI for flags and holds them to Shield's flag rules |
 | `sidepanel.html`, `sidepanel.js`, `sidepanel.css` | The side panel: the second opinion's flags, Useful / Not useful / Dismiss, Ask the AI |
 | `second-opinion.js` | On the AI sites: the **Check deeper** button, Always check, the second opinion's highlights, and Ask the AI |

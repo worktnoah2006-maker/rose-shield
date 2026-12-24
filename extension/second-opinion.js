@@ -33,8 +33,10 @@
   ].join('\n');
 
   function render(host, el, note) {
-    const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    root.textContent = '';
+    // Only the words change after the first time, so the keyboard stays on the button and a screen
+    // reader reads the new words.
+    if (host.shadowRoot) { host.shadowRoot.querySelector('.row span').textContent = note; return; }
+    const root = host.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = CSS_TEXT;
     const row = document.createElement('div');
@@ -45,6 +47,7 @@
     btn.title = 'Opens the R.O.S.E. side panel for a second opinion from the AI built into your browser. Nothing is sent anywhere.';
     btn.addEventListener('click', function () { start(host, el); });
     const text = document.createElement('span');
+    text.setAttribute('role', 'status');
     text.textContent = note || 'Second opinion from the AI built into your browser. It runs on this computer.';
     row.append(btn, text);
     root.append(style, row);

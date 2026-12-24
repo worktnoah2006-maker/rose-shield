@@ -36,7 +36,7 @@
   <main id="main" class="container page-intro">
     <div class="page-head">
       <h1>How R.O.S.E. Shield works</h1>
-      <p class="lead">R.O.S.E. Shield sits between you and the AI chatbots you use. It works in both directions: on what goes out to the AI, and on what comes back.</p>
+      <p class="lead">R.O.S.E. Shield works on chatgpt.com and claude.ai, in Chrome or Edge on a computer. It checks what goes out to the AI and what comes back.</p>
     </div>
 
     <!-- P3.1 Rules -->
@@ -47,14 +47,15 @@
         <li>"Never send client or customer names."</li>
         <li>"Hide ID numbers, such as Social Insurance and Social Security numbers."</li>
         <li>"Warn me before sending payment amounts."</li>
+        <li>"Hide passwords and access keys."</li>
       </ul>
-      <p>Every rule starts on. Switch off what you don't need. You can also list the client names, company names and other private terms you always want hidden, one per line. No code is needed.</p>
+      <p>Every rule starts on. Switch off what you don't need. You can also list the client names, company names and other private terms you always want hidden, one per line. A team can share these as a settings file. No code is needed.</p>
     </section>
 
     <!-- P3.2 Hide -->
     <section id="hide" aria-labelledby="hide-h">
       <h2 id="hide-h"><span class="step-number">2.</span>It hides sensitive details before you send</h2>
-      <p>When you write to an AI, R.O.S.E. Shield swaps protected details for placeholders before your message leaves your device. The AI still understands the request, but it never sees the real names or numbers.</p>
+      <p>When you write to an AI, R.O.S.E. Shield swaps protected details for placeholders, which are stand-ins such as [NAME_1], before your message leaves your computer. The AI can still follow the request.</p>
       <div class="example">
         <div class="example-box">
           <span class="label">What you write</span>
@@ -65,7 +66,16 @@
           <p>Write a follow-up email to my client <span class="placeholder">[NAME_1]</span>, SSN <span class="placeholder">[ID_NUMBER_1]</span>, about account <span class="placeholder">[ACCOUNT_1]</span>.</p>
         </div>
       </div>
-      <p>It can hide names on your list, Social Insurance, Social Security and account numbers, street addresses, postal codes, phone numbers, emails, dates of birth, case and file numbers, and any words you choose, like a project code name.</p>
+      <h3 id="hides-h">What it hides, and what it doesn’t</h3>
+      <table class="hide-table">
+        <tbody>
+          <tr><th scope="row">Hides</th><td>Names on your list, and names after a title such as Mr. or Dr. ID, account and card numbers, including many formats from other countries. Street addresses, postal codes, phone numbers, emails and dates of birth. Case, file and order numbers. Passwords, access keys and IP addresses. Any word you list, such as a product’s code name.</td></tr>
+          <tr><th scope="row">Asks you first</th><td>Other words that look like names (a setting hides them all without asking; it starts off). Payment amounts.</td></tr>
+          <tr><th scope="row">Doesn’t hide</th><td>Health information. Ideas, how something works, or the story itself. Clues that point to a person together, such as a job title, age, town or event. Anything in photos, pictures or scans. Names it doesn’t spot. What you type in the Claude desktop app.</td></tr>
+        </tbody>
+      </table>
+      <p>Many names, titles and number formats from other countries are spotted, but not all, and more are missed in text that isn’t in English. The site and the flags are in English. Add the names that matter to your list, and read your message before you send it.</p>
+      <p>To keep something visible, such as a listing’s address or an ancestor’s birth date, switch that rule off in Settings.</p>
     </section>
 
     <!-- P3.3 Pause -->
@@ -76,7 +86,7 @@
         <span class="label">Example: what R.O.S.E. Shield shows you</span>
         <p><strong>Your rule:</strong> Warn me before sending payment amounts.<br>
         This message includes <strong>$250,000</strong>.</p>
-        <p class="fake-buttons"><span class="fake-button">Hide it</span> <span class="fake-button">Send it anyway</span></p>
+        <p class="fake-buttons"><span class="fake-button">Hide them</span> <span class="fake-button">Send them as written</span></p>
       </div>
       <p>You decide. R.O.S.E. Shield never sends it without asking.</p>
     </section>
@@ -84,7 +94,7 @@
     <!-- P3.4 Restore -->
     <section id="restore" aria-labelledby="restore-h">
       <h2 id="restore-h"><span class="step-number">4.</span>It puts the real details back in the answer</h2>
-      <p>The AI writes its answer using the placeholders. R.O.S.E. Shield then swaps the real details back in, on your device, so you get a finished answer you can use.</p>
+      <p>The AI writes its answer using the placeholders. R.O.S.E. Shield then swaps the real details back in, on your device, so you get a finished answer you can use. It keeps the real details in your browser’s memory only and deletes them when the browser closes. After that, old chats show the placeholders.</p>
       <div class="example">
         <div class="example-box">
           <span class="label">What the AI wrote</span>
@@ -95,7 +105,7 @@
           <p>Dear Jane Doe, I'm following up about account 4417-2290…</p>
         </div>
       </div>
-      <p>The AI company only ever saw the placeholders.</p>
+      <p>In this example, the AI company saw only the placeholders.</p>
     </section>
 
     <!-- P3.5 Flags -->
@@ -115,7 +125,7 @@
       <ul class="not-list">
         <li><strong>It does not alter AI responses.</strong> You see each answer exactly as the AI wrote it, with any flags shown alongside.</li>
         <li><strong>It does not decide what is true or false.</strong> It highlights what merits a closer look. The judgment remains yours.</li>
-        <li><strong>It does not send your data to us.</strong> R.O.S.E. Shield runs on your own device and has no server. The details it hides stay on your device.</li>
+        <li><strong>It does not send your data to us.</strong> R.O.S.E. Shield runs on your own device and has no server. The details it catches are swapped out before your message is sent.</li>
         <li><strong>It is not a chatbot.</strong> It is designed to work alongside the AI tools you already use.</li>
       </ul>
     </section>
@@ -149,6 +159,7 @@
         <ul>
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="use.html">Install</a></li>
+          <li><a href="claude.html">R.O.S.E. for Claude</a></li>
           <li><a href="guides.html">Guides</a></li>
           <li><a href="setup.html">Your setup</a></li>
           <li><a href="whats-new.html">What's new</a></li>
@@ -165,7 +176,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>&copy; 2026 Rose, Ontario, Canada</p>
+      <p>&copy; 2026 R.O.S.E., Ontario, Canada <a href="data.html#who-h">Who makes this</a></p>
       <p>Product names and logos are trademarks of their owners.</p>
     </div>
   </footer>

@@ -1,19 +1,20 @@
 # R.O.S.E. for Claude
 
-An add-on for Claude's desktop app (a desktop extension, `.mcpb`). Version 0.3.0.
+An add-on for Claude's desktop app (a desktop extension, `.mcpb`). Version 0.4.0.
 
 - **Flags:** after Claude answers, a R.O.S.E. card under the answer points to the parts worth checking, using the same 15 flag types as the R.O.S.E. Shield browser extension (including the answer-quality flags: padding, repeats, doesn't answer the question, vague). Each flag says how strong a sign it is: Strong, Clear, Some or Faint. Faint signs are folded away until you ask for them. It never says anything is true or false: it flags and gives a reason. Each flag has Useful, Not useful and Dismiss.
 - **Answer map and checklist (from 0.3.0):** the card draws where the flags sit in the answer and lists them, with **What does this mean?** and a **Checked** tick on each. It looks the same as R.O.S.E. Shield (`check-view.js` is shared).
-- **Learning:** your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Legal citations, case names, future dates, figures and the agreement flags (framing, flip, praise) never drop below Some sign. Parts you mark Useful are passed back to Claude as examples for later checks. The card shows what moved, with Undo, and a Reset link.
+- **Learning:** your Useful and Not useful clicks move a kind of flag up or down a level, or quiet it. Citations and references, case names, future dates, figures and the agreement flags (framing, flip, praise) never drop below Some sign. Parts you mark Useful are passed back to Claude as examples for later checks. The card shows what moved, with Undo, and a Reset link.
 - **Your own flags:** in set-up, as `Name: what to flag`. Claude looks for them in its own check. Ones that ask whether something is true or false are left out.
 - **Two checks:** R.O.S.E.'s own pattern checks, plus Claude's review of its own answer. Claude's flags are held to R.O.S.E.'s rules (only the 15 types and your own flags, the exact words quoted, a short reason, no verdict words, no advice) and marked "Claude's own check": they come from the same company's AI, so they aren't an independent second opinion.
-- **Files:** when Claude reads a text, Word (.docx) or PDF file through R.O.S.E. (`rose_open_file`), names, addresses, ID numbers, account numbers, case numbers and your own list of names are swapped for placeholders such as `[NAME_1]` first. The card can show you the real details; Claude never sees them. Files that usually hold passwords or keys (`.env`, SSH keys, `.pem` and so on) are refused.
+- **Files:** to open a file with details hidden, **don't attach it**. Give Claude its path: "Open C:\Users\me\Documents\lease.pdf with R.O.S.E." (`rose_open_file`). In text, Word (.docx), Excel (.xlsx) and PDF files, names, addresses, ID numbers, account numbers, case numbers and your own list of names are swapped for placeholders such as `[NAME_1]` first. The card can show you the real details; Claude never sees them. Files that usually hold passwords or keys (`.env`, SSH keys, `.pem` and so on) are refused.
 
 ## Limits
 
-- **What you type isn't hidden.** Claude reads your message before R.O.S.E. can act. For typed messages on claude.ai, use the R.O.S.E. Shield browser extension.
-- **Claude can skip a check.** R.O.S.E. asks Claude to check every answer, and it usually does. No card under an answer means that answer wasn't checked.
-- **Files:** text files up to 1 MB; Word (.docx) and PDF files up to 10 MB. Scanned PDFs (pictures of pages) and older Word files (.doc) can't be read.
+- **What you type isn't hidden, and neither are files you attach.** Claude reads them before R.O.S.E. can act. For typed messages on claude.ai, use the R.O.S.E. Shield browser extension.
+- **Claude can skip a check.** R.O.S.E. asks Claude to check every answer, and it usually does. No card under an answer means that answer wasn't checked. You can ask: "Check your last answer with R.O.S.E."
+- **Hiding misses some details,** and health information isn't hidden.
+- **Files:** text files up to 1 MB; Word (.docx), Excel (.xlsx) and PDF files up to 10 MB. Photos, scanned PDFs (pictures of pages) and older Word and Excel files (.doc, .xls) can't be read.
 - **Learning stays on one computer** and isn't shared with R.O.S.E. Shield.
 - Real details are kept only in R.O.S.E.'s memory while Claude's app is open. After a restart, older placeholders can't be shown.
 
@@ -23,7 +24,7 @@ Everything runs on your computer. There is no R.O.S.E. server and nothing is sen
 
 ## Install
 
-Double-click `rose-for-claude.mcpb`, or in Claude's desktop app open **Settings > Extensions > Advanced settings > Install Extension…** and choose the file. Set-up asks four optional things: Everyday use (switches off the legal flags), names to always hide, a settings code from R.O.S.E. Shield, and your own flags.
+Double-click `rose-for-claude.mcpb`, or in Claude's desktop app open **Settings > Extensions > Advanced settings > Install Extension…** and choose the file. Set-up asks four optional things: Everyday use (switches off the flag for court case names), names to always hide, a settings code from R.O.S.E. Shield, and your own flags.
 
 ## Build and test
 

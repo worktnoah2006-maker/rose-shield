@@ -203,7 +203,7 @@
         later(function () { s.querySelector('#note-2').classList.add('show'); }, 700 + tokens.length * 650 + 300);
       },
     },
-    // 3 The warning card pops in. The visitor picks Hide it or Send it anyway.
+    // 3 The warning card pops in. The visitor picks Hide them or Send them as written.
     {
       reset: function (s) {
         const card = s.querySelector('#warn-3');

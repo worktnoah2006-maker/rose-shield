@@ -13,28 +13,27 @@
   <main class="page">
     <p class="brand">R.O.S.E. Shield</p>
     <h1 id="title">Welcome to R.O.S.E. Shield</h1>
-    <p id="intro">On ChatGPT and Claude, R.O.S.E. Shield hides private details before your message is sent, puts them back in the answer on your screen, and flags the parts worth checking. Two quick steps to set it up, then a practice run.</p>
+    <p id="intro">On ChatGPT and Claude, R.O.S.E. Shield swaps private details for placeholders (stand-ins such as [NAME_1]) before your message is sent, and puts your own words back in the answer on your screen. It also flags the parts of the answer worth checking. Two quick steps to set it up, then a practice run.</p>
 
     <section aria-labelledby="mode-h">
       <h2 id="mode-h">1. What do you use AI for?</h2>
       <div class="choice-cards" role="radiogroup" aria-labelledby="mode-h">
         <label class="choice-card">
           <input type="radio" name="mode" value="everyday"><strong>Everyday</strong>
-          <p class="muted">Questions about life, money, health, shopping or news. Flags use plain words, and the legal flags are off.</p>
+          <p class="muted">Questions about life, money, shopping or news. The flag for court cases with no citation is off.</p>
         </label>
         <label class="choice-card">
           <input type="radio" name="mode" value="work"><strong>For my work</strong>
-          <p class="muted">Client work at a firm, such as law, accounting or advice. Every flag is on, including legal citations and court cases.</p>
+          <p class="muted">Client work, such as law, accounting or advice. Every flag is on.</p>
         </label>
       </div>
       <p id="mode-done" class="muted" role="status">You can change this any time in Settings.</p>
     </section>
 
     <section aria-labelledby="ai-h">
-      <h2 id="ai-h">2. Get the second opinion ready</h2>
-      <p>The second opinion uses the AI built into your browser to look for things Shield’s own checks missed. It runs on this computer: nothing is sent anywhere.</p>
+      <h2 id="ai-h">2. Second opinion (optional)</h2>
+      <p>A second opinion is an extra look at an answer, by a small AI that runs inside Chrome on this computer. It can spot things Shield’s own checks missed. Nothing is sent anywhere. Everything else in R.O.S.E. Shield works without it.</p>
       <div id="ai-status" class="status-box"></div>
-      <p class="muted small">If your computer can’t run it, everything else in R.O.S.E. Shield still works.</p>
     </section>
 
     <section aria-labelledby="try-h">
@@ -46,12 +45,14 @@
     <section aria-labelledby="next-h">
       <h2 id="next-h">Now use it for real</h2>
       <ol class="steps">
-        <li>Pin R.O.S.E. Shield from the puzzle-piece menu, so its button is always visible.</li>
-        <li>Add your clients’ names, and anything else private, in <a href="settings.html">Settings</a>. Shield hides them every time.</li>
+        <li>Pin R.O.S.E. Shield: open the Extensions menu (the puzzle-piece button beside the address bar) and choose <strong>Pin</strong> next to its name. If its button shows a red <strong>!</strong>, it isn’t protecting that page, and the button’s name says why.</li>
+        <li>Add the names you use, and anything else private, in <a href="settings.html#terms-h">Settings</a>. You can paste a whole list. Shield hides them every time. It asks about other names it spots, and misses some.</li>
+        <li id="not-hidden"></li>
         <li>Chat on ChatGPT or Claude as usual. Under each answer, press <strong>Check deeper</strong> for a second opinion.</li>
         <li>Check the flagged parts yourself, and tick <strong>Checked</strong> as you go. Your ticks are still there when you come back.</li>
         <li>On any other page, select text, right-click it and choose <strong>Check with R.O.S.E.</strong></li>
       </ol>
+      <p>By keyboard: press Enter to send as usual. If Shield has a question, the keyboard moves to it. Tab moves between the choices, Enter picks one, and Escape closes it and returns you to your message.</p>
       <p>More help is on the website: <a href="https://worktnoah2006-maker.github.io/rose-shield/guides.html" target="_blank" rel="noopener">Guides</a>.</p>
     </section>
   </main>

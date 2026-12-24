@@ -5,7 +5,7 @@
  *   checkAnswer  Shield's pattern flags (15 types, 4 levels) on Claude's answer, plus Claude's own flags
  *                held to the same rules as the browser's second opinion (extension/ai-check.js validate).
  *                Levels follow what was learned from the person's Useful / Not useful clicks.
- *   openFile     reads a text, Word or PDF file and hides details with Shield's rules before Claude sees it.
+ *   openFile     reads a text, Word, Excel or PDF file and hides details with Shield's rules before Claude sees it.
  *   learning     undo or reset what was learned (the card only).
  *   reveal       gives the card (never Claude) the real details behind placeholders.
  *   ticks        flags the person ticked as checked, kept as short codes with no text (the card only).
@@ -19,9 +19,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const LEGAL = ['citation', 'casename'];
+// Switched off for everyday use. References of every kind (citation) stay on from 0.4.0.
+const LEGAL = ['casename'];
 const MAX_FILE_BYTES = 1024 * 1024;     // 1 MB for text files
-const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB for Word and PDF files
+const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB for Word, Excel and PDF files
 const MAX_TEXT_CHARS = 150000;          // what Claude receives from one file
 const TEXT_EXTENSIONS = ['.txt', '.md', '.markdown', '.csv', '.tsv', '.json', '.html', '.htm', '.xml', '.log', '.eml', '.yaml', '.yml', '.ini', '.rtf'];
 // Files and folders that usually hold passwords or keys. R.O.S.E. refuses them, even when asked.
@@ -219,15 +220,41 @@ export function createRose(core, env, dataDir) {
     try { stat = fs.statSync(full); } catch (e) { refuse('There\'s no file at ' + full + '.'); }
     if (!stat.isFile()) refuse(full + ' isn\'t a file.');
     const ext = path.extname(name).toLowerCase();
-    const doc = ext === '.docx' || ext === '.pdf';
+    const doc = ext === '.docx' || ext === '.xlsx' || ext === '.pdf';
     if (TEXT_EXTENSIONS.indexOf(ext) === -1 && !doc) {
-      refuse('R.O.S.E. opens text, Word (.docx) and PDF files (' + TEXT_EXTENSIONS.join(', ') + ', .docx, .pdf). ' +
-        (ext === '.doc' ? 'Older Word files (.doc) aren\'t supported: save it as .docx first.' : ''));
+      refuse('R.O.S.E. opens text, Word (.docx), Excel (.xlsx) and PDF files (' + TEXT_EXTENSIONS.join(', ') + ', .docx, .xlsx, .pdf). ' +
+        (ext === '.doc' ? 'Older Word files (.doc) aren\'t supported: save it as .docx first.' :
+          ext === '.xls' ? 'Older Excel files (.xls) aren\'t supported: save it as .xlsx first.' :
+          /^\.(?:png|jpe?g|gif|webp|heic|bmp|tiff?)$/.test(ext) ? 'It can\'t read photos or pictures. Nothing was opened.' : ''));
     }
     if (!doc && stat.size > MAX_FILE_BYTES) refuse(name + ' is larger than 1 MB, the most R.O.S.E. opens at once.');
     if (doc && stat.size > MAX_DOC_BYTES) refuse(name + ' is larger than 10 MB, the most R.O.S.E. opens at once.');
     const bytes = new Uint8Array(fs.readFileSync(full));
+    if (ext === '.xlsx' || ext === '.csv' || ext === '.tsv') return openTable(bytes, name, s);
     return (doc ? FILES.read(bytes, name, getPdfjs) : Promise.resolve({ text: new TextDecoder().decode(bytes), scanned: false }))
+      .catch(function () { refuse('R.O.S.E. couldn\'t read ' + name + '. It may be damaged or protected with a password.'); })
+      .then(function (read) { return finishOpen(name, read, s); });
+  }
+
+  // Spreadsheets are hidden cell by cell, as Shield does, so a whole "Client" column counts as names
+  // even when a name alone wouldn't be spotted. The hidden copy stays in memory: no file is written.
+  function openTable(bytes, name, s) {
+    const hidden = [];
+    let amounts = 0;
+    const hide = function (text) {
+      const p = ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, nameChoice: 'hide', amountChoice: 'send' });
+      p.hidden.forEach(function (h) { hidden.push(h); });
+      amounts += p.sentAsWritten.length;
+      return p.safeText;
+    };
+    if (s.rules.indexOf('names') !== -1) hide.as = function (kind, value) {
+      const v = value.replace(/\s+/g, ' ').trim();
+      const placeholder = vault.placeholderFor(kind, v);
+      hidden.push({ kind: kind, value: v, placeholder: placeholder });
+      return placeholder;
+    };
+    return FILES.read(bytes, name)
+      .then(function (r) { return FILES.safeCopy(bytes, name, hide).then(function (c) { return FILES.read(c.bytes, c.name); }).then(function (c) { return { text: c.text, unchecked: r.unchecked, hidden: hidden, amounts: amounts }; }); })
       .catch(function () { refuse('R.O.S.E. couldn\'t read ' + name + '. It may be damaged or protected with a password.'); })
       .then(function (read) { return finishOpen(name, read, s); });
   }
@@ -239,7 +266,8 @@ export function createRose(core, env, dataDir) {
 
     // No one can be asked while Claude reads a file, so guessed names are hidden (the safer choice)
     // and payment amounts are left as written (they're usually what the person wants help with).
-    const r = ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, nameChoice: 'hide', amountChoice: 'send' });
+    const r = read.hidden ? { safeText: text, hidden: read.hidden, sentAsWritten: { length: read.amounts } } :
+      ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, nameChoice: 'hide', amountChoice: 'send' });
     let safe = r.safeText;
     const truncated = safe.length > MAX_TEXT_CHARS;
     if (truncated) safe = safe.slice(0, MAX_TEXT_CHARS);
@@ -254,6 +282,7 @@ export function createRose(core, env, dataDir) {
     const note = 'R.O.S.E. opened ' + name + (hidden.length ? ' and hid ' + hidden.length + ' private detail' + (hidden.length === 1 ? '' : 's') : ' (nothing to hide)') + '. ' +
       (hidden.length ? 'Words in square brackets such as ' + hidden[0].placeholder + ' stand in for private details. Keep them exactly as written, brackets included, and don\'t guess what they stand for. ' : '') +
       (truncated ? 'Only the first ' + MAX_TEXT_CHARS + ' characters are included. ' : '') +
+      ((read.unchecked || []).length ? 'Not included, because R.O.S.E. can\'t read it: ' + read.unchecked.join(', ') + '. ' : '') +
       'When you answer, call rose_check_answer as usual.';
     return { card: card, text: note + '\n\n<file name="' + name + '">\n' + safe + '\n</file>' };
   }
