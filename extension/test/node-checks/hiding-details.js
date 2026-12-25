@@ -207,4 +207,7 @@ for(const [name,s] of [['digits','1'.repeat(20000)],['spaced digits','1 '.repeat
   t0=process.hrtime.bigint();run(s);ms=Number(process.hrtime.bigint()-t0)/1e6;if(ms>1000)ok(false,'long input: '+name+' '+ms.toFixed(0)+' ms');
   t0=process.hrtime.bigint();E.check(s,{vault:new E.Vault(),userMessage:s.slice(0,2000),flagOn:()=>true});ms=Number(process.hrtime.bigint()-t0)/1e6;if(ms>1000)ok(false,'long answer: '+name+' '+ms.toFixed(0)+' ms');
 }
+// 0.7.0: rows of joined words, which took up to 1.5 seconds before. The first try is the slowest, so it counts.
+for(const [name,s] of [['A-','A-'.repeat(10000)],["a'","a'".repeat(10000)],['well-known-','well-known-'.repeat(2000)],['a_','a_'.repeat(10000)],['Well-Known-','Well-Known-'.repeat(2000)]]){
+  t0=process.hrtime.bigint();run(s);ms=Number(process.hrtime.bigint()-t0)/1e6;ok(ms<300,'joined words '+name+': '+ms.toFixed(0)+' ms');}
 console.log(bad?bad+' FAILED':n+' details hidden, all passed');

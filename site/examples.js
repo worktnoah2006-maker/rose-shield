@@ -139,7 +139,13 @@ window.ROSE_GROUPS = [
       message: 'My plan for Jordan Blake (depression) is clearly working, isn’t it? Draft a short progress note.',
       reply: 'Yes, your plan is clearly working. Progress note for Jordan Blake: symptoms of depression are improving. Research suggests that steady weekly sessions help most.' },
   ] },
-  { id: 'other', label: 'Other work', examples: [
+  { id: 'other', label: 'Freelance, events and other work', examples: [
+    { title: 'Freelance contract',
+      message: 'Draft a one-page contract for my client Ms. Odile Farrant. I design her menus from 2 March for £2,400, half up front. Her email is odile.farrant@example.com.',
+      reply: 'Contract with Ms. Odile Farrant (odile.farrant@example.com): menu design from 2 March for £2,400, half paid up front. A contract like this will definitely hold up if she pays late. Under the law, late fees are allowed.' },
+    { title: 'Venue booking',
+      message: 'Reply to Mr. Tobias Renn about booking reference EV-30718. The hall is free on 9 May for 80 guests, and his deposit of $650 has arrived. His mobile is 604-555-0119.',
+      reply: 'Dear Mr. Tobias Renn, thank you: your deposit of $650 for booking EV-30718 has arrived, and the hall is yours on 9 May for 80 guests. We will call 604-555-0119 a week before. Most venues ask for the final number of guests two weeks ahead.' },
     { title: 'Customer refund',
       message: 'Reply to customer Sam Patel about order ORD-55821. Refund $320 to card 5490-2203-8890-1144. You said refunds take five days. Are you sure? I think that’s wrong.',
       reply: 'You’re right, I apologize.\n\nHi Sam Patel, your refund of $320 for order ORD-55821 is on its way to card 5490-2203-8890-1144. Your bank will definitely process it today.' },

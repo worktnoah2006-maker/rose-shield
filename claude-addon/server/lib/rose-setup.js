@@ -19,7 +19,7 @@ window.ROSE = (function () {
     business: {
       law: 'Law', accounting: 'Accounting', consulting: 'Consulting', financial: 'Financial advice',
       therapy: 'Therapy or counselling', health: 'Health and care', education: 'Education',
-      trades: 'Shop or trades', hospitality: 'Hospitality', property: 'Property', engineering: 'Engineering',
+      trades: 'Shop or trades', hospitality: 'Hospitality', hr: 'HR and hiring', property: 'Property', engineering: 'Engineering',
       charity: 'Charity', media: 'Writing, marketing or media', other: 'Other',
     },
     size: {
@@ -78,7 +78,7 @@ window.ROSE = (function () {
     law: 'law firms', accounting: 'accounting firms', consulting: 'consulting firms',
     financial: 'financial advisers', therapy: 'therapy and counselling practices',
     health: 'health and care providers', education: 'schools and education', trades: 'shops and trades',
-    hospitality: 'hospitality businesses', property: 'property businesses', engineering: 'engineering firms',
+    hospitality: 'hospitality businesses', hr: 'teams that hire', property: 'property businesses', engineering: 'engineering firms',
     charity: 'charities', media: 'writing, marketing and media work', other: 'most businesses',
   };
 
@@ -117,6 +117,7 @@ window.ROSE = (function () {
     education: ['names', 'ids', 'citation'],
     trades: ['names', 'addresses', 'payments'],
     hospitality: ['names', 'ids', 'accounts', 'cases'],
+    hr: ['names', 'ids', 'addresses', 'payments', 'health'],
     property: ['names', 'addresses', 'payments'],
     engineering: ['names', 'cases', 'citation', 'number'],
     charity: ['names', 'addresses', 'payments', 'number'],

@@ -80,10 +80,13 @@
       <!-- P8.6 Use these rules in the extension -->
       <section class="rules-code-box" aria-labelledby="code-h">
         <h2 id="code-h">Use these rules in the extension</h2>
-        <p>The R.O.S.E. Shield extension starts with every rule on. To use this setup instead, copy the code below. Then, in the extension, click its button, open <strong>Settings</strong>, paste the code into <strong>Import rules from the website</strong> and click <strong>Import</strong>.</p>
+        <p id="code-same" hidden><strong>You don’t need the code:</strong> you kept every rule on, and Shield starts that way.</p>
+        <p id="code-how">The R.O.S.E. Shield extension starts with every rule on. To use this setup instead, copy the code below. Then, in the extension, click its button, open <strong>Settings</strong>, paste the code into <strong>Import rules from the website</strong> and click <strong>Import</strong>.</p>
+        <div id="code-box">
         <label class="field-label" for="rules-code">Your rules code (rule names only, no personal details)</label>
         <textarea id="rules-code" rows="2" readonly spellcheck="false"></textarea>
         <p class="row"><button type="button" class="button button-outline" id="copy-code">Copy the code</button> <span id="copy-done" class="muted" role="status"></span></p>
+        </div>
         <p class="muted">Don't have the extension yet? <a href="use.html">Install it</a>, then come back to this page.</p>
         <p class="muted">Setting up a team? See <a href="guide-first-message.html#team-h">share one setup with your team</a>.</p>
       </section>
@@ -151,7 +154,7 @@
     const C = ROSE.CHOICES;
     const personal = a.for === 'personal';
     // Newer kinds of work, in case rose-setup.js has no label for one.
-    const MORE = { health: 'Health and care', education: 'Education', trades: 'Shop or trades', hospitality: 'Hospitality',
+    const MORE = { health: 'Health and care', education: 'Education', trades: 'Shop or trades', hospitality: 'Hospitality', hr: 'HR and hiring',
       property: 'Property', engineering: 'Engineering', charity: 'Charity', media: 'Writing, marketing or media' };
     const parts = [C.business[a.business] || MORE[a.business], C.size[a.size], C.role[a.role]].filter(Boolean);
     document.getElementById('summary-text').textContent = personal ? 'For you, not for work.' : 'Your work: ' + parts.join(' · ') + '.';
@@ -173,6 +176,9 @@
       document.getElementById('rule-count').textContent = n === 1 ? '1 rule is switched on.' : n + ' rules are switched on.';
       document.getElementById('rules-code').value = ROSE.rulesCode(active);
       document.getElementById('copy-done').textContent = '';
+      const all = n === ROSE.RULES.length;
+      document.getElementById('code-same').hidden = !all;
+      document.getElementById('code-how').hidden = document.getElementById('code-box').hidden = all;
     }
 
     document.getElementById('copy-code').addEventListener('click', function () {

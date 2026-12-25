@@ -169,10 +169,12 @@ export function createRose(core, env, dataDir) {
     const rows = VIEW.layout(pattern.text, flags);
     flags.forEach(function (f) { delete f.also; });
 
+    const foreign = ENGINE.notEnglish(answer);
     const card = {
       view: 'check',
       mode: s.mode,
-      summary: flags.length ? FLAGS.countLine(flags.map(function (f) { return f.level; })) : 'Checked: no flags in this answer.',
+      summary: flags.length ? FLAGS.countLine(flags.map(function (f) { return f.level; })) : foreign ? 'Checked: no flags, but R.O.S.E.’s own checks read English only.' : 'Checked: no flags in this answer.',
+      foreign: foreign,
       flags: flags,
       rows: rows,
       own: own.map(function (o) { return { id: o.id, name: o.name, description: o.description, level: o.level }; }),
@@ -235,8 +237,10 @@ export function createRose(core, env, dataDir) {
     if (!doc && stat.size > MAX_FILE_BYTES) refuse(name + ' is larger than 1 MB, the most R.O.S.E. opens at once.');
     if (doc && stat.size > MAX_DOC_BYTES) refuse(name + ' is larger than 10 MB, the most R.O.S.E. opens at once.');
     const bytes = new Uint8Array(fs.readFileSync(full));
-    if (ext === '.xlsx' || ext === '.csv' || ext === '.tsv') return openTable(bytes, name, s);
-    return (doc ? FILES.read(bytes, name, getPdfjs) : Promise.resolve({ text: new TextDecoder().decode(bytes), scanned: false }))
+    // Word files too: their tables need the words in front of a cell to say what it is.
+    if (ext === '.xlsx' || ext === '.csv' || ext === '.tsv' || ext === '.docx') return openTable(bytes, name, s);
+    // The shared reader knows older encodings and accents written as codes, so a listed name is found whole.
+    return FILES.read(bytes, name, getPdfjs)
       .catch(function () { refuse('R.O.S.E. couldn\'t read ' + name + '. It may be damaged or protected with a password.'); })
       .then(function (read) { return finishOpen(name, read, s); });
   }
@@ -248,7 +252,7 @@ export function createRose(core, env, dataDir) {
     return ENGINE.protect(text, { rules: s.rules, terms: s.terms, vault: vault, file: true, nameChoice: 'hide', healthChoice: s.health, amountChoice: s.amounts });
   }
 
-  // Spreadsheets are hidden cell by cell, as Shield does, so a whole "Client" column counts as names
+  // Spreadsheets and tables in Word files are hidden cell by cell, as Shield does, so a whole "Client" column counts as names
   // even when a name alone wouldn't be spotted. The hidden copy stays in memory: no file is written.
   function openTable(bytes, name, s) {
     const hidden = [];
@@ -258,6 +262,11 @@ export function createRose(core, env, dataDir) {
       p.hidden.forEach(function (h) { hidden.push(h); });
       p.sentAsWritten.forEach(function (h) { left.push(h); });
       return p.safeText;
+    };
+    hide.all = function (text) {
+      const p = protectFile(text, s);
+      p.hidden.forEach(function (h) { hidden.push(h); });
+      return p.hidden;
     };
     if (s.rules.indexOf('names') !== -1) hide.as = function (kind, value) {
       const v = value.replace(/\s+/g, ' ').trim();
@@ -288,19 +297,26 @@ export function createRose(core, env, dataDir) {
     const truncated = safe.length > MAX_TEXT_CHARS;
     if (truncated) safe = safe.slice(0, MAX_TEXT_CHARS);
 
+    // Claude has the file's path already, but the name isn't repeated in what R.O.S.E. gives it. The card
+    // shows the real one, by asking for it (reveal).
+    const seen = {};
+    const shown = FILES.hideName(name, function (t) { const p = protectFile(t, s); p.hidden.forEach(function (h) { seen[h.placeholder] = h; }); return p.safeText; });
+    const inName = Object.keys(seen).map(function (k) { return seen[k]; }).filter(function (h) { return shown.indexOf(h.placeholder.slice(1, -1)) !== -1; });
+    const cardName = inName.reduce(function (n, h) { return n.replace(new RegExp('\\b' + h.placeholder.slice(1, -1) + '(?!\\d)', 'g'), h.placeholder); }, shown);
+
     const hidden = [];
-    r.hidden.forEach(function (h) {
+    inName.concat(r.hidden).forEach(function (h) {
       if (!hidden.some(function (x) { return x.placeholder === h.placeholder; })) {
         hidden.push({ placeholder: h.placeholder, kind: (ENGINE.KINDS[h.kind] || { label: 'detail' }).label });
       }
     });
-    const card = { view: 'file', name: name, hidden: hidden, amountsLeft: leftOf('AMOUNT'), healthLeft: leftOf('HEALTH'), truncated: truncated };
-    const note = 'R.O.S.E. opened ' + name + (hidden.length ? ' and hid ' + hidden.length + ' private detail' + (hidden.length === 1 ? '' : 's') : ' (nothing to hide)') + '. ' +
+    const card = { view: 'file', name: cardName, hidden: hidden, amountsLeft: leftOf('AMOUNT'), healthLeft: leftOf('HEALTH'), truncated: truncated };
+    const note = 'R.O.S.E. opened ' + shown + (hidden.length ? ' and hid ' + hidden.length + ' private detail' + (hidden.length === 1 ? '' : 's') : ' (nothing to hide)') + '. ' +
       (hidden.length ? 'Words in square brackets such as ' + hidden[0].placeholder + ' stand in for private details. Keep them exactly as written, brackets included, and don\'t guess what they stand for. ' : '') +
       (truncated ? 'Only the first ' + MAX_TEXT_CHARS + ' characters are included. ' : '') +
       ((read.unchecked || []).length ? 'Not included, because R.O.S.E. can\'t read it: ' + read.unchecked.join(', ') + '. ' : '') +
       'After you answer, call rose_check_answer with your full answer, as after every answer.';
-    return { card: card, text: note + '\n\n<file name="' + name + '">\n' + safe + '\n</file>' };
+    return { card: card, text: note + '\n\n<file name="' + shown + '">\n' + safe + '\n</file>' };
   }
 
   /* ---------- The card asks for real details (Claude can't call this) ---------- */

@@ -79,9 +79,10 @@
     if (!s || !s.text) { render(host, el, 'This answer hasn’t finished loading yet. Try again in a moment.'); return; }
     autoDone.set(el, s.text);
     BUS.send({ type: 'rose-ai-open', job: jobFor(el, sh, s) }).then(function (r) {
-      render(host, el, r && r.opened === false
-        ? 'Open the side panel to see it: the browser’s side panel button, then “R.O.S.E. Shield”.'
-        : 'Checking in the R.O.S.E. side panel.');
+      // No answer at all counts as not opened (an old background script, for example).
+      render(host, el, r && r.opened
+        ? 'Checking in the R.O.S.E. side panel.'
+        : 'Open the side panel to see it: the browser’s side panel button, then “R.O.S.E. Shield”.');
     });
   }
   // "Always check": hand each new finished answer to the side panel, if it's open. Without the

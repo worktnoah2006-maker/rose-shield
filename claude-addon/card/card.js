@@ -83,6 +83,7 @@ function showCheck(c) {
   const card = make('div', 'card');
   card.append(header(c.summary));
   if (c.flags.length) card.append(checklist(c));
+  if (c.foreign && c.flags.length) card.append(make('p', 'muted small', 'This answer doesn’t look like English, so R.O.S.E.’s own checks may miss most of it.'));
   if (c.placeholders && c.placeholders.length) {
     card.append(make('p', 'muted small', 'This answer uses placeholders for details R.O.S.E. hid from Claude.'),
       detailsTable(c.placeholders.map(function (p) { return { placeholder: p }; }), 'Show the hidden details'));
@@ -176,7 +177,7 @@ function checklist(c) {
 function showFile(c) {
   const card = make('div', 'card');
   const n = c.hidden.length;
-  card.append(header(n ? 'Hid ' + n + ' detail' + (n === 1 ? '' : 's') + ' in ' + c.name + ' before Claude read it.' : 'Opened ' + c.name + ': nothing to hide.'));
+  card.append(header(n ? 'Hid ' + n + ' detail' + (n === 1 ? '' : 's') + ' in ' + withDetails(c.name) + ' before Claude read it.' : 'Opened ' + withDetails(c.name) + ': nothing to hide.'));
   if (n) card.append(detailsTable(c.hidden, 'Show what was hidden'));
   if (c.amountsLeft) card.append(make('p', 'muted small', c.amountsLeft + ' payment amount' + (c.amountsLeft === 1 ? ' was' : 's were') + ' left as written.'));
   if (c.healthLeft) card.append(make('p', 'muted small', c.healthLeft + ' health word' + (c.healthLeft === 1 ? ' was' : 's were') + ' left as written: that is your choice in set-up.'));
@@ -197,7 +198,7 @@ function render(result) {
     root.append(showMessage(t || 'R.O.S.E. has nothing to show.', !!(result && result.isError)));
     return;
   }
-  const first = c.view === 'check' ? fetchDetails(c.placeholders) : Promise.resolve();
+  const first = c.view === 'check' ? fetchDetails(c.placeholders) : c.view === 'file' ? fetchDetails(String(c.name).match(/\[[A-Z][A-Z_]*_\d+\]/g)) : Promise.resolve();
   first.then(function () {
     root.textContent = '';
     if (c.view === 'check') root.append(showCheck(c));
@@ -215,7 +216,7 @@ function render(result) {
 if (window.ROSE_PREVIEW) {
   render(window.ROSE_PREVIEW);
 } else {
-  app = new App({ name: 'R.O.S.E.', version: '0.5.0' }, {}, { autoResize: true });
+  app = new App({ name: 'R.O.S.E.', version: '0.6.0' }, {}, { autoResize: true });
   app.ontoolresult = render;
   app.connect().catch(function () { root.append(showMessage('R.O.S.E. couldn’t connect to Claude’s app.', true)); });
 }

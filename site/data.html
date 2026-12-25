@@ -43,7 +43,7 @@
     <!-- P6.3 Where your data goes: three boxes with animated arrows -->
     <section class="wide" aria-labelledby="flow-h">
       <h2 id="flow-h">Where your data goes</h2>
-      <div class="flow3" role="img" aria-label="Diagram. On your device, your data passes to R.O.S.E. Shield. R.O.S.E. Shield sends only placeholders to the AI provider of your choice. The AI's response returns to R.O.S.E. Shield, which restores your details and returns the answer to you.">
+      <div class="flow3" role="img" aria-label="Diagram. On your device, your data passes to R.O.S.E. Shield. Your request goes to the AI provider of your choice with placeholders in place of the details Shield caught. The AI's response returns to R.O.S.E. Shield, which restores your details and returns the answer to you.">
         <div class="flow-device">
           <span class="flow-device-label">Your device</span>
           <div class="flow-box">
@@ -67,7 +67,7 @@
         </div>
         <div class="flow-arrows">
           <div class="flow-arrow arrow-right" data-leg="2">
-            <span class="flow-label flow-label-strong">Placeholders only</span>
+            <span class="flow-label flow-label-strong">With placeholders</span>
             <span class="flow-line"><span class="flow-dot"></span></span>
           </div>
           <div class="flow-arrow arrow-left" data-leg="3">
@@ -80,7 +80,7 @@
           <span class="flow-sub">The service of your choice</span>
         </div>
       </div>
-      <p>When you submit a request, R.O.S.E. Shield replaces protected details with placeholders before anything leaves your device. The AI provider receives only this placeholder version. When the response returns, R.O.S.E. Shield restores the original details and flags anything that merits review, again entirely on your device. It can miss details, so read what it hid before you send.</p>
+      <p>When you send a message, R.O.S.E. Shield first swaps the details it catches for placeholders, on your device. The AI company gets that version, including any details Shield missed or you chose to send. When the answer returns, Shield puts your details back and flags parts worth checking, again on your device. Read your message before you send it.</p>
     </section>
 
     <!-- P6.4 What it hides and what it doesn't -->
@@ -90,7 +90,8 @@
         <tbody>
           <tr><th scope="row">Hides</th><td>Names on your list, and names after a title such as Mr. or Dr. ID, account and card numbers, including many formats from other countries. Street addresses, postal codes, phone numbers, emails and dates of birth. Case, file and order numbers. Passwords, access keys and IP addresses. Any word you list, such as a product’s code name.</td></tr>
           <tr><th scope="row">Asks you first</th><td>Other words that look like names (a setting hides them all without asking; it starts off). Payment amounts. Common health words, such as conditions, symptoms, medicines, tests and treatments.</td></tr>
-          <tr><th scope="row">Doesn’t hide</th><td>Health details that aren’t on its word list, so it misses some. Ideas, how something works, or the story itself. Clues that point to a person together, such as a job title, age, town or event. Anything in photos, pictures or scans. Names it doesn’t spot. What you type in the Claude desktop app.</td></tr>
+          <tr><th scope="row">Doesn’t hide</th><td>Private facts in words, such as someone’s religion, sexuality, immigration status or criminal record. For these, hide who it is, not what happened. Health details it doesn’t recognize. Most ages, towns and company names, job titles and events, which can point to a person together. Ideas, how something works, or the story itself. Names it doesn’t spot.</td></tr>
+          <tr><th scope="row">Doesn’t check</th><td>Photos, pictures and scans. Voice chats. Custom or project instructions. Files added from a cloud drive. What you type in the Claude desktop app.</td></tr>
         </tbody>
       </table>
       <p>Many names, titles and number formats from other countries are spotted, but not all, and more are missed in text that isn’t in English. The site and the flags are in English. Add the names that matter to your list, and read your message before you send it. <a href="how-it-works.html#lang-h">Other languages</a>.</p>

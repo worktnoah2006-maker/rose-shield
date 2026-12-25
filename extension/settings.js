@@ -4,6 +4,15 @@
   const STORE = window.ROSE_STORE;
   const $ = function (id) { return document.getElementById(id); };
   let settings = STORE.defaultSettings();
+  let filled = [];   // the names list the box was filled with
+
+  // Saves only what changed, on top of what is saved now (store.js update). change: see there. The page's
+  // own copy changes first, so that the message about this save doesn't draw everything again.
+  function save(change) {
+    settings = Object.assign({}, settings, typeof change === 'function' ? change(settings) : change);
+    return STORE.update(change).then(function (s) { settings = s; return s; });
+  }
+  function fillTerms(terms) { filled = terms; $('terms').value = terms.join('\n'); }
 
   // Honest wording where the rule can't do everything its name suggests.
   function wording(r) {
@@ -23,10 +32,10 @@
       if (!box.checked && F.FLOOR.indexOf(rule.id) !== -1 && $('in-done')) {
         $('in-done').textContent = '“' + F.TYPES[rule.id].label + '” is off. Your clicks can’t quiet this kind of flag, so it stays off until you switch it on here.';
       }
-      const rules = settings.rules.filter(function (id) { return id !== rule.id; });
-      if (box.checked) rules.push(rule.id);
-      settings.rules = window.ROSE.RULES.map(function (r) { return r.id; }).filter(function (id) { return rules.indexOf(id) !== -1; });
-      STORE.set({ settings: settings });
+      const on = box.checked;
+      save(function (now) {
+        return { rules: window.ROSE.RULES.map(function (r) { return r.id; }).filter(function (id) { return id === rule.id ? on : now.rules.indexOf(id) !== -1; }) };
+      });
     });
     const span = document.createElement('span');
     span.textContent = text;
@@ -103,35 +112,29 @@
   Object.keys(STORE.ASK).forEach(function (k) {
     $('ask-' + k).addEventListener('change', function () {
       const v = $('ask-' + k).value;
-      settings.ask = Object.assign({}, settings.ask);
-      settings.ask[k] = v;
-      STORE.set({ settings: settings }).then(function () {
+      save(function (now) { const ask = Object.assign({}, now.ask); ask[k] = v; return { ask: ask }; }).then(function () {
         renderRules();
         $('ask-done').textContent = 'Saved. ' + { names: 'Names it spots', health: 'Health details', amounts: 'Payment amounts' }[k] + ': ' + { ask: 'Shield asks each time.', hide: 'always hidden.', send: 'always sent as written.' }[v];
       });
     });
   });
   $('uploads').addEventListener('change', function () {
-    settings.uploads = $('uploads').checked;
-    STORE.set({ settings: settings });
+    save({ uploads: $('uploads').checked });
   });
   $('lead-note').addEventListener('change', function () {
-    settings.leadNote = $('lead-note').checked;
-    STORE.set({ settings: settings });
+    save({ leadNote: $('lead-note').checked });
   });
   document.querySelectorAll('input[name="mode"]').forEach(function (r) {
     r.addEventListener('change', function () {
       if (!r.checked) return;
-      settings = Object.assign(STORE.withMode(settings, r.value), { setupDone: true });
-      STORE.set({ settings: settings }).then(function () {
+      save(function (now) { return { mode: r.value, rules: STORE.withMode(now, r.value).rules, setupDone: true }; }).then(function () {
         renderRules();
         $('mode-done').textContent = r.value === 'everyday' ? 'Saved: Everyday. The flag for court cases with no citation is off.' : 'Saved: For my work. The flag for court cases with no citation is on.';
       });
     });
   });
   $('always-check').addEventListener('change', function () {
-    settings.alwaysCheck = $('always-check').checked;
-    STORE.set({ settings: settings });
+    save({ alwaysCheck: $('always-check').checked });
   });
   window.ROSE_AI_STATUS.mount($('ai-status'));
 
@@ -145,21 +148,28 @@
     renderMode();
     renderFeedback(d.aiFeedback, 'ai-feedback');
     renderRules();
-    $('terms').value = settings.terms.join('\n');
+    fillTerms(settings.terms);
     renderNotNames();
     renderSaved(d.vault);
     renderTicks(d.ticks);
     renderFeedback(d.feedback);
   });
   STORE.onChange(function (c) {
-    // "Not a name" answers arrive from the chat page while this page is open.
+    // Another page saved something ("Not a name", "Always do this", the welcome page, a second Settings
+    // page): show it here. A box being typed in is left alone.
     if ('settings' in c) {
       const now = STORE.settingsFrom(c.settings);
-      settings.notNames = now.notNames;
-      settings.paused = now.paused;   // or the next save here would undo Pause from the toolbar
-      // "Always do this" in the question on the chat page.
-      if (JSON.stringify(settings.ask) !== JSON.stringify(now.ask)) { settings.ask = now.ask; renderMode(); renderRules(); }
-      renderNotNames();
+      if (JSON.stringify(now) !== JSON.stringify(settings)) {
+        const typing = unsavedNames();
+        const typingWords = STORE.parseTerms($('extra-words').value).join('\n') !== (settings.extra[$('extra-type').value] || []).join('\n');
+        settings = now;
+        renderMode();
+        renderRules();
+        renderOwn();
+        renderNotNames();
+        if (!typing) fillTerms(now.terms);
+        if (!typingWords) renderExtra();
+      }
     }
     if ('vault' in c) renderSaved(c.vault);
     if ('ticks' in c) renderTicks(c.ticks);
@@ -171,17 +181,16 @@
   });
 
   $('clear-notnames').addEventListener('click', function () {
-    settings.notNames = [];
-    STORE.set({ settings: settings }).then(function () {
+    save({ notNames: [] }).then(function () {
       renderNotNames();
       $('notnames-done').textContent = 'List cleared.';
     });
   });
 
   $('save-terms').addEventListener('click', function () {
-    settings.terms = STORE.parseTerms($('terms').value);
-    $('terms').value = settings.terms.join('\n');
-    STORE.set({ settings: settings }).then(function () {
+    const typed = STORE.parseTerms($('terms').value), before = filled;
+    save(function (now) { return { terms: STORE.mergeTerms(before, typed, now.terms) }; }).then(function () {
+      fillTerms(settings.terms);
       const n = settings.terms.length;
       $('terms-saved').textContent = 'Saved: ' + n + (n === 1 ? ' name or term.' : ' names or terms.') + (n === STORE.MAX_TERMS ? ' That’s the most the list can hold, so any after that were left out.' : '');
     }).catch(function () { $('terms-saved').textContent = 'The list couldn’t be saved. Try a shorter one.'; });
@@ -193,8 +202,7 @@
       $('import-done').textContent = 'That isn’t a rules code. Copy it again from the website: it starts with ROSE-RULES.';
       return;
     }
-    settings.rules = rules;
-    STORE.set({ settings: settings }).then(function () {
+    save({ rules: rules }).then(function () {
       renderRules();
       $('import-code').value = '';
       const n = rules.length;
@@ -216,7 +224,6 @@
     $('own-level').appendChild(o);
   });
 
-  function saveSettings() { return STORE.set({ settings: settings }); }
   function renderOwn() {
     const box = $('own-list');
     box.textContent = '';
@@ -230,13 +237,15 @@
       const toggle = el('button', 'button button-outline', o.off ? 'Switch on' : 'Switch off');
       toggle.type = 'button';
       toggle.setAttribute('aria-label', (o.off ? 'Switch on “' : 'Switch off “') + o.name + '”');
-      toggle.addEventListener('click', function () { o.off = !o.off; saveSettings().then(renderOwn); });
+      toggle.addEventListener('click', function () {
+        const off = !o.off;
+        save(function (now) { return { own: now.own.map(function (x) { return x.id === o.id ? Object.assign({}, x, { off: off }) : x; }) }; }).then(renderOwn);
+      });
       const del = el('button', 'link', 'Delete');
       del.type = 'button';
       del.setAttribute('aria-label', 'Delete “' + o.name + '”');
       del.addEventListener('click', function () {
-        settings.own = settings.own.filter(function (x) { return x.id !== o.id; });
-        saveSettings().then(function () { F.setOwn(settings.own); renderOwn(); renderExtra(); });
+        save(function (now) { return { own: now.own.filter(function (x) { return x.id !== o.id; }) }; }).then(function () { F.setOwn(settings.own); renderOwn(); renderExtra(); });
       });
       row.append(toggle, del);
       item.appendChild(row);
@@ -264,8 +273,8 @@
     const save = el('button', 'button', 'Add this flag');
     save.type = 'button';
     save.addEventListener('click', function () {
-      settings.own = settings.own.concat([draft]);
-      saveSettings().then(function () {
+      const added = draft;
+      save(function (now) { return { own: now.own.concat([added]) }; }).then(function () {
         F.setOwn(settings.own);
         ['own-name', 'own-desc', 'own-words'].forEach(function (id) { $(id).value = ''; });
         rb.hidden = true;
@@ -312,9 +321,11 @@
   $('save-extra').addEventListener('click', function () {
     const id = $('extra-type').value;
     const words = STORE.parseTerms($('extra-words').value);
-    settings.extra = Object.assign({}, settings.extra);
-    if (words.length) settings.extra[id] = words; else delete settings.extra[id];
-    saveSettings().then(function () {
+    save(function (now) {
+      const extra = Object.assign({}, now.extra);
+      if (words.length) extra[id] = words; else delete extra[id];
+      return { extra: extra };
+    }).then(function () {
       $('extra-done').textContent = words.length ? 'Saved: ' + words.length + (words.length === 1 ? ' word or phrase' : ' words or phrases') + ' for “' + F.TYPES[id].label + '”.' : 'Removed the words for “' + F.TYPES[id].label + '”.';
     });
   });
@@ -373,7 +384,7 @@
   const SHARE = window.ROSE_SETUP_FILE;
   let incoming = null;   // read and checked, waiting for "Apply these changes"
   // Names typed in the box but not saved yet would be left out of the file, or lost on applying one.
-  function unsavedNames() { return STORE.parseTerms($('terms').value).join('\n') !== settings.terms.join('\n'); }
+  function unsavedNames() { return STORE.parseTerms($('terms').value).join('\n') !== filled.join('\n'); }
   const SAVE_FIRST = 'Your names list has changes you haven’t saved. Choose “Save the list” above first.';
   $('share-save').addEventListener('click', function () {
     const withNames = $('share-names').checked;
@@ -425,14 +436,14 @@
   $('share-apply').addEventListener('click', function () {
     if (!incoming) return;
     if (unsavedNames()) { closePreview(SAVE_FIRST + ' Then open the file again.'); return; }
-    const next = SHARE.apply(settings, incoming);
-    STORE.set({ settings: next }).then(function () {
-      settings = STORE.settingsFrom(next);
+    const file = incoming;
+    save(function (now) { return SHARE.apply(now, file); }).then(function () {
+      F.setOwn(settings.own);
       renderMode();
       renderRules();
       renderOwn();
       renderExtra();
-      $('terms').value = settings.terms.join('\n');
+      fillTerms(settings.terms);
       closePreview('Done. Your setup now matches the file.');
       $('share-open').focus();
     }).catch(function () { closePreview('The changes couldn’t be saved. Nothing was changed.'); });

@@ -9,7 +9,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function browser(start, quota) {
-  const b = { local: Object.assign({}, start), session: {}, open: false, windows: 1, listeners: [], onMessage: null, onClosed: null, title: '' };
+  const b = { local: Object.assign({}, start), session: {}, open: false, windows: 1, listeners: [], onMessage: null, onClosed: null, onInstalled: null, title: '', badge: '', version: '0', tabs: [], tabBadge: undefined };
   const fire = (area, ch) => b.listeners.forEach((f) => f(ch, area));
   const area = (name, page) => {
     const can = () => { if (name === 'session' && page && !b.open) throw new Error('Access to storage is not allowed from this context.'); };
@@ -23,11 +23,11 @@ function browser(start, quota) {
   };
   b.chrome = (page) => ({
     storage: { local: area('local', page), session: area('session', page), onChanged: { addListener: (f) => b.listeners.push(f) } },
-    runtime: { id: 'x', getManifest: () => ({ version: '0' }), onMessage: { addListener: (f) => { b.onMessage = f; } }, onInstalled: { addListener() {} },
+    runtime: { id: 'x', getManifest: () => ({ version: b.version }), onMessage: { addListener: (f) => { b.onMessage = f; } }, onInstalled: { addListener: (f) => { b.onInstalled = f; } },
       sendMessage: (m) => new Promise((r, j) => { if (!b.onMessage || !b.onMessage(m, {}, r)) j(new Error('Receiving end does not exist')); }) },
     windows: { onRemoved: { addListener: (f) => { b.onClosed = f; } }, getAll: async () => Array(b.windows).fill({}) },
-    action: { setBadgeText() {}, setBadgeBackgroundColor() {}, setTitle: (o) => { b.title = o.title; } },
-    contextMenus: { create() {}, onClicked: { addListener() {} } }, tabs: { create() {} }, sidePanel: {},
+    action: { setBadgeText: (o) => { if (o.tabId) b.tabBadge = o.text; else b.badge = o.text; }, setBadgeBackgroundColor() {}, setTitle: (o) => { b.title = o.title; } },
+    contextMenus: { create() {}, onClicked: { addListener() {} } }, tabs: { create: (o) => { b.tabs.push(o.url); } }, sidePanel: {},
   });
   b.background = () => vm.runInNewContext(read('extension/background.js'), { chrome: b.chrome(false), URL, Promise });
   b.page = (inExtension) => {
@@ -80,6 +80,61 @@ const vault = (n) => ({ entries: Array.from({ length: n }, (x, i) => ({ placehol
   b = browser({}, 3000); b.background(); p = b.page();
   await p.ROSE_STORE.set({ vault: vault(100) });
   ok(b.session.vault.entries.length > 5 && b.session.vault.entries.slice(-1)[0].placeholder === '[NAME_100]' && b.session.vault.counters.NAME === 100, 'no room: the oldest go, the newest ' + b.session.vault.entries.length + ' stay, and nothing fails');
+
+  // 0.7.0: the background is an older version, which doesn't know the question, or never answers.
+  // Details stay in the page's memory: put back, numbered the same, and never on disk.
+  const deaf = (reply) => { const x = browser({}); x.onMessage = null; const w = x.page(); const ask = reply === 'never' ? () => new Promise(() => {}) : () => Promise.resolve(reply); w.chrome.runtime.sendMessage = ask; return [x, w]; };
+  for (const [what, reply, kind] of [['answers without {ok: true}', undefined, 'old'], ['answers {ok: false}', { ok: false }, 'silent'], ['never answers', 'never', 'silent']]) {
+    const [x, w] = deaf(reply), T = w.ROSE_STORE; let told = '', said = null;
+    if (!T.trouble) { ok(false, 'a background that ' + what + ': not handled'); continue; }
+    T.onTrouble((k) => { told = k; }); T.onChange((c) => { if (c.vault) said = c.vault; });
+    let t1 = Date.now(); await T.get(['settings', 'vault']); const first = Date.now() - t1;
+    t1 = Date.now();
+    const v1 = w.ROSE_ENGINE.Vault.fromJSON((await T.get(['vault'])).vault); const a1 = v1.placeholderFor('NAME', 'Odette Marlow');
+    await T.set({ vault: v1.toJSON() });
+    const v3 = w.ROSE_ENGINE.Vault.fromJSON((await T.get(['vault'])).vault); const a3 = v3.placeholderFor('NAME', 'Odette Marlow');
+    ok(first < 1300 && Date.now() - t1 < 1300, 'a background that ' + what + ': nobody waits longer than about a second (' + first + ' ms, then ' + (Date.now() - t1) + ' ms)');
+    ok(a1 === '[NAME_1]' && a3 === a1 && v3.restore('Dear [NAME_1]').text === 'Dear Odette Marlow' && said && said.entries.length === 1, 'the details stay in the page, with the same number, and its other parts hear of them');
+    ok(!JSON.stringify(x.local).includes('Odette') && !x.session.vault && x.local.vaultCounters.NAME === 1, 'on disk: only the last number');
+    for (let i = 0; i < 80 && !told; i++) await wait(100);
+    ok(told === kind && T.trouble() === kind && (kind === 'old') === /old version/.test(T.troubleText(kind)[0]) && /chrome:\/\/extensions/.test(T.troubleText(kind)[1]), 'and Shield says why: ' + T.troubleText(told || 'silent').join(' '));
+    t1 = Date.now(); await T.get(['vault']); await T.set({ vault: v3.toJSON() }); ok(Date.now() - t1 < 100, 'after that, no wait at all');
+    // “Forget saved details” in Settings reaches a page that keeps its own.
+    await x.page(true).ROSE_STORE.remove(['vault']); await wait(5);
+    ok((await T.get(['vault'])).vault.entries.length === 0 && !('forget' in x.local), '“Forget” reaches this page too, and leaves nothing behind');
+  }
+  // A background that is only slow to start isn't taken for a broken one.
+  { const x = browser({}), w = x.page(), T = w.ROSE_STORE; let told = '';
+    if (T.onTrouble) T.onTrouble((k) => { told = k; });
+    const t1 = Date.now(), v1 = w.ROSE_ENGINE.Vault.fromJSON((await T.get(['vault'])).vault); v1.placeholderFor('NAME', 'Tibor Vance');
+    await T.set({ vault: v1.toJSON() }); const ms = Date.now() - t1;
+    await wait(1500); x.background(); await wait(3500);
+    ok(ms < 1500 && !told && T.trouble && !T.trouble() && x.session.vault && x.session.vault.entries.length === 1 && !JSON.stringify(x.local).includes('Tibor'), 'a background that starts after 2 seconds: no wait, no warning, and the details move to the browser’s memory');
+  }
+
+  // Two chat pages that keep their own details: two people never get the same number.
+  { const x = browser({}), tab = () => { const w = x.page(), t = { w, S: w.ROSE_STORE, V: w.ROSE_ENGINE.Vault, v: null }; w.chrome.runtime.sendMessage = () => new Promise(() => {}); t.S.onChange((c) => { if ('vault' in c) t.v = t.V.fromJSON(c.vault); }); return t; };
+    const one1 = tab(), two1 = tab(); for (const t of [one1, two1]) t.v = t.V.fromJSON((await t.S.get(['vault'])).vault);
+    const n1 = one1.v.placeholderFor('NAME', 'Odette Marlow'); await one1.S.set({ vault: one1.v.toJSON() }); await wait(5);
+    const n2 = two1.v.placeholderFor('NAME', 'Tibor Vance'); await two1.S.set({ vault: two1.v.toJSON() }); await wait(5);
+    ok(n1 !== n2 && one1.v.restore(n1 + n2).text === 'Odette Marlow' + n2 && two1.v.restore(n1 + n2).text === n1 + 'Tibor Vance' && !/Odette|Tibor/.test(JSON.stringify(x.local)), 'two pages that keep their own details never give two people one number: ' + n1 + ', ' + n2);
+  }
+  // A blank in the person's own template, [Name 1], stays a blank after the details are saved and read again.
+  { const x = browser({}); x.background(); await wait(5); const w = x.page(), T = w.ROSE_STORE, E = w.ROSE_ENGINE; let v = E.Vault.fromJSON((await T.get(['vault'])).vault), other = null; x.page().ROSE_STORE.onChange((c) => { if (c.vault) other = c.vault; });
+    const hide = (t) => E.protect(t, { rules: w.ROSE.activeRules(null), terms: ['Odette Marlow'], notNames: [], vault: v, nameChoice: 'hide', amountChoice: 'hide', healthChoice: 'hide' });
+    hide('Write to Odette Marlow'); hide('My template: Dear [Name 1], hello.'); await T.set({ vault: v.toJSON() }); await wait(5);
+    const back = async (d) => E.Vault.fromJSON(d).restore('Dear [Name 1], about [NAME_1]').text, right = 'Dear [Name 1], about Odette Marlow';
+    ok((await back((await x.page().ROSE_STORE.get(['vault'])).vault)) === right && (await back(other)) === right, 'a blank in the person’s own template isn’t filled in with somebody’s name, in this page or another');
+    await T.remove(['vault']); ok(!(await T.get(['vault'])).vault.own, '“Forget” forgets the blanks too');
+  }
+  // Shield was reloaded under an open page: Chrome makes every call throw at once.
+  { const x = browser({}); x.background(); await wait(5); const w = x.page(), T = w.ROSE_STORE; await T.get(['settings', 'vault']);
+    const stop = () => { throw new Error('Extension context invalidated.'); }; let threw = false, refused = false;
+    for (const a of ['local', 'session']) for (const k of ['get', 'set', 'remove']) w.chrome.storage[a][k] = stop; w.chrome.runtime.sendMessage = stop;
+    try { await T.set({ vault: vault(2) }); } catch (e) { threw = true; }
+    let now = null; try { now = T.get(['vault']); } catch (e) { threw = true; } await Promise.resolve(now).catch(() => { refused = true; });
+    ok(!threw && refused && T.trouble() === 'gone', 'after Shield is reloaded under a page, a failed save doesn’t stop the check, and the page says to reload it');
+  }
 
   // Background never answers: the page still starts.
   b = browser({}); p = b.page();
@@ -144,6 +199,42 @@ const vault = (n) => ({ entries: Array.from({ length: n }, (x, i) => ({ placehol
   ok(next.paused === false && next.uploads === true && same(Object.keys(next.extra), ['nosource']) && !next.rules.includes('madeup'), 'fields it doesn’t know are ignored (it can’t pause Shield or stop file checks)');
   ok(X.read(JSON.stringify(Object.assign({}, good, { names: ['Bo\u202eDiaz\n<b>'] }))).data.names[0] === 'Bo Diaz <b>', 'control characters are taken out of names');
   ok(!!X.read(JSON.stringify(good), () => 'no').error, 'own flags go through the same check as ones typed in Settings');
+
+  // 0.7.0: several pages open at once. Every save keeps what another page saved.
+  b = browser({}); b.background();
+  const one = b.page(true).ROSE_STORE, two = b.page(true).ROSE_STORE;
+  await one.get(['settings']); await two.get(['settings']);
+  await one.update({ terms: ['Odette Marlow', 'Tibor Vance'] });
+  await two.update((now) => ({ mode: 'everyday', rules: two.withMode(now, 'everyday').rules, setupDone: true }));
+  await Promise.all([one.update({ leadNote: false }), one.update({ uploads: false }), one.update((now) => ({ notNames: now.notNames.concat(['Larch']) }))]);
+  let after = one.settingsFrom(b.local.settings);
+  ok(same(after.terms, ['Odette Marlow', 'Tibor Vance']) && after.mode === 'everyday' && !after.leadNote && !after.uploads && same(after.notNames, ['Larch']), 'one page’s save never undoes another’s, and quick saves all count');
+  ok(same(one.mergeTerms([], ['Ann Lee'], ['Odette Marlow']), ['Ann Lee', 'Odette Marlow']) && same(one.mergeTerms(['A1', 'B1'], ['B1', 'C1'], ['A1', 'B1', 'D1']), ['B1', 'C1', 'D1']) && same(one.mergeTerms(['A1'], [], ['A1', 'B1']), ['B1']) && same(one.mergeTerms(['a1', 'B1'], ['A1', 'B1'], ['A1']), ['A1']), 'the names list: what was added or taken out in a box is added to or taken out of the saved list');
+  ok(!['welcome', 'settings', 'popup', 'content', 'uploads', 'sidepanel'].some((x) => /STORE\.set\(\{ ?settings/.test(read('extension/' + x + '.js'))), 'no page writes back all the settings it read');
+
+  // Paused shows on the button, everywhere, also after a restart.
+  await one.update({ paused: true }); await wait(5);
+  ok(b.badge === 'off' && /paused/.test(b.title), 'paused: the button says “off”, and its name says it in words: ' + b.title);
+  b.onMessage({ type: 'rose-health', ok: true, paused: true }, { tab: { id: 7 } });
+  ok(b.tabBadge === null && /paused/.test(b.title), 'a chat tab shows the same “off”');
+  b.badge = ''; b.background(); await wait(5);
+  ok(b.badge === 'off', 'after a restart it still says so');
+  await one.update({ paused: false }); await wait(5);
+  ok(b.badge === '' && b.title === 'R.O.S.E. Shield', 'turned back on: the button is plain again');
+  b.onMessage({ type: 'rose-health', ok: false }, { tab: { id: 7 } });
+  ok(b.tabBadge === '!' && /not protecting/.test(b.title), 'the red “!” is still its own sign');
+
+  // What changed: once for 0.6 to 0.7, not for 0.7.0 to 0.7.1.
+  b.version = '0.7.0'; b.tabs = [];
+  b.onInstalled({ reason: 'update', previousVersion: '0.2.1' });
+  ok(same(b.tabs, ['changed.html']) && fs.existsSync(root + '/extension/changed.html'), 'an update from 0.2.1 opens “What changed” once');
+  b.version = '0.6.1'; b.tabs = []; b.onInstalled({ reason: 'update', previousVersion: '0.6.0' }); b.onInstalled({ reason: 'chrome_update' });
+  ok(!b.tabs.length, 'an update from 0.6.0 to 0.6.1, or of the browser, opens nothing');
+  b.tabs = []; b.onInstalled({ reason: 'install' });
+  ok(same(b.tabs, ['welcome.html']), 'a new install opens the welcome page');
+
+  // The line about a newer version.
+  ok(!one.remindNow(null, day(59)) && one.remindNow(null, day(61)) && !one.remindNow(new Date(day(61)).toISOString().slice(0, 10), day(80)) && one.remindNow(new Date(day(61)).toISOString().slice(0, 10), day(92)), 'the line about a newer version: after 60 days, at most once in 30');
 
   // Nothing real in saved examples, and no "Search for it" with a hidden person's surname.
   const c2 = { console, setTimeout }; c2.window = c2; c2.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }; c2.sessionStorage = c2.localStorage; c2.addEventListener = () => {}; vm.createContext(c2);

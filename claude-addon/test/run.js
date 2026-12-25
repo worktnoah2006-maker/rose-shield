@@ -171,6 +171,36 @@ fs.writeFileSync(path.join(tmp, 'photo.jpg'), 'x');
 const oj = await client.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'photo.jpg') } });
 ok(oj.isError && /photos or pictures/.test(oj.content[0].text), 'a photo is refused with a plain reason');
 
+// 0.6.0: older encodings, accents written as codes, Word tables, file names, and answers not in English.
+{
+  const env3 = Object.assign({}, process.env, { ROSE_NAMES: 'Zoë Tännforst, José Quillfeather', ROSE_DATA_DIR: tmp });
+  const c3 = new Client({ name: 'rose-test', version: '1.0.0' });
+  await c3.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(BUILD, 'server', 'index.mjs')], env: env3 }));
+  const S = 'Call José Quillfeather and Zoë Tännforst on 416-555-0133 today.';
+  const latin = (t) => Buffer.from(t, 'latin1');
+  const forms = {
+    'older.txt': latin(S), 'unicode.txt': Buffer.concat([Buffer.from([255, 254]), Buffer.from(S, 'utf16le')]), 'utf8.txt': Buffer.from(S),
+    'page.html': Buffer.from('<p>' + S.replace(/é/g, '&eacute;').replace('ë', '&#235;').replace('ä', '&auml;') + '</p>'),
+    'note.rtf': Buffer.from('{\\rtf1\\ansi\\ansicpg1252 ' + S.replace(/é/g, "\\'e9").replace('ë', "\\'eb").replace('ä', "\\'e4") + '\\par}'),
+    'mail.eml': Buffer.from('From: a@example.com\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n' + [...Buffer.from(S)].map((b) => (b > 126 ? '=' + b.toString(16).toUpperCase() : String.fromCharCode(b))).join('')),
+  };
+  for (const [n, b] of Object.entries(forms)) {
+    fs.writeFileSync(path.join(tmp, n), b);
+    const r = await c3.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, n) } });
+    const t = r.content[0].text;
+    ok(!r.isError && !/Quill|nnforst|Jos|0133/.test(t) && /today/.test(t) && (t.match(/\[NAME_\d+\]/g) || []).length > 1, n + ': both listed names hidden from Claude');
+  }
+  const cell = (t) => '<w:tc><w:p><w:r><w:t>' + t + '</w:t></w:r></w:p></w:tc>';
+  const form = '<w:document xmlns:w="x"><w:body><w:tbl>' + [['Tenant', 'Oluchi Fernsby'], ['Account number', '55183342']].map((r) => '<w:tr>' + r.map(cell).join('') + '</w:tr>').join('') + '</w:tbl></w:body></w:document>';
+  fs.writeFileSync(path.join(tmp, 'José Quillfeather form.docx'), FILES.zip([{ name: 'word/document.xml', data: new TextEncoder().encode(form) }]));
+  const ot = await c3.callTool({ name: 'rose_open_file', arguments: { path: path.join(tmp, 'José Quillfeather form.docx') } });
+  ok(!ot.isError && !/Fernsby|55183342/.test(ot.content[0].text) && /Tenant/.test(ot.content[0].text), 'Word table: the name beside “Tenant” and the account number are hidden');
+  ok(!/Quillfeather/.test(ot.content[0].text) && /\[NAME_\d+\] form\.docx/.test(ot.structuredContent.name) && !JSON.stringify(ot.structuredContent).includes('Quillfeather'), 'the file’s name is hidden from Claude: ' + ot.structuredContent.name);
+  const fr = await c3.callTool({ name: 'rose_check_answer', arguments: { answer: 'Voici la lettre que vous avez demandée. Elle est courte et polie, et les dates sont dans le premier paragraphe.', flags: [] } });
+  ok(/read English only/.test(fr.structuredContent.summary), 'an answer in French never says only “no flags”');
+  await c3.close();
+}
+
 for (let i = 0; i < 6; i++) {
   await client.callTool({ name: 'rose_feedback', arguments: { source: 'pattern', type: 'certain', choice: 'notuseful' } });
   await client.callTool({ name: 'rose_feedback', arguments: { source: 'pattern', type: 'number', choice: 'notuseful' } });

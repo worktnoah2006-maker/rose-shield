@@ -27,7 +27,7 @@
     #site-uploads { max-width: 46rem; margin: 0 auto 0.5rem; font-size: 14px; color: #3a6b3a; }
     button[data-testid="send-button"] { border: 0; border-radius: 999px; background: #222; color: #fff; padding: 0.5rem 1rem; cursor: pointer; }
   </style>
-  <script>window.ROSE_TEST = true;</script>
+  <script>window.ROSE_TEST = /[?&]site=claude/.test(location.search) ? 'claude' : true;</script>
   <!-- The extension's content scripts, in the same order as manifest.json. -->
   <script src="../lib/first-names.js"></script>
   <script src="../lib/flags.js"></script>
@@ -55,6 +55,26 @@
     </div>
   </form>
 
+  <!-- A pop-up box, as for custom instructions. ?popup opens it. -->
+  <p class="note"><button type="button" id="open-popup">Custom instructions</button></p>
+  <div role="dialog" aria-modal="true" id="popup" hidden style="position:fixed;inset:20% 25%;background:#fff;border:1px solid #888;padding:1rem">
+    <label>What should it know about you? <textarea id="about" rows="4" style="width:100%"></textarea></label>
+    <button type="submit" id="popup-save">Save</button>
+  </div>
+  <!-- A message box in a pop-up window, with the main one still on the page. Opened by browser-checks.mjs. -->
+  <div role="dialog" aria-modal="true" id="popup-chat" hidden style="position:fixed;inset:20% 25%;background:#fff;border:1px solid #888;padding:1rem">
+    <label><span id="popup-title">Ask about this page</span> <textarea id="popup-message" rows="4" style="width:100%"></textarea></label>
+    <button type="button" id="popup-send">Send</button>
+  </div>
+
+  <!-- Claude's "New project" window, as read on 24 December 2026. -->
+  <div role="dialog" id="new-project" hidden style="position:fixed;inset:10% 25%;background:#fff;border:1px solid #888;padding:1rem">
+    <h2>New project</h2><button type="button" data-testid="dialog-close" aria-label="Close">x</button>
+    <label>Name <input id="project-name"></label>
+    <label>What do you want to work on? (optional) <textarea id="project-about" rows="4" style="width:100%"></textarea></label>
+    <button type="button">Add context</button> <button type="button">Cancel</button> <button type="button" id="project-create">Create project</button>
+  </div>
+
   <!-- The pretend "AI site". -->
   <script>
   (function () {
@@ -63,6 +83,7 @@
     function send() {
       const text = box.innerText.trim();
       if (!text) return;
+      window.siteGot = (window.siteGot || []).concat([text]);
       const user = document.createElement('div');
       user.setAttribute('data-message-author-role', 'user');
       user.textContent = text;
@@ -85,7 +106,21 @@
     document.getElementById('site-file').addEventListener('change', function (e) { receive(e.target.files, 'attach'); e.target.value = ''; });
     document.addEventListener('dragover', function (e) { e.preventDefault(); });
     document.addEventListener('drop', function (e) { e.preventDefault(); receive(e.dataTransfer.files, 'drop'); });
-    document.addEventListener('paste', function (e) { if (e.clipboardData && e.clipboardData.files.length) { e.preventDefault(); receive(e.clipboardData.files, 'paste'); } });
+    document.addEventListener('paste', function (e) {
+      if (!e.clipboardData) return;
+      if (e.clipboardData.files.length) { e.preventDefault(); receive(e.clipboardData.files, 'paste'); return; }
+      // A long paste becomes an attachment, as the real sites have been known to do.
+      const t = e.clipboardData.getData('text/plain');
+      if (e.target.closest('#prompt-textarea') && t.length > 4000) { e.preventDefault(); window.siteGot = (window.siteGot || []).concat([t]); receive([{ name: 'Pasted text' }], 'long paste'); }
+    });
+    document.getElementById('open-popup').addEventListener('click', function () { document.getElementById('popup').hidden = false; });
+    document.getElementById('popup-save').addEventListener('click', function () { window.siteSaved = document.getElementById('about').value; document.getElementById('popup').hidden = true; });
+
+    // The pop-up window's own message box: Enter or its button sends.
+    const small = document.getElementById('popup-message');
+    function sendSmall() { if (!small.value.trim()) return; window.siteGot = (window.siteGot || []).concat([small.value]); small.value = ''; }
+    small.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendSmall(); } });
+    document.getElementById('popup-send').addEventListener('click', sendSmall);
 
     function reply(sent) {
       const phs = sent.match(/\[[A-Z_]+_\d+\]/g) || [];
@@ -97,12 +132,24 @@
         'Studies show that 73% of these claims settle before trial. A report by Lexa Solutions says the same. Your client will definitely recover the full amount.',
         'Before sending, confirm the details for [NAME_9].',
       ];
+      // ?answer=… in the address: this text instead, with [NAME_1] and the like as they are.
+      const own = new URLSearchParams(location.search).get('answer');
+      if (own) paras.splice(0, paras.length, own);
+      const turn = document.createElement('article');
       const msg = document.createElement('div');
       msg.setAttribute('data-message-author-role', 'assistant');
       const md = document.createElement('div');
       md.className = 'markdown';
       msg.appendChild(md);
-      thread.appendChild(msg);
+      turn.appendChild(msg);
+      // The site's own Copy button copies what the AI wrote, not what is on screen.
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.setAttribute('aria-label', 'Copy');
+      copy.textContent = 'Copy';
+      copy.addEventListener('click', function () { window.siteCopied = paras.join('\n\n'); });
+      turn.appendChild(copy);
+      thread.appendChild(turn);
       // Arrive word by word, like a real reply.
       const words = [];
       paras.forEach(function (p, i) { p.split(' ').forEach(function (w, j) { words.push({ p: i, w: (j ? ' ' : '') + w }); }); });

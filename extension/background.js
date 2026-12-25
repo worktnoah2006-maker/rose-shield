@@ -3,9 +3,11 @@
  *
  *   - Shows a red "!" on the toolbar button, and says why in the button's title, for a tab where
  *     R.O.S.E. Shield can't find the AI site's message box, so it isn't protecting that page.
+ *   - Shows a grey "off" on the button everywhere while Shield is paused, with the same in its title.
  *   - Adds the right-click items "Check with R.O.S.E." and "Flag things like this" for selected text.
  *   - Opens the side panel (the second opinion) for a right-click or a "Check deeper" click.
- *   - Opens the welcome page once, on install or on the update to 0.2.
+ *   - Opens the welcome page once, on install, and "What changed" once after an update that changes the
+ *     first two parts of the version (0.6 to 0.7, not 0.7.0 to 0.7.1).
  *   - Lets Shield's part of the ChatGPT and Claude pages use session storage, where the real details
  *     behind placeholders wait (memory only), and deletes them when the last browser window closes.
  *
@@ -40,6 +42,17 @@ chrome.windows.onRemoved.addListener(function () {
 });
 
 const TITLE = 'R.O.S.E. Shield';
+const PAUSED = TITLE + ': paused. Messages are sent without checks.';
+// Paused lasts until it's turned back on, so the button says it on every page.
+function showPaused(settings) {
+  const off = !!(settings && settings.paused);
+  chrome.action.setBadgeBackgroundColor({ color: '#4d6462' });
+  chrome.action.setBadgeText({ text: off ? 'off' : '' });
+  chrome.action.setTitle({ title: off ? PAUSED : TITLE });
+}
+chrome.storage.local.get(['settings']).then(function (d) { showPaused(d.settings); });
+chrome.storage.onChanged.addListener(function (changes, area) { if (area === 'local' && changes.settings) showPaused(changes.settings.newValue); });
+
 chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
   if (!msg) return false;
   if (msg.type === 'rose-open-session') {
@@ -48,10 +61,11 @@ chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
   }
   if (msg.type === 'rose-health' && sender.tab) {
     const tabId = sender.tab.id;
-    chrome.action.setBadgeText({ tabId: tabId, text: msg.ok ? '' : '!' });
-    if (!msg.ok) chrome.action.setBadgeBackgroundColor({ tabId: tabId, color: '#b3261e' });
+    // null: this tab shows what every tab shows, which is nothing, or "off".
+    chrome.action.setBadgeText({ tabId: tabId, text: msg.ok ? null : '!' });
+    chrome.action.setBadgeBackgroundColor({ tabId: tabId, color: msg.ok ? '#4d6462' : '#b3261e' });
     // The same warning in words, for screen readers and anyone who points at the button.
-    chrome.action.setTitle({ tabId: tabId, title: msg.ok ? TITLE : TITLE + ': not protecting this page. It can’t find the message box.' });
+    chrome.action.setTitle({ tabId: tabId, title: msg.paused ? PAUSED : msg.ok ? TITLE : TITLE + ': not protecting this page. It can’t find the message box.' });
     return false;
   }
   if (msg.type === 'rose-ai-open' && sender.tab) {
@@ -83,11 +97,10 @@ function handOver(job) {
 chrome.runtime.onInstalled.addListener(function (details) {
   chrome.contextMenus.create({ id: 'rose-check', title: 'Check with R.O.S.E.', contexts: ['selection'] });
   chrome.contextMenus.create({ id: 'rose-flag-like', title: 'Flag things like this', contexts: ['selection'] });
-  // The welcome page: the "Everyday / For my work" choice and the second opinion's set-up.
-  const before = details.previousVersion || '';
-  if (details.reason === 'install' || (details.reason === 'update' && /^0\.1\./.test(before))) {
-    chrome.tabs.create({ url: 'welcome.html' + (details.reason === 'update' ? '?updated=1' : '') });
-  }
+  // The welcome page has the "Everyday / For my work" choice and the second opinion's set-up.
+  if (details.reason === 'install') chrome.tabs.create({ url: 'welcome.html' });
+  const first = function (v) { return String(v || '').split('.').slice(0, 2).join('.'); };
+  if (details.reason === 'update' && first(details.previousVersion) !== first(chrome.runtime.getManifest().version)) chrome.tabs.create({ url: 'changed.html' });
 });
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {

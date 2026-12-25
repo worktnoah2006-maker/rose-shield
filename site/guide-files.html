@@ -43,11 +43,12 @@
     <section aria-labelledby="choose-h">
       <h2 id="choose-h">Then you choose</h2>
       <ul>
-        <li><strong>Save a safe copy.</strong> The same file, with the details swapped for placeholders (stand-ins such as [NAME_1]), saved to your Downloads folder. Attach that one instead. In the answer, your details are put back, on your screen only.</li>
+        <li><strong>Save a safe copy.</strong> A copy with the details Shield catches swapped for placeholders (stand-ins such as [NAME_1]), saved to your Downloads folder. A name in the file’s name is swapped too. Attach that one instead. In the answer, your details are put back, on your screen only.</li>
         <li><strong>Upload the original anyway.</strong></li>
         <li><strong>Cancel.</strong></li>
       </ul>
       <p>Names it isn't sure about are hidden, as there's no one to ask in the middle of an upload. Health words have a tick, on unless you chose to always send them. Payment amounts have a tick too, off unless you chose to always hide them. A file with nothing but payment amounts uploads without a question. A spreadsheet column headed with something like Diagnosis or Medication counts as health words.</p>
+      <p>If only the file’s name has something from your list in it, Shield stops the upload and offers a copy with another name. The original keeps its name.</p>
     </section>
 
     <!-- P17.3 Kinds of file -->
@@ -59,11 +60,13 @@
           <tr><th scope="row">Text files, such as .txt, .md, .json, .log, code and chess games (.pgn)</th><td>Checked. The safe copy is the same kind of file.</td></tr>
           <tr><th scope="row">Spreadsheets saved as CSV (.csv, .tsv)</th><td>Checked cell by cell, using the column headings.</td></tr>
           <tr><th scope="row">Excel (.xlsx)</th><td>Checked cell by cell, using the column headings. The safe copy is an Excel file with sheets, cells, formulas and basic formatting. Pictures, charts, macros and pivot tables are left out, and it tells you.</td></tr>
-          <tr><th scope="row">Word (.docx)</th><td>Checked. The safe copy is a Word file. A paragraph can lose some formatting where a detail was hidden.</td></tr>
+          <tr><th scope="row">Word (.docx)</th><td>Checked. The safe copy is a Word file, without the names of people who commented or made changes, or form data behind the page. A paragraph can lose some formatting. Pictures and files inside it aren’t checked: it tells you.</td></tr>
+          <tr><th scope="row">Emails saved as .eml</th><td>Checked. The safe copy is a text file, without attachments.</td></tr>
           <tr><th scope="row">PDF with text in it</th><td>Checked. The safe copy is a text file, without the layout.</td></tr>
           <tr><th scope="row">Old or other office files (.doc, .xls, .ods, .odt, Numbers, Pages)</th><td>Not checked. Save it as .docx or .xlsx first.</td></tr>
-          <tr><th scope="row">Photos, pictures and scanned pages, including a scanned PDF</th><td>Not checked. A photo of a passport or letter goes up as it is.</td></tr>
+          <tr><th scope="row">Photos, pictures and scanned pages, including a scanned PDF</th><td>Not checked. A photo of a passport or letter goes up straight away, and a note tells you after.</td></tr>
           <tr><th scope="row">Presentations, zip files, sound, video and files with a password</th><td>Not checked.</td></tr>
+          <tr><th scope="row">Files added from Google Drive, OneDrive or another cloud drive</th><td>Not checked, and Shield can’t tell you. They go from one company to the other.</td></tr>
         </tbody>
       </table>
       <p>For a file it can't check, it tells you, so you can look at it yourself. Files over 20 MB aren't checked. Some health words will be missed.</p>

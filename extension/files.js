@@ -8,6 +8,7 @@
  *   isTable(name)                         true for .xlsx, .csv and .tsv (checked cell by cell)
  *   read(bytes, name, getPdfjs)            -> Promise<{ kind, text, scanned, unchecked: ['pictures', ...] }>
  *   safeCopy(bytes, name, hide, getPdfjs)  -> Promise<{ name, bytes, kind, note }>
+ *   hideName(name, hide)                  -> the file's name with details swapped (NAME_1 lease.docx)
  *
  * A file that can't be read rejects with an Error; error.plain (when set) says why in plain words.
  *
@@ -15,11 +16,15 @@
  * hide.as(kind, value), when the caller gives one, hides a whole cell as that kind of detail. It's
  * used for columns headed "Name", "Client" and so on, where the heading says what the cells are.
  * hide.asHealth(value), when given, does the same for columns headed "Diagnosis", "Allergies" and so on.
+ * hide.all(text), when given, -> [{ value, placeholder }]: what hiding this text would swap. A Word copy
+ * then swaps those words wherever they are, and is searched for them before it's handed over.
  * getPdfjs(): resolves pdf.js (the caller loads it: the extension and Node load it differently).
  *
  * Word files: the text of each paragraph is checked as a whole (Word splits text into pieces). A
  * hidden detail inside one piece is swapped in place, keeping the formatting; one that crosses
  * pieces puts the paragraph's new text in its first piece, so only that paragraph loses formatting.
+ * In a Word table, each cell is checked with its column heading and the label in front of it. Names of
+ * people who commented or made changes, form data and other hidden parts are taken out of the copy.
  * Spreadsheets: see "Tables" and "Excel" below. Each cell is checked with its column heading, because
  * a bare number says nothing on its own ("Account number" over 44172231 does).
  * PDFs: the safe copy is a .txt file ("formatting not kept"). Scanned PDFs have no text to read.
@@ -27,7 +32,7 @@
 (function (root) {
   'use strict';
 
-  const TEXT_EXT = ['txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'html', 'htm', 'xml', 'log', 'rtf', 'yaml', 'yml',
+  const TEXT_EXT = ['txt', 'md', 'markdown', 'csv', 'tsv', 'eml', 'json', 'html', 'htm', 'xml', 'log', 'rtf', 'yaml', 'yml',
     // Code, settings, subtitles, calendars and chess games are plain text too.
     'js', 'mjs', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'h', 'cpp', 'cs', 'go', 'rb', 'rs', 'php', 'sh', 'ps1', 'sql', 'css', 'r',
     'ini', 'cfg', 'conf', 'env', 'toml', 'tex', 'srt', 'vtt', 'ics', 'vcf', 'pgn'];
@@ -70,6 +75,7 @@
   function decodeText(b) {
     if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
     if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+    if (b.length > 7 && !b[1] && !b[3] && !b[5] && b[0] && b[2]) return new TextDecoder('utf-16le').decode(b);
     try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('windows-1252').decode(b); }
   }
   // Safe copies are UTF-8. The mark at the start (BOM) stays, because Excel needs it to read accents.
@@ -78,6 +84,144 @@
     return enc.encode((bom ? '\uFEFF' : '') + text);
   }
   const enc = new TextEncoder();
+
+  /* ---------- Accents written as codes: web pages, .rtf and emails (0.7.0) ----------
+   * "Jos&eacute;", "Jos\\'e9" and "Jos=C3=A9" would split a name, and what comes after it would stay. */
+
+  // &nbsp; to &yuml;, in order from character 160, and a few more.
+  const NAMED = {};
+  ('nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest ' +
+    'Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig ' +
+    'agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml').split(' ').forEach(function (n, i) { NAMED[n] = 160 + i; });
+  Object.assign(NAMED, { OElig: 338, oelig: 339, Scaron: 352, scaron: 353, Yuml: 376, rsquo: 8217, lsquo: 8216, ldquo: 8220, rdquo: 8221, ndash: 8211, mdash: 8212, euro: 8364, commat: 64 });
+  // Codes for letters and ordinary signs. The ones that are part of the page's own code stay: < > & and quotes.
+  function decodeEntities(s) {
+    return s.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([A-Za-z]{2,8}\d{0,2}));/gi, function (m, h, d, name) {
+      const n = h ? parseInt(h, 16) : d ? +d : NAMED[name];
+      if (!n || n > 0x10ffff || (n < 160 && !/[\p{L}\p{N}@.,()+ -]/u.test(String.fromCodePoint(n)))) return m;
+      return String.fromCodePoint(n);
+    });
+  }
+  function decodeHtml(s) {
+    // An apostrophe is safe to write out in the text, not inside a tag: O&#39;Brien.
+    return s.replace(/<[^<>]*>|[^<]+/g, function (part) { return part[0] === '<' ? decodeEntities(part) : decodeEntities(part).replace(/&(?:#0*39|#x0*27|apos);/gi, "'"); })
+      // The copy is UTF-8, whatever the page was.
+      .replace(/(<meta\b[^<>]{0,300}?\bcharset\s*=\s*["']?)[\w-]+/gi, '$1utf-8').replace(/^(<\?xml\b[^>]*\bencoding\s*=\s*["'])[\w-]+/i, '$1utf-8');
+  }
+  // Windows code pages whose letters can take two bytes, by the name the browser knows them by.
+  const RTF_PAGES = { 932: 'shift_jis', 936: 'gbk', 949: 'euc-kr', 950: 'big5', 10000: 'macintosh', 65001: 'utf-8' };
+  // codes: a Map to fill with { letter: how the file wrote it }, so encodeRtf can write it the same way.
+  function decodeRtf(s, codes) {
+    const page = (/\\ansicpg(\d{3,5})/.exec(s) || [])[1] || '1252';
+    let table;
+    try { table = new TextDecoder(RTF_PAGES[page] || 'windows-' + page, { fatal: true }); } catch (e) { table = new TextDecoder('windows-1252', { fatal: true }); }
+    const re = /\\[\\{}~]|[{}]|\\uc(\d{1,2})(?!\d) ?|\\u(-?\d{1,6})(?!\d) ?|(?:\\'[0-9a-f]{2})+/gi;
+    let out = '', at = 0, m, skip = 1;   // skip: how many letters older programs show instead of a \u one
+    const outer = [];
+    while ((m = re.exec(s))) {
+      out += s.slice(at, m.index);
+      at = re.lastIndex;
+      if (m[0] === '{') { outer.push(skip); out += '{'; continue; }
+      if (m[0] === '}') { if (outer.length) skip = outer.pop(); out += '}'; continue; }
+      if (m[0] === '\\~') { out += '\u00a0'; continue; }
+      if (m[1] !== undefined) { skip = +m[1]; out += m[0]; continue; }
+      if (m[2] !== undefined) {
+        const c = +m[2] < 0 ? +m[2] + 65536 : +m[2];
+        if (c < 128 || c > 65535) { out += m[0]; continue; }
+        for (let n = skip; n > 0; n--) { const f = /^(?:\\'[0-9a-f]{2}|[^\\{}\r\n])/i.exec(s.slice(at, at + 4)); if (!f) break; at += f[0].length; }
+        re.lastIndex = at;
+        out += String.fromCharCode(c);
+        continue;
+      }
+      if (m[0][1] !== "'") { out += m[0]; continue; }
+      // One byte or two a letter. What the code page can't read stays as it is.
+      const parts = m[0].match(/\\'../g);
+      for (let i = 0; i < parts.length; i++) {
+        const b = parseInt(parts[i].slice(2), 16);
+        let took = 0;
+        for (let n = b < 128 ? 0 : 1; n && n <= 3 && i + n <= parts.length && !took; n++) {
+          const code = parts.slice(i, i + n);
+          let c = '';
+          try { c = table.decode(new Uint8Array(code.map(function (x) { return parseInt(x.slice(2), 16); }))); } catch (e) { continue; }
+          if (c.length !== 1 || c.charCodeAt(0) < 160) continue;
+          if (codes && !codes.has(c)) codes.set(c, code.join(''));
+          out += c;
+          took = n;
+        }
+        if (took) i += took - 1; else out += parts[i];
+      }
+    }
+    return out + s.slice(at);
+  }
+  // Letters go back the way the file wrote them. A font of another alphabet would show others.
+  function encodeRtf(s, codes) {
+    return s.replace(/[^\u0000-\u007f]/g, function (c) { const n = c.charCodeAt(0); return n === 160 ? '\\~' : codes && codes.has(c) ? codes.get(c) : '{\\uc1\\u' + (n > 32767 ? n - 65536 : n) + '?}'; });
+  }
+  function bytesFrom64(s) {
+    try { return Uint8Array.from(atob(s.replace(/[^A-Za-z0-9+/=]/g, '')), function (c) { return c.charCodeAt(0); }); } catch (e) { return new Uint8Array(0); }
+  }
+  function bytesFromQp(s, q) {
+    const out = [];
+    const t = q ? s.replace(/_/g, ' ') : s.replace(/=[ \t]*\r?\n/g, '');
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === '=' && /^[0-9a-f]{2}$/i.test(t.slice(i + 1, i + 3))) { out.push(parseInt(t.slice(i + 1, i + 3), 16)); i += 2; } else out.push(t.charCodeAt(i) & 255);
+    }
+    return Uint8Array.from(out);
+  }
+  function decodeAs(charset, b) {
+    if (!charset || /^(?:us-ascii|utf-?8)$/i.test(charset)) return decodeText(b);
+    try { return new TextDecoder(charset).decode(b); } catch (e) { return decodeText(b); }
+  }
+  function tagsOff(html) {
+    return decodeEntities(html.replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, '').replace(/<br\b[^>]*>|<\/(?:p|div|tr|li|h[1-6]|table)>/gi, '\n').replace(/<\/t[dh]>/gi, '\t').replace(/<[^<>]*>/g, ''))
+      .replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/(?<![ \t])[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  }
+  // An email as text: who, when, about what, and the message. -> { text, attached: how many files were left out }
+  function emailText(b) {
+    let raw = '';
+    for (let i = 0; i < b.length; i += 8192) raw += String.fromCharCode.apply(null, b.subarray(i, i + 8192));   // one character a byte
+    let attached = 0;
+    const same = function (s) { return Uint8Array.from(s, function (c) { return c.charCodeAt(0) & 255; }); };
+    function part(s, depth) {
+      const cut = /\r?\n\r?\n/.exec(s);
+      const head = (cut ? s.slice(0, cut.index) : s).replace(/\r?\n[ \t]+/g, ' ');
+      const body = cut ? s.slice(cut.index + cut[0].length) : '';
+      const get = function (n) { const m = new RegExp('^' + n + ':[ \\t]*(.*)$', 'im').exec(head); return m ? m[1].trim() : ''; };
+      const type = get('Content-Type');
+      const edge = /boundary="?([^";]+)"?/i.exec(type);
+      const out = { head: get, text: '' };
+      if (edge && depth < 8) {
+        const parts = body.split('--' + edge[1]).slice(1).filter(function (p) { return p.slice(0, 2) !== '--'; }).map(function (p) { return part(p.replace(/^\r?\n/, ''), depth + 1); });
+        const texts = parts.filter(function (p) { return p.text; });
+        // The same message twice, as text and as a web page: one is enough.
+        out.text = /multipart\/alternative/i.test(type) ? (texts.length ? texts[0].text : '') : texts.map(function (p) { return p.text; }).join('\n\n');
+        return out;
+      }
+      if (/attachment/i.test(get('Content-Disposition')) || (type && !/^(?:text\/|message\/)/i.test(type))) { attached++; return out; }
+      if (/^message\//i.test(type) && depth < 8) { out.text = show(part(body, depth + 1)); return out; }
+      const how = get('Content-Transfer-Encoding').toLowerCase();
+      const bytes = how === 'base64' ? bytesFrom64(body) : how === 'quoted-printable' ? bytesFromQp(body) : same(body);
+      const t = decodeAs((/charset="?([\w-]+)/i.exec(type) || [])[1], bytes);
+      out.text = (/text\/html/i.test(type) ? tagsOff(t) : t).trim();
+      return out;
+    }
+    // =?utf-8?Q?Jos=C3=A9?=
+    const words = function (s) {
+      return s.replace(/(=\?[^?]+\?[bq]\?[^?]*\?=)\s+(?==\?)/gi, '$1').replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=/gi, function (m, set, kind, x) { return decodeAs(set, /b/i.test(kind) ? bytesFrom64(x) : bytesFromQp(x, true)); });
+    };
+    const show = function (p) {
+      return ['From', 'To', 'Cc', 'Bcc', 'Reply-To', 'Date', 'Subject'].map(function (n) { const v = p.head(n); return v ? n + ': ' + decodeAs('', same(words(v)).some(function (c) { return c > 127; }) && !/[^\u0000-\u00ff]/.test(words(v)) ? same(words(v)) : enc.encode(words(v))) : ''; }).filter(Boolean).join('\n') + '\n\n' + p.text;
+    };
+    const text = show(part(raw.replace(/^\u00ef\u00bb\u00bf/, ''), 0));
+    return { text: text, attached: attached };
+  }
+  // A text file's words, with accents as letters.
+  function textOf(bytes, name, codes) {
+    const e = ext(name);
+    if (e === 'eml') return emailText(bytes).text;
+    const t = decodeText(bytes).replace(/^\uFEFF/, '');
+    return e === 'rtf' ? decodeRtf(t, codes) : e === 'html' || e === 'htm' || e === 'xml' ? decodeHtml(t) : t;
+  }
 
   /* ---------- ZIP (a .docx is a zip of XML files) ---------- */
 
@@ -199,7 +343,7 @@
 
   /* ---------- Word (.docx) ---------- */
 
-  const WORD_PARTS = /^word\/(?:document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/;
+  const WORD_PARTS = /^word\/(?:glossary\/)?(?:document\d*|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/;
   function xmlText(s) {
     return s.replace(/&#(?:x([0-9a-f]{1,6})|(\d{1,7}));/gi, function (m, h, d) { const n = h ? parseInt(h, 16) : +d; return n <= 0x10ffff ? String.fromCodePoint(n) : ''; })
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -208,24 +352,29 @@
   // <w:delText> is text deleted with "Track changes" on: it's still in the file, so it's checked too.
   const T_RE = /<w:(?:t|delText)(?:\s[^>]*)?\/>|<w:(?:t|delText)(?:\s[^>]*)?>([\s\S]*?)<\/w:(?:t|delText)>|<w:tab\/>|<w:br\/>/g;
 
-  // Each paragraph: its pieces of text (<w:t>) with where they sit in the XML.
+  // Each paragraph: its pieces of text (<w:t>) with where they sit in the XML. A text box sits inside a
+  // paragraph and has paragraphs of its own, and the outer one can go on after it.
   function paragraphs(xml) {
     const out = [];
-    const P_RE = /<w:p[\s>][\s\S]*?<\/w:p>/g;
-    let m;
-    while ((m = P_RE.exec(xml))) {
-      const pieces = [];
-      let t;
-      T_RE.lastIndex = 0;
-      while ((t = T_RE.exec(m[0]))) {
-        if (t[0] === '<w:tab/>') { pieces.push({ text: '\t', tab: true }); continue; }
-        if (t[0] === '<w:br/>') { pieces.push({ text: '\n', tab: true }); continue; }
-        if (t[1] === undefined) continue;
-        const inner = t.index + t[0].indexOf('>') + 1;
-        pieces.push({ text: xmlText(t[1]), at: m.index + inner, len: t[1].length });
+    const open = [];
+    const re = new RegExp('<w:p(?=[\\s>/])[^>]*>|</w:p>|' + T_RE.source, 'g');
+    let t;
+    while ((t = re.exec(xml))) {
+      if (t[0] === '</w:p>') { open.pop(); continue; }
+      if (/^<w:p[\s>/]/.test(t[0])) {
+        const p = { start: t.index, pieces: [], text: '' };
+        out.push(p);
+        if (!/\/>$/.test(t[0])) open.push(p);
+        continue;
       }
-      out.push({ pieces: pieces, text: pieces.map(function (p) { return p.text; }).join('') });
+      const top = open[open.length - 1];
+      if (!top) continue;
+      if (t[0] === '<w:tab/>') { top.pieces.push({ text: '\t', tab: true }); continue; }
+      if (t[0] === '<w:br/>') { top.pieces.push({ text: '\n', tab: true }); continue; }
+      if (t[1] === undefined) continue;
+      top.pieces.push({ text: xmlText(t[1]), at: t.index + t[0].indexOf('>') + 1, len: t[1].length });
     }
+    out.forEach(function (p) { p.text = p.pieces.map(function (x) { return x.text; }).join(''); });
     return out;
   }
   function docxText(files) {
@@ -233,31 +382,159 @@
       return paragraphs(utf8.decode(f.data)).map(function (p) { return p.text; }).join('\n');
     }).join('\n\n');
   }
-  // Rewrites one XML part. Returns { xml, merged } (merged = paragraphs whose formatting was lost).
-  function hideInXml(xml, hide) {
+  // Which table cell each paragraph is in: { at: cell } for the paragraph that starts there. The cells of
+  // a table are { text, num, col, paras }, with their heading and label, as in a spreadsheet.
+  function tableCells(xml) {
+    const inCell = new Map();
+    if (xml.indexOf('<w:tbl>') === -1 && !/<w:tbl\s/.test(xml)) return inCell;
+    const open = [];
+    const tables = [];
+    const re = /<w:(tbl|tr|tc)(?=[\s>])[^>]*>|<\/w:(tbl|tr|tc)>|<w:p(?=[\s>/])[^>]*>|<\/w:p>/g;
+    let m;
+    while ((m = re.exec(xml))) {
+      const top = open[open.length - 1];
+      // Paragraphs of the cell itself, not the ones in a text box inside one of them.
+      if (/^<\/?w:p[\s>/]/.test(m[0])) {
+        if (!top) continue;
+        if (m[0] === '</w:p>') { top.inside--; continue; }
+        if (!top.inside && top.cell) { top.cell.paras.push(m.index); inCell.set(m.index, top.cell); }
+        if (!/\/>$/.test(m[0])) top.inside++;
+        continue;
+      }
+      if (m[1] === 'tbl') { open.push({ rows: [], cell: null, inside: 0 }); tables.push(open[open.length - 1]); }
+      else if (m[2] === 'tbl') open.pop();
+      else if (!top) continue;
+      else if (m[1] === 'tr') top.rows.push([]);
+      else if (m[1] === 'tc') { if (!top.rows.length) top.rows.push([]); const row = top.rows[top.rows.length - 1]; top.cell = { text: '', num: false, col: row.length, paras: [] }; row.push(top.cell); }
+      else if (m[2] === 'tc') top.cell = null;
+    }
+    inCell.tables = tables.map(function (t) { return t.rows; });
+    return inCell;
+  }
+
+  // Rewrites one XML part. everywhere(text): swaps details found anywhere in the file.
+  // Returns { xml, merged, want } (merged = paragraphs whose formatting was lost, want = every paragraph's new text).
+  function hideInXml(xml, hide, everywhere) {
     const edits = [];
     let merged = 0;
-    paragraphs(xml).forEach(function (p) {
-      if (!p.text.trim()) return;
-      const safe = hide(p.text);
-      if (safe === p.text) return;
-      const real = p.pieces.filter(function (x) { return !x.tab; });
-      // Try piece by piece: each piece hidden on its own must give the same whole.
-      const each = p.pieces.map(function (x) { return x.tab ? x.text : hide(x.text); });
-      if (each.join('') === safe) {
-        real.forEach(function (x) {
-          const s = hide(x.text);
-          if (s !== x.text) edits.push({ at: x.at, len: x.len, text: xmlEscape(s) });
+    const list = paragraphs(xml);
+    // Cells of tables first, with their headings: "Tenant | Zuberi Oakhollow".
+    const cells = tableCells(xml);
+    const now = new Map();
+    if (cells.size) {
+      const byAt = new Map(list.map(function (p) { return [p.start, p]; }));
+      const all = [];
+      cells.tables.forEach(function (rows) {
+        rows.forEach(function (r) { r.forEach(function (c) { c.full = c.paras.map(function (at) { return byAt.get(at); }).filter(function (p) { return p && p.text.trim(); }); c.text = c.full.map(function (p) { return p.text; }).join('\n'); }); });
+        addHeadings(rows);
+        rows.forEach(function (r) {
+          r.forEach(function (c, i) {
+            // "Tenant | … | Unit | …": the words in front of a cell say what it is, in a row of any length.
+            const before = i && r[i - 1].text.trim();
+            if (!c.label && before && before.length <= 40 && (NAME_HEAD.test(before) || knownPrefix(before)) && !NAME_HEAD.test(c.text)) c.label = before;
+            if (c.full.length === 1) all.push(c);
+          });
         });
-        return;
+      });
+      hideCells(all, hide).now.forEach(function (t, i) { now.set(all[i].full[0], t); });
+    }
+    const want = list.map(function (p) {
+      if (!p.text.trim()) return p.text;
+      const safe = everywhere(now.has(p) ? now.get(p) : hide(p.text));
+      if (safe === p.text) return safe;
+      const real = p.pieces.filter(function (x) { return !x.tab; });
+      const put = function (x, t) { if (t !== x.text) edits.push({ at: x.at, len: x.len, text: xmlEscape(t) }); };
+      if (real.length === 1 && p.pieces.length === 1) { put(real[0], safe); return safe; }
+      // Try piece by piece: each piece hidden on its own must give the same whole.
+      const each = p.pieces.map(function (x) { return x.tab ? x.text : everywhere(hide(x.text)); });
+      if (each.join('') === safe) {
+        p.pieces.forEach(function (x, i) { if (!x.tab) put(x, each[i]); });
+        return safe;
       }
-      // A detail crosses pieces: the whole paragraph's text goes in its first piece.
+      // A detail crosses pieces: the text goes in the first piece. Between tabs and line breaks, when
+      // they're all still there, so the layout stays.
       merged++;
-      real.forEach(function (x, i) { edits.push({ at: x.at, len: x.len, text: i === 0 ? xmlEscape(safe.replace(/[\t\n]/g, ' ')) : '' }); });
+      const groups = [[]];
+      p.pieces.forEach(function (x) { if (x.tab) groups.push([]); else groups[groups.length - 1].push(x); });
+      const lines = safe.split(/[\t\n]/);
+      if (groups.length > 1 && lines.length === groups.length && groups.every(function (g, i) { return g.length || !lines[i]; })) {
+        groups.forEach(function (g, i) { g.forEach(function (x, k) { put(x, k ? '' : lines[i]); }); });
+        return safe;
+      }
+      real.forEach(function (x, i) { put(x, i ? '' : safe.replace(/[\t\n]+/g, ' ')); });
+      return p.pieces.map(function (x) { return x.tab ? x.text : x === real[0] ? safe.replace(/[\t\n]+/g, ' ') : ''; }).join('');
     });
     edits.sort(function (a, b) { return b.at - a.at; });
-    edits.forEach(function (e) { xml = xml.slice(0, e.at) + e.text + xml.slice(e.at + e.len); });
-    return { xml: xml, merged: merged };
+    // Put together from the end, so earlier places stay right.
+    const out = [];
+    let end = xml.length;
+    edits.forEach(function (e) { out.push(xml.slice(e.at + e.len, end), e.text); end = e.at; });
+    out.push(xml.slice(0, end));
+    return { xml: out.reverse().join(''), merged: merged, want: want };
+  }
+
+  /* What a Word file holds behind the page (0.7.0): who commented and who changed what, descriptions of
+     pictures, field codes, form data, a picture of page one. */
+  // Parts left out of the copy whole. Nothing on the page needs them.
+  const DROP = /^(?:customXml\/|docProps\/thumbnail|word\/documenttasks\/)/i;
+  function cleanMarkup(xml, hide, people) {
+    const safe = function (t) { return hide(t); };
+    const inTag = function (name) { return new RegExp('(\\s' + name + '=)"([^"]*)"', 'g'); };
+    xml = xml.replace(inTag('w:author'), function (m, a, v) {
+      const who = xmlText(v);
+      if (!who.trim()) return m;
+      if (!people.has(who)) people.set(who, 'Author ' + (people.size + 1));
+      return a + '"' + people.get(who) + '"';
+    }).replace(inTag('w:initials'), '$1"A"');
+    xml = xml.replace(/\s(?:descr|title|w:tooltip|w:instr)="[^"]+"/g, function (m) {
+      const cut = m.indexOf('"'), v = xmlText(m.slice(cut + 1, -1)), s = safe(v);
+      return s === v ? m : m.slice(0, cut + 1) + attrText(s) + '"';
+    }).replace(/(<w:(?:alias|tag)\s+w:val=)"([^"]*)"/g, function (m, a, v) { const t = xmlText(v), s = safe(t); return s === t ? m : a + '"' + attrText(s) + '"'; });
+    // HYPERLINK "mailto:…" and the like
+    xml = xml.replace(/(<w:(?:instrText|delInstrText)(?:\s[^>]*)?>)([^<]*)(?=<)/g, function (m, a, v) { const t = xmlText(v), s = safe(t); return s === t ? m : a + xmlEscape(s); });
+    // The form data they point to isn't in the copy. What they show is in the text.
+    return xml.replace(/<w(?:15)?:dataBinding\b[^>]*\/>/g, '');
+  }
+  function cleanSettings(xml) {
+    return xml.replace(/<w:docVars>[\s\S]*?<\/w:docVars>/g, '').replace(/<w:mailMerge>[\s\S]*?<\/w:mailMerge>/g, '').replace(/<w:attachedTemplate\b[^>]*\/>/g, '');
+  }
+  // Takes out the mentions of parts that aren't in the copy, or Word would call it damaged.
+  function cleanRels(xml, part) {
+    return xml.replace(/<Relationship\b[^>]*?\/?>(?:<\/Relationship>)?/g, function (tag) {
+      const a = attrs(tag);
+      if (/\/(?:attachedTemplate|mailMergeSource|mailMergeHeaderSource)$/.test(a.Type || '')) return '';
+      return a.TargetMode !== 'External' && DROP.test(resolvePath(part.replace(/_rels\/([^/]*)\.rels$/, '$1'), a.Target || '')) ? '' : tag;
+    });
+  }
+  function cleanTypes(xml) {
+    return xml.replace(/<Override\b[^>]*?\/?>(?:<\/Override>)?/g, function (tag) { return DROP.test(String(attrs(tag).PartName || '').replace(/^\//, '')) ? '' : tag; });
+  }
+  // Is one of these details still somewhere in the copy, in any part that is text?
+  function leftIn(files, details) {
+    const list = details.filter(function (d) { return d.replace(/[^\p{L}\p{N}]/gu, '').length > 3; });
+    if (!list.length) return false;
+    const all = files.filter(function (f) { return /\.(?:xml|rels|txt|html?|vml)$/i.test(f.name); }).map(function (f) {
+      const x = utf8.decode(f.data);
+      return xmlText(x) + '\n' + xmlText(x.replace(/<[^>]*>/g, ''));
+    }).join('\n').toLowerCase();
+    return list.some(function (d) {
+      const low = d.toLowerCase();
+      for (let i = all.indexOf(low); i !== -1; i = all.indexOf(low, i + 1)) {
+        if (!/[\p{L}\p{N}]/u.test(all[i - 1] || ' ') && !/[\p{L}\p{N}]/u.test(all[i + low.length] || ' ')) return true;
+      }
+      return false;
+    });
+  }
+  // Swaps details that were found somewhere in the file in the rest of it: a name beside "Tenant" in a
+  // table, and the same name further on. Short everyday-looking words are left to the ordinary check.
+  function swapper(details) {
+    const seen = new Map();
+    details.forEach(function (d) { const v = d.value.trim(); if (!seen.has(v) && (/\d/.test(v) ? v.length > 3 : /\s/.test(v) || v.length > 5)) seen.set(v, d.placeholder); });
+    const list = Array.from(seen.keys()).sort(function (a, b) { return b.length - a.length; });
+    if (!list.length) return function (t) { return t; };
+    const res = [];
+    for (let i = 0; i < list.length; i += 200) res.push(new RegExp('(?<![\\p{L}\\p{N}_])(?:' + list.slice(i, i + 200).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'); }).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu'));
+    return function (t) { return res.reduce(function (x, re) { return x.replace(re, function (m) { return seen.get(m) || seen.get(m.replace(/\s+/g, ' ')) || m; }); }, t); };
   }
 
   // Links keep their addresses in a separate part, where an email address would otherwise stay.
@@ -695,7 +972,7 @@
     if (has(/^xl\/pivot/i)) out.push('pivot tables');
     if (files.some(function (f) { return /^xl\/drawings\/drawing[^/]*\.xml$/i.test(f.name) && !f.skipped && /<a:t>[^<]/.test(utf8.decode(f.data)); })) out.push('text boxes');
     if (has(/^xl\/(?:externalLinks|connections\.xml|queryTables|model)/i)) out.push('links to other files or data');
-    if (has(/^(?:xl|word)\/embeddings\/./i)) out.push('files inside it');
+    if (has(/^(?:xl|word)\/(?:embeddings\/.|afchunk)/i)) out.push('files inside it');
     return out;
   }
 
@@ -1032,7 +1309,7 @@
 
   function read(bytes, name, getPdfjs) {
     const kind = kindOf(name);
-    if (kind === 'text') return Promise.resolve({ kind: kind, text: decodeText(bytes).replace(/^\uFEFF/, ''), scanned: false, unchecked: [] });
+    if (kind === 'text') return Promise.resolve({ kind: kind, text: textOf(bytes, name), scanned: false, unchecked: ext(name) === 'eml' && emailText(bytes).attached ? ['attachments inside it'] : [] });
     if (kind === 'docx') return unzip(bytes).then(function (files) { return { kind: kind, text: docxText(files), scanned: false, unchecked: uncheckedIn(files) }; });
     if (kind === 'xlsx') return unzip(bytes, isSheetPart).then(function (files) {
       return { kind: kind, text: bookText(parseBook(files)), scanned: false, unchecked: uncheckedIn(files) };
@@ -1044,20 +1321,31 @@
     return Promise.resolve({ kind: null, text: '', scanned: false, unchecked: [] });
   }
 
-  function safeName(name, newExt) {
-    const base = String(name || 'file').replace(/\.[^.]+$/, '');
+  // "Odette Marlow lease.docx" -> "NAME_1 lease.docx". Underscores and dashes count as spaces, or no name would be seen.
+  function hideName(name, hide) {
+    const e = /\.[^.]+$/.exec(String(name)) || [''];
+    const base = String(name || 'file').slice(0, String(name || 'file').length - e[0].length);
+    const plain = base.replace(/_+/g, ' ');
+    const found = [base, plain, plain.replace(/(?<=[\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, ' ')].map(function (t) { return [t, hide(t)]; }).find(function (x) { return x[0] !== x[1]; });
+    if (!found) return String(name);
+    return (found[1].replace(/\[([A-Z_]+_\d+)\]/g, '$1').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim() || 'File') + e[0];
+  }
+  function safeName(name, newExt, hide) {
+    const base = hideName(name || 'file', hide).replace(/\.[^.]+$/, '');
     return base + ' (safe copy).' + (newExt || ext(name) || 'txt');
   }
 
   function safeCopy(bytes, name, hide, getPdfjs) {
     const kind = kindOf(name);
     if (kind === 'text') {
-      const text = decodeText(bytes).replace(/^\uFEFF/, '');
-      return Promise.resolve({ kind: kind, name: safeName(name), bytes: encodeText(isTable(name) ? hideCsv(text, name, hide) : hide(text), bytes), note: '' });
+      const codes = new Map(), text = textOf(bytes, name, codes), e = ext(name);
+      if (e === 'eml') return Promise.resolve({ kind: kind, name: safeName(name, 'txt', hide), bytes: enc.encode(hide(text)), note: 'The safe copy of an email is a text file' + (emailText(bytes).attached ? ', without the files attached to it.' : '.') });
+      if (e === 'rtf') return Promise.resolve({ kind: kind, name: safeName(name, '', hide), bytes: enc.encode(encodeRtf(hide(text), codes)), note: '' });
+      return Promise.resolve({ kind: kind, name: safeName(name, '', hide), bytes: encodeText(isTable(name) ? hideCsv(text, name, hide) : hide(text), bytes), note: '' });
     }
     if (kind === 'pdf') {
       return pdfText(bytes, getPdfjs).then(function (r) {
-        return { kind: kind, name: safeName(name, 'txt'), bytes: enc.encode(hide(r.text)), note: 'The safe copy of a PDF is a text file: its layout isn’t kept.' };
+        return { kind: kind, name: safeName(name, 'txt', hide), bytes: enc.encode(hide(r.text)), note: 'The safe copy of a PDF is a text file: its layout isn’t kept.' };
       });
     }
     if (kind === 'xlsx') {
@@ -1065,7 +1353,7 @@
         const left = uncheckedIn(files);
         const r = buildSafeBook(parseBook(files), hide);
         return pack(r.files).then(function (out) {
-          return { kind: kind, name: safeName(name, 'xlsx'), bytes: out, note: [
+          return { kind: kind, name: safeName(name, 'xlsx', hide), bytes: out, note: [
             left.length ? 'The copy leaves out what Shield can’t check: ' + listWords(left) + '.' : '',
             r.comments ? 'Comments are on a new last sheet.' : '',
             r.lostResults ? r.lostResults + (r.lostResults === 1 ? ' formula result was' : ' formula results were') + ' left out because a hidden detail could be worked out from ' + (r.lostResults === 1 ? 'it' : 'them') + '. Excel works out most of them again when you open and save the copy.' : '',
@@ -1075,30 +1363,52 @@
     }
     if (kind === 'docx') {
       return unzip(bytes).then(function (files) {
+        // Everything the whole text gives away, so that it can be swapped wherever it is.
+        const whole = docxText(files);
+        const details = hide.all ? hide.all(whole) : [];
+        // A name in a table is only found with its heading, so tables are read once before the rest.
+        const note = function (kind, value, placeholder) { details.push({ kind: kind, value: value, placeholder: placeholder }); return placeholder; };
+        const first = function (t) { return hide(t); };
+        if (hide.as) first.as = function (kind, value) { return note(kind, value, hide.as(kind, value)); };
+        if (hide.asHealth) first.asHealth = function (value) { return note('HEALTH', value, hide.asHealth(value)); };
+        files.forEach(function (f) { if (WORD_PARTS.test(f.name)) hideInXml(utf8.decode(f.data), first, function (t) { return t; }); });
+        const everywhere = swapper(details);
+        const people = new Map();
+        const want = [];
         let merged = 0;
-        const out = files.map(function (f) {
-          if (/^word\/_rels\/[^/]+\.rels$/.test(f.name)) return { name: f.name, data: enc.encode(hideLinks(utf8.decode(f.data), hide)) };
-          if (/^docProps\/[^/]+\.xml$/.test(f.name)) return { name: f.name, data: enc.encode(clearProps(utf8.decode(f.data))) };
+        const out = files.filter(function (f) { return !DROP.test(f.name); }).map(function (f) {
+          const give = function (xml) { return { name: f.name, data: enc.encode(xml) }; };
+          if (f.name === '[Content_Types].xml') return give(cleanTypes(utf8.decode(f.data)));
+          if (/\.rels$/.test(f.name)) return give(hideLinks(cleanRels(utf8.decode(f.data), f.name), function (t) { return everywhere(hide(t)); }));
+          if (/^docProps\/[^/]+\.xml$/.test(f.name)) return give(clearProps(utf8.decode(f.data)));
+          if (f.name === 'word/people.xml') return give(utf8.decode(f.data).replace(/(<w15:people\b[^>]*?)\/?>[\s\S]*$/, '$1/>'));
+          if (/^word\/(?:glossary\/)?settings\.xml$/.test(f.name)) return give(cleanSettings(utf8.decode(f.data)));
           if (!WORD_PARTS.test(f.name)) return f;
-          const r = hideInXml(utf8.decode(f.data), hide);
+          const r = hideInXml(utf8.decode(f.data), hide, everywhere);
           merged += r.merged;
-          return { name: f.name, data: enc.encode(r.xml) };
+          want.push(r.want.join('\n'));
+          return give(cleanMarkup(r.xml, function (t) { return everywhere(hide(t)); }, people));
         });
-        // Check the result: reading it back must give the hidden text. If not, fall back to text.
-        const want = hide(docxText(files));
+        const text = want.join('\n\n');
+        const left = uncheckedIn(out);
+        // Check the result: reading it back must give the hidden text, and no part may still hold a detail or
+        // the name of somebody who worked on it. If not, fall back to text.
         return unzip(zip(out)).then(function (again) {
-          if (docxText(again) !== want) throw new Error('mismatch');
-          return { kind: kind, name: safeName(name), bytes: zip(out),
-            note: merged ? merged + (merged === 1 ? ' paragraph' : ' paragraphs') + ' lost some formatting, where a detail was split across pieces of text.' : '' };
+          if (docxText(again) !== text || leftIn(again, details.map(function (d) { return d.value; }).concat(Array.from(people.keys()).filter(function (n) { return !/^(?:author|user|admin\w*|microsoft office user|windows user)$/i.test(n.trim()); })))) throw new Error('mismatch');
+          return { kind: kind, name: safeName(name, '', hide), bytes: zip(out), note: [
+            merged ? merged + (merged === 1 ? ' paragraph' : ' paragraphs') + ' lost some formatting, where a detail was split across pieces of text.' : '',
+            people.size ? 'The names of people who commented or made changes were taken out.' : '',
+            left.length ? 'Still in the copy, and not checked: ' + listWords(left) + '.' : '',
+          ].filter(Boolean).join(' ') };
         }).catch(function () {
-          return { kind: kind, name: safeName(name, 'txt'), bytes: enc.encode(want), note: 'This Word file couldn’t be changed cleanly, so the safe copy is a text file without its formatting.' };
+          return { kind: kind, name: safeName(name, 'txt', hide), bytes: enc.encode(everywhere(text)), note: 'This Word file couldn’t be changed cleanly, so the safe copy is a text file without its formatting.' };
         });
       });
     }
     return Promise.reject(new Error('This kind of file can’t be read.'));
   }
 
-  const API = { kindOf: kindOf, whyNot: whyNot, isTable: isTable, read: read, safeCopy: safeCopy, unzip: unzip, zip: zip, pack: pack, TEXT_EXT: TEXT_EXT };
+  const API = { kindOf: kindOf, whyNot: whyNot, isTable: isTable, read: read, safeCopy: safeCopy, hideName: hideName, unzip: unzip, zip: zip, pack: pack, TEXT_EXT: TEXT_EXT };
   if (typeof module === 'object' && module.exports) module.exports = API;
   else root.ROSE_FILES = API;
 })(typeof window !== 'undefined' ? window : globalThis);

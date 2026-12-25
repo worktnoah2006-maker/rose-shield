@@ -8,7 +8,7 @@ R.O.S.E. Shield is a browser extension for Chrome and Edge. It works inside Chat
 - **In the answer,** it puts your details back on your screen and flags the parts worth checking: a map of the answer and a checklist, with 15 kinds of flag in 4 levels.
 - **Second opinion (from 0.2.0):** press "Check deeper" under an answer, or right-click text on any page and choose "Check with R.O.S.E.". The AI built into Chrome looks for what Shield's own checks missed, on your computer, then goes over its own flags again. (In Edge, hiding and flags work, but Edge's built-in AI is still off by default, so the second opinion needs Chrome for now.)
 
-It runs on your computer. It has no server and never sends your messages or details to us: the AI website receives only the version with details hidden, and the second opinion runs on the browser's own built-in AI. Its permissions, and what each is for, are listed on the website's [download page](https://worktnoah2006-maker.github.io/rose-shield/use.html#perm-h).
+It runs on your computer. It has no server and never sends your messages or details to us: the AI website gets your message with placeholders for the details Shield caught, and any details it missed or you chose to send. The second opinion runs on the browser's own built-in AI. Its permissions, and what each is for, are listed on the website's [download page](https://worktnoah2006-maker.github.io/rose-shield/use.html#perm-h).
 
 **This is an early version for testers.**
 

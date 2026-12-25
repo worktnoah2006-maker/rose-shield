@@ -187,7 +187,7 @@ window.ROSE_ENGINE = (function () {
   // (0 = never without one), and the labels. opts.caps: the value may be capitals only (booking codes).
   const LABEL_GROUPS = [
     // Labels that only ever mean an ID number.
-    { kind: 'ID_NUMBER', rule: 'ids', min: 4, explicit: 4, re: "social (?:insurance|security)|national insurance|NINO|NHS|PPSN?|BSN|burgerservicenummer|sofinummer|GSTIN|aadha+r|AVS|AHV|passports?|passeports?|reisepass(?:nummer)?|pasaportes?|passaport[ioe]|paspoort|pass-?nr\\.?|DNI|NIE|NIF|CURP|CPF|CNPJ|utente|contribuinte|codice fiscale|partita iva|TFN|tax file|ABN|ITIN|EIN|UTR|tax ?(?:ID|payer|identification|reference)|USt-?Id(?:-?Nr)?\\.?|steuer-?(?:id|nummer|identifikationsnummer|nr\\.?)|SIREN|SIRET|s[ée]curit[ée] sociale|org(?:anization|anisation|anisasjons|anisations)?\\.? ?(?:nr|nummer|number|no)\\.?|person(?:al)?nummer|f[øo]dselsnummer|PESEL|JMBG|emirates id|iqama|(?:national |identity |government )(?:id(?:entity)?(?: card)?|card|number|document)|id card|carte vitale|carte d[’']identit[ée]|carta d[’']identit[àa]|personalausweis(?:nummer)?|health card|OHIP|medicare|medicaid|RAMQ|carte soleil|assurance maladie|medical record|MRN|UCI|alien registration|aufenthaltstitel|residence permit|work permit|study permit|green card|driv(?:er|ing)[’']?s? licen[cs]e|f[üu]hrerschein(?:nummer)?|permis de conduire|licencia de conducir|patente di guida|rijbewijs|carta de condu[çc][ãa]o|VIN|NRIC|CNIC|IMO|UPN|PSIRA|cédula|c[ée]dula|RUT|matrikelnummer|matrikelnr\\.?|personalnummer|pers(?:onal)?\\.?-?nr\\.?|versichertennummer|krankenversichertennummer|num[ée]ro fiscal" },
+    { kind: 'ID_NUMBER', rule: 'ids', min: 4, explicit: 4, re: "social (?:insurance|security)|national insurance|NINO|NHS|PPSN?|BSN|burgerservicenummer|sofinummer|GSTIN|aadha+r|AVS|AHV|passports?|passeports?|reisepass(?:nummer)?|pasaportes?|passaport[ioe]|paspoort|pass-?nr\\.?|DNI|NIE|NIF|CURP|CPF|CNPJ|utente|contribuinte|codice fiscale|partita iva|TFN|tax file|ABN|ITIN|EIN|UTR|tax ?(?:ID|payer|identification|reference)|USt-?Id(?:-?Nr)?\\.?|steuer-?(?:id|nummer|identifikationsnummer|nr\\.?)|SIREN|SIRET|s[ée]curit[ée] sociale|org(?:anization|anisation|anisasjons|anisations)?\\.? ?(?:nr|nummer|number|no)\\.?|person(?:al)?nummer|f[øo]dselsnummer|PESEL|JMBG|emirates id|iqama|(?:national |identity |government )(?:id(?:entity)?(?: card)?|card|number|document)|id card|carte vitale|carte d[’']identit[ée]|carta d[’']identit[àa]|personalausweis(?:nummer)?|health card|OHIP|medicare|medicaid|RAMQ|carte soleil|assurance maladie|medical record|MRN|UCI|alien registration|aufenthaltstitel|residence permit|work permit|study permit|green card|driv(?:er|ing)[’']?s? licen[cs]e|f[üu]hrerschein(?:nummer)?|permis de conduire|licencia de conducir|patente di guida|rijbewijs|carta de condu[çc][ãa]o|VIN|NRIC|CNIC|IMO|UPN|PSIRA|cédula|c[ée]dula|RUT|matrikelnummer|matrikelnr\\.?|personalnummer|pers(?:onal)?\\.?-?nr\\.?|versichertennummer|krankenversichertennummer|(?:sozial|renten|kranken)?versicherungs(?:nummer|-?nr\\.?)|sv-?(?:nummer|nr\\.?)|svnr|cpr-?(?:nummer|nr\\.?)|personnummer|fnr\\.?|num[ée]ro fiscal" },
     // The same, but only in capitals: in small letters these are ordinary words or parts of words.
     { kind: 'ID_NUMBER', rule: 'ids', min: 5, explicit: 4, caps: true, re: 'S\\.?I\\.?N\\.?|S\\.?S\\.?N\\.?|NI|CHI|TIN|NAS|IRD|RG|DL|CPR|CNP|EGN|OIB|HICN|MBI|FIN|MC|DOT|USDOT|PID|MMSI|RUC|CIF|CUIT|NRN|UEN|HRB|KVK|VAT|TVA|IVA|BTW|MwSt' },
     { kind: 'ID_NUMBER', rule: 'ids', min: 7, explicit: 4, re: 'sin|ssn|ird|vin' },
@@ -312,6 +312,10 @@ window.ROSE_ENGINE = (function () {
     // Pakistan CNIC 35202-1234567-1, Korea 900101-1234567
     { re: /(?<![\p{L}\d.,/-])[1-7]\d{4}-\d{7}-\d(?![\p{L}\d]|-\d)/gu },
     { re: /(?<![\p{L}\d.,/-])\d{2}(\d{2})(\d{2})-[1-8]\d{6}(?![\p{L}\d]|-\d)/gu, ok: function (m) { return dayMonth(m[2], m[1]); } },
+    // Austria 1234 010180: the fourth digit is the check digit, then a date of birth
+    { re: /(?<![\p{L}\d.,/#-])([1-9]\d{2})(\d)[ ]?(\d{2})(\d{2})(\d{2})(?![\p{L}\d]|[-.,/]\d|[ ]\d)/gu, ok: function (m) {
+      return dayMonth(m[3], m[4]) && weighted(m[1] + m[3] + m[4] + m[5], [3, 7, 9, 5, 8, 4, 2, 1, 6]) % 11 === +m[2];
+    } },
     // Belgium 85.07.30-033.28, France 1 85 05 78 006 084 36
     { re: /(?<![\p{L}\d.,/-])\d{2}\.(\d{2})\.(\d{2})-\d{3}\.\d{2}(?![\p{L}\d])/gu, ok: function (m) { return dayMonth(m[2], m[1]); } },
     { re: /(?<![\p{L}\d.,/-])[12] ?\d{2} ?(?:0[1-9]|1[0-2]) ?\d[\dAB] ?\d{3} ?\d{3}(?: ?\d{2})?(?![\p{L}\d]|[-.,/]\d)/gu, ok: function (m) { return / /.test(m[0]) || digitsOf(m[0]).length === 15; } },
@@ -417,14 +421,27 @@ window.ROSE_ENGINE = (function () {
   const MONEY_NEAR = /(?:\b(?:ow(?:e|es|ed|ing)|pa(?:y|ys|id|ying|yment|yments)|costs?|rent|prices?|fees?|fine[ds]?|bank|transfer(?:red)?|salary|wages?|earn(?:s|ed|ing)?|mak(?:e|es|ing)|spen[dt]|bills?|deposit|refund|invoices?|loans?|debts?|savings?|saved|worth|budget|balance|income|mortgage|charged?|lent|borrow(?:ed)?|grant|donat\w+|sold|sell|bought|buy|quoted?|offer(?:ed|ing)?|asking|bonus|pension)\b|[$€£¥₹])/i;
   const WEIGHT_NEAR = /\b(?:weigh\w*|weight|los[et]|losing|gain\w*|lift\w*|heavy|flour|sugar|butter|beef|chicken|meat|potatoes|bench|squat)\b/i;
   // "earning 142k", "my salary is 85,000", "the balance was 3,482.17": no currency, but clearly money.
-  const BARE_MONEY_RE = new RegExp(NB + '(?:salar(?:y|ies)|wages?|incomes?|rent|balances?|fees?|deposits?|refunds?|budgets?|mortgage|savings|pension|bonus|debts?|net worth|revenue|turnover|profits?|takings|earnings|valuation|premium|asking(?: price)?|parts|labou?r|materials|sub-?total|total|cost|costs|quoted?|offered|offers?|he wants|she wants|they want|i want|purchase price|sale price|price|earn(?:s|ed|ing)?|making|makes|ow(?:es?|ed)(?: (?:me|us|him|her|them))?|paid(?: (?:me|us|him|her|them))?|pays(?: (?:me|us|him|her|them))?)(?:[ \\t]*(?:[:=]|(?:is|was|of|about|around|only|just|now|at)(?![\\p{L}])))*[ \\t]+(' +
+  const BARE_MONEY_RE = new RegExp(NB + '(?:salar(?:y|ies)|CTC|wages?|incomes?|rent|balances?|fees?|deposits?|refunds?|budgets?|mortgage|savings|pension|bonus|debts?|net worth|revenue|turnover|profits?|takings|earnings|valuation|premium|asking(?: price)?|parts|labou?r|materials|sub-?total|total|cost|costs|quoted?|offered|offers?|he wants|she wants|they want|i want|purchase price|sale price|price|earn(?:s|ed|ing)?|making|makes|ow(?:es?|ed)(?: (?:me|us|him|her|them))?|paid(?: (?:me|us|him|her|them))?|pays(?: (?:me|us|him|her|them))?)(?:[ \\t]*(?:[:=]|(?:is|was|of|about|around|only|just|now|at)(?![\\p{L}])))*[ \\t]+(' +
     BIG + '|\\d{3,7}(?:\\.\\d{2})?|\\d{1,4}(?:\\.\\d{1,2})?[ ]?[kKmM])(?![\\p{L}\\p{N}%]|[.,/:-]\\d|[ \\t]+(?!(?:a|an|per|and|but|for|in|on|by|from|to|every|each|with|plus|so|which|that|if|before|after|monthly|yearly|annually|net|gross|or|is|was|because|since|when|while|at|this|last|next|not|month|total)(?!\\p{L}))\\p{L})', 'giu');
+
+  // "32 LPA" and "4 crore" with no currency: a salary or a price in India, but not "3 lakh people".
+  const LAKH_RE = /(?<![\p{L}\p{N}.,$€£₹])\d{1,4}(?:[.,]\d{1,2})?(?:[ ]?(?:-|–|to)[ ]?\d{1,4}(?:[.,]\d{1,2})?)?[ ]?(?:LPA|lpa|Lpa|(?:lakhs?|lacs?|crores?)(?: (?:per annum|p\.?a\.?|a year))?)(?![\p{L}\p{N}]|[ ](?:of )?(?:people|users?|customers?|visitors?|views?|voters?|students?|jobs|homes|units|copies|cases|tonnes?|litres?|families|farmers|workers)(?!\p{L}))/gu;
+  const ONES = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)';
+  // "about sixty grand", "rent is nine hundred a month"
+  const WORD_MONEY_RE = new RegExp(NB + '(?:(?:an?|a couple of)[ ]|(?:' + ONES + '[ -]){1,3})(?:(?:hundred|thousand|and)[ -]|(?:' + ONES + '[ -])){0,3}(?:grand(?![ ](?:pianos?|prix|slam|total|children|kids|canyon|tour))|(?:hundred|thousand|million)(?=[ ](?:a|per|each)[ ]?(?:hour|day|night|week|month|year|person|visit|session)?(?!\\p{L})))(?![\\p{L}\\p{N}])', 'giu');
+  // "Transfer 1,500 to Hollis", "she owes us 640 for March"
+  const PAID_RE = new RegExp(NB + '(?:transfer(?:red)?|send|sent|wire[ds]?|pay|paid|pays|ow(?:e|es|ed)|lent|lend|refund(?:ed)?)[ ](?:(?:me|us|him|her|them|over|back|another|an extra|\\p{Lu}\\p{Ll}+)[ ]){0,2}(' + BIG + '|\\d{3,7}(?:\\.\\d{2})?)(?=[ ](?:to|from|by|before|back|today|tomorrow|tonight|now|for|this|next|into|on|a|per|every|extra|more|in)(?!\\p{L})|[ ]?[.;!?](?!\\d)|,(?!\\d)|[ ]*(?:\\n|$))', 'giu');
 
   const PERCENT_RE = /(?<!\p{L})(?:margins?|mark-?up|commission|royalt(?:y|ies)|equity|stake|interest rate|discount|profit share)(?: (?:target|rate|split|is|was|of|at|to|around|about|stays|on this)){0,4} (\d{1,3}(?:[.,]\d{1,2})? ?%)/giu;
   const BARE_BIG_RE = new RegExp('(?<![\\p{L}\\p{N}.,$€£#/-])' + BIG + '(?![\\p{L}\\p{N}%]|[.,/:-]\\d)', 'gu');
   const SUM_NEAR = /(?<!\p{L})(?:euros?|assicurazion\p{L}|guadagno|prezzo|costa|preis|kostet|kosten|gehalt|miete|prix|co[uû]te|loyer|salaire|precio|cuesta|sueldo|alquiler|pre[cç]o|custa|sal[aá]rio|prijs|huur|salaris|vs|versus|counter\p{L}*|instead of)(?!\p{L})/iu;
   function amounts(t) {
-    let out = [];
+    let out = findAll(LAKH_RE, t).concat(findAll(WORD_MONEY_RE, t, function (m) {
+      const near = t.slice(Math.max(0, m.index - 60), m.index);
+      return (/grand$/i.test(m[0]) || MONEY_NEAR.test(near)) && !/^ (?:people|times|things|miles)/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 9)) ? span(t, m.index, m.index + m[0].length) : null;
+    }), findAll(PAID_RE, t, function (m) { return isYear(m[1]) ? null : groupSpan(m, 1); }),
+      // "target margin on Project Larkspur is 38%"
+      findAll(/(?<!\p{L})(?:margins?|mark-?up|commission|royalt(?:y|ies)|equity|stake|profit share)(?: (?!of\b)[\p{L}’'-]+){1,6} (?:is|was|at|to|of) (\d{1,3}(?:[.,]\d{1,2})? ?%)/giu, t, function (m) { return groupSpan(m, 1); }));
     AMOUNT_RES.forEach(function (re) {
       out = out.concat(findAll(re, t, function (m) {
         // "PHP 8.2" is a version and "$1" in a pattern of code is not a price.
@@ -540,10 +557,10 @@ window.ROSE_ENGINE = (function () {
   const NOT_SECRET = /^(?:\.{2,}|\*+|x{3,}|none|null|nil|true|false|undefined|required|optional|string|str|text|varchar|int|hash|hashed|hidden|redacted|removed|here|below|above|the|a|an|my|your|not|too|and|or|to|for|same|unknown|n\/a|tbd|yes|no|incorrect|expired|weak|strong|changed|reset|protected|protection|manager|managers|field|input|policy|process|env|config|self|this|req|request|user|data|options|props|settings|os|getenv|input|getpass|type|name|id|value)(?![\w!@#$%^&*])/i;
   const CODE_VALUE = /[()[\]{}<>]|^\$|^%|=>|::|^\w+\.\w+\.\w+$|^[a-z]+(?:[A-Z][a-z]+)+$/;
   const PASSWORD_WORD = "pass(?=[\"']?[ \\t]*[:=])|pass ?words?|pass ?phrases?|pass ?codes?|passwd|pwd|pw|contrase[ñn]a|clave|mot de passe|mdp|passwort|kennwort|wachtwoord|senha|parola d[’']ordine|has[łl]o|l[öo]senord|adgangskode";
-  const PASSWORD_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[A-Z\\d_]{0,30}_)?(?:' + PASSWORD_WORD + ')((?:[ \\t]+(?:for|to|on|of|at)[ \\t]+(?:(?:the|my|our|his|her|their)[ \\t]+)?[\\p{L}\\d_-]+(?:[ \\t]+[\\p{L}\\d_-]+)?)?["\']?[ \\t]*(?:[:=]+|(?:’?s|is|was|are|es|est|ist|lautet|to|set to|now|still)(?![\\p{L}\\p{N}])|[ \\t])(?:[ \\t]*(?:still|now|set to|just|:)(?![\\p{L}\\p{N}]))?)[ \\t]*(["\'“‘`]?)([^\\s"\'“”‘’`,;]{4,80})', 'giu');
+  const PASSWORD_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[A-Z\\d_]{0,30}_)?(?:' + PASSWORD_WORD + ')((?:[ \\t]+(?:for|to|on|of|at|de|du|des|pour|f[üu]r|vom|zum|para|del|della|per|do|da|voor|van)[ \\t]+(?:(?:the|my|our|his|her|their|la|le|les|mon|ma|notre|el|mi|il|mio|das|den|die|der|mein|meine|unser|het|mijn|minha|meu)[ \\t]+|l[’\'])?[\\p{L}\\d_-]+(?:[ \\t]+[\\p{L}\\d_-]+)?)?["\']?[ \\t]*(?:[:=]+|(?:’?s|is|was|are|es|est|ist|lautet|to|set to|now|still)(?![\\p{L}\\p{N}])|[ \\t])(?:[ \\t]*(?:still|now|set to|just|:)(?![\\p{L}\\p{N}]))?)[ \\t]*(["\'“‘`]?)([^\\s"\'“”‘’`,;]{4,80})', 'giu');
   // "The password is ...": words that say something about it, rather than being it.
   const PASSWORD_IS = /(?:ing|ed|able|ible|ive|ly|ful|less|ous|ant|ent|al|ic|ary|ory|er)$|^(?:blank|empty|unique|invalid|wrong|lost|public|shared|okay|fine|complex|simple|plain|secret|long|short|safe|secure|easy|hard|bad|good|old|new|gone|used|out|just|only|very|really|also|still|never|always|different|probably|already|likely|due|about|that|this|what|where|written|stolen|kept|sent|set|in|on|at|by|with|case|for|until|when|because|if|so|we|you|they|i)$/i;
-  const TOKEN_WORD_RE = /(?<![A-Za-z])(?:(?:api|access|secret|private|license|licence|product|recovery|encryption|auth|bearer|client|session|webhook|signing|service|deploy|personal access|backup)[ _-]?(?:secret[ _-]?)?(?:keys?|tokens?|secrets?|codes?)|secrets?|tokens?|keys?|bearer|credentials?|creds|[A-Z][A-Z\d_]*_(?:KEY|TOKEN|SECRET|PASS|PWD))["']?(?:[ \t]*(?:[:=]+|(?:is|was)(?![A-Za-z])))?[ \t]*["'“`]?([\w+/=.~-]{12,200})/gi;
+  const TOKEN_WORD_RE = /(?<![A-Za-z])(?:(?:api|access|secret|private|license|licence|product|recovery|encryption|auth|bearer|client|session|webhook|signing|service|deploy|personal access|backup)[ _-]?(?:secret[ _-]?)?(?:keys?|tokens?|secrets?|codes?)|secrets?|tokens?|keys?|bearer|credentials?|creds|[A-Z][A-Z\d_]{0,60}_(?:KEY|TOKEN|SECRET|PASS|PWD))["']?(?:[ \t]*(?:[:=]+|(?:is|was)(?![A-Za-z])))?[ \t]*["'“`]?([\w+/=.~-]{12,200})/gi;
   const PIN_RE = /(?<![A-Za-z])(?:PINs?|[Pp]in(?= (?:(?:code|number) )?(?:is|was)\b| ?[:=])|(?:[Kk]ey ?safe|[Ss]afe|[Ll]ocker|[Bb]uilding|[Cc]heck-?in|[Ee]ntrance|[Vv]oicemail|[Ss]im|gate|door|access|entry|alarm|lockbox|garage|security|verification|unlock|login|2FA|OTP|one[- ]time)[ -](?:pin|code|passcode|number)|OTP|passcode)(?: number| code)?(?:[ \t]+(?:for|to|on)[ \t]+[^.,:;\n\d]{1,30}?)?[ \t]*(?:[:=#]|is|was)?[ \t]*(#?\d{3,8}[#*]?)(?![\d.,-]?\d|[ \t]?(?:digits?|characters?|numbers?))/g;
   // Other ways people write a sign-in. g: which part is the secret, user: which part is the name.
   const SIGN_INS = [
@@ -564,8 +581,48 @@ window.ROSE_ENGINE = (function () {
     { re: /\b(?:recovery|seed|mnemonic|backup|wallet|secret) phrase(?: is|:)? ?((?:[a-z]{3,8}[ ,]+){3,23}[a-z]{3,8})(?![a-z])/gi, g: 1, any: true },
     { re: /\b(?:pass ?word|pass ?phrase)[ \t]*[:=][ \t]*((?:[a-z]{3,12}[ -]){2,7}[a-z]{3,12})(?=[ \t]*(?:[\n.,;]|$))/gi, g: 1, any: true, not: /\b(?:the|your|must|should|least|than|with|and|for|not|has|have|are|this|that|same|please|see|ask|reset|change|forgot|need|use|only|any)\b/i },
   ];
-  function signIns(t) {
+  // Everyday ways to write a password (0.7.0). symbol: the value needs a digit and a symbol, unless a
+  // sign-in word is near. near: only when the text has this.
+  const WIFI = /(?<!\p{L})(?:wi-?fi|wlan|ssid|router|hotspot|broadband|(?:guest|home|office) network|network (?:name|is|key))(?!\p{L})/iu;
+  const SIGN_IN_WORD = /(?<!\p{L})(?:log ?ins?|log(?:ging)? in|sign ?ins?|sign(?:ing)? in|credentials|creds|accounts?|pass ?words?|pass ?codes?|user ?names?|netflix|portal|mot de passe|mdp|passwort|contraseña|senha)(?!\p{L})/iu;
+  const EVERYDAY_SECRETS = [
+    // petra.w@example.com / Quince!774
+    { re: /[\w.%+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}[ \t]*(?:[/|,;]|[ ]-|:)[ \t]*(\S{5,60})/g, symbol: true },
+    // Login for the booking site: harbourdesk / Quince!774
+    { re: /\b(?:log ?in|sign ?in|credentials|creds)\b[^\n:=]{0,40}[:=][ \t]*[\w.@+-]{3,60}[ \t]*[/|,;][ \t]*(\S{5,60})/gi },
+    // Our Wi-Fi is Fernhill-5G and the key is Tulip7Garden
+    { re: /\b(?:key|code|pass|pw|passkey|network key|security key)(?: is| was| are|’s|'s)?[ \t]*[:=]?[ \t]+["“]?(\S{6,60})/gi, near: WIFI },
+    // Wi-Fi: Harbour_Guest / tidalotter9
+    { re: /\b(?:ssid|wi-?fi|wlan|network|hotspot)(?: name| is|:|=)*[ \t]+["“]?[\w-]{2,40}["”]?[ \t]*(?:[/|,;]|-(?= ))[ \t]*(\S{6,60})/gi },
+    // db_pass k0ala_Pond$77
+    { re: /(?<![A-Za-z\d])[A-Za-z\d]{1,20}[_-](?:pass|passwd|pwd|pw)[ \t]*[:=]?[ \t]+["'“]?(\S{6,60})/gi },
+  ];
+  // Once a message is about codes: "and the alarm is 9920", "Safe combination 14-27-9".
+  const CODES_NEAR = /(?<!\p{L})(?:codes?|pins?|combinations?|combo|passcodes?)(?!\p{L})/iu;
+  const OTHER_CODE_RE = /(?<!\p{L})(?:alarm|gate|(?:front |back |side |garage |cellar )?door|safe|garage|shed|lockbox|key ?safe|key ?box|padlock|locker|intercom|entrance|lift|gym|burglar alarm|panel)(?: (?:code|pin|one|number))?(?:(?: (?:is|was)|[ \t]*[:=]| -)[ \t]*|[ ](?=#?\d{4,6}[#*]?(?!\d)))(#?\d{3,8}[#*]?)(?![\d.,-]?\d|[ \t]?(?:%|cm|mm|m|kg|years?|times|days?|euros?|dollars?|pounds?)(?!\p{L}))/giu;
+  const COMBINATION_RE = /(?<!\p{L})(?:combination|combo)(?:[ \t]+(?:code|number|lock))?(?:[ \t]+(?:for|to|on|of)[ \t]+(?:the |my |our |his |her )?\p{L}+(?: \p{L}+)?)?(?:[ \t]+(?:is|was)|[ \t]*[:=])?[ \t]+(\d{1,2}(?:[ ]?[-–][ ]?\d{1,2}|[ ]\d{1,2}){2,3}|\d{4,8})(?![\d.,-]?\d)/giu;
+  function everydaySecrets(t) {
     const out = [];
+    EVERYDAY_SECRETS.forEach(function (s) {
+      if (s.near && !s.near.test(t)) return;
+      findAll(s.re, t, function (m) {
+        const v = m[1].replace(/[.,;:)\]"”'’]+$/, '');
+        const strong = hasMix(v) && /[!@#$%^&*?+=~]/.test(v);
+        if (v.length < 5 || !hasMix(v) || NOT_SECRET.test(v) || CODE_VALUE.test(v) || /@[\w-]+\.|^https?:|^www\.|^\d{1,4}(?:st|nd|rd|th|am|pm|x|kg|mb|gb|ghz|mbps)\b|^\d{1,3}-\p{L}+$/iu.test(v)) return null;
+        if (s.symbol && !strong && !(SIGN_IN_WORD.test(t) && digitsOf(v).length > 0)) return null;
+        const start = m.index + m[0].lastIndexOf(m[1]);
+        out.push(span(t, start, start + v.length));
+        return null;
+      });
+    });
+    if (CODES_NEAR.test(t)) {
+      findAll(OTHER_CODE_RE, t, function (m) { return isYear(m[1]) && !/[:=]|(?:is|was)/.test(m[0]) ? null : span(t, m.index + m[0].length - m[1].length, m.index + m[0].length); }).forEach(function (f) { out.push(f); });
+      if (/(?<!\p{L})(?:safe|locks?|locker|padlock|vault|gate|gym|bike|key ?safe|lockbox|case|suitcase)(?!\p{L})/iu.test(t)) findAll(COMBINATION_RE, t, function (m) { return groupSpan(m, 1); }).forEach(function (f) { out.push(f); });
+    }
+    return out;
+  }
+  function signIns(t) {
+    const out = everydaySecrets(t);
     SIGN_INS.forEach(function (s) {
       findAll(s.re, t, function (m) {
         const v = m[s.g].replace(/[.,;:)\]]+$/, '');
@@ -594,6 +651,8 @@ window.ROSE_ENGINE = (function () {
       const said = /(?:^|\s|’)(?:s|is|was|are|es|est|ist|lautet|to|now|still)\s*:?\s*$/i.test(m[1]);
       if (!quoted && CODE_VALUE.test(v)) return null;
       const plain = /^\p{L}+$/u.test(v);
+      // "La clave de la cuenta es importante": in other languages, only a word with a digit or a symbol.
+      if (plain && !quoted && /^[ \t]+(?:de|du|des|pour|f[üu]r|vom|zum|para|del|della|per|do|da|voor|van)[ \t]/iu.test(m[1])) return null;
       if (plain && !quoted && (assigned ? common().has(v.toLowerCase()) : /\p{Lu}/u.test(v) ? !said && !/\b(?:with|using) (?:the |my )?$/i.test(t.slice(Math.max(0, m.index - 14), m.index)) : !said || PASSWORD_IS.test(v) || common().has(v.toLowerCase()))) return null;
       if (!plain && !assigned && !quoted && !(said ? /[\d!@#$%^&*?_+=-]/.test(v) : hasMix(v) && v.length >= 6)) return null;
       if (!assigned && /^\d+(?:[-–]\d+)?$/.test(v) && !said) return null;
@@ -681,15 +740,31 @@ window.ROSE_ENGINE = (function () {
 
   /* ----- Phones ----- */
 
-  const PHONE_LABEL_RE = new RegExp(NB + '(?:tel(?:e?phone|efono|éfono|éphone|efoon|efon|efonnummer)?|phone|ph|mobile?|m[óo]vil|celular|cell(?:ulare)?|portable|handy(?:nummer)?|mobilnummer|gsm|fax|whats ?app|viber|call(?: (?:me|him|her|us|them|or text))?|text(?: (?:me|him|her|us|them))?|ring(?: (?:me|him|her))?|reach(?: (?:me|him|her|us|them))|dial|landline|extension|hotline|direct line|(?:my|his|her|our|their|contact|home|work|cell|office|emergency) number)(?![\\p{L}\\p{N}])\\.?' +
+  const PHONE_LABEL_RE = new RegExp(NB + '(?:tel(?:e?phone|efono|éfono|éphone|efoon|efon|efonnummer)?|phone|ph|mobile?|m[óo]vil|celular|cell(?:ulare)?|portable|handy(?:nummer)?|mobilnummer|gsm|tlf|tlfn|tfno?|tlm|telem[óo]vel|tp|telefoon(?:nummer)?|telefonnummer|fax|whats ?app|viber|call(?: (?:me|him|her|us|them|or text))?|text(?: (?:me|him|her|us|them))?|ring(?: (?:me|him|her))?|reach(?: (?:me|him|her|us|them))|dial|landline|extension|hotline|direct line|(?:my|his|her|our|their|contact|home|work|cell|office|emergency) number)(?![\\p{L}\\p{N}])\\.?' +
     '(?:[ \\t]*(?:numbers?|no\\.?|nr\\.?|line|#)(?![\\p{L}\\p{N}]))?(?:[ \\t]*(?:[:=]|(?:is|was|at|on|es|est|ist|è|é)(?![\\p{L}\\p{N}])))*[ \\t]*(\\(?\\+?\\d[\\d \\t./()-]{5,20}\\d)(?![\\p{L}\\p{N}]|[.,/:-]\\d)', 'giu');
+  // Numbers in groups with no label, as people write them in Norway, Denmark, Portugal and elsewhere:
+  // 400 00 000, 40 00 00 00, 910 000 000. Only when a call, a message or a first name comes just before.
+  const LOCAL_RE = /(?<![\p{L}\p{N}_$€£#]|\d[.,/ -])(?:[2-9]\d{2} \d{2} \d{3}|[2-9]\d(?: \d{2}){3}|[2-9]\d{2} \d{3} \d{3}|[2-9]\d{7})(?![\p{L}\p{N}_%]|[.,/:-]\d|[ ]\d)/gu;
+  const REACH_NEAR = /(?<!\p{L})(?:call|ring|rang|reach|text|phone|contact|whatsapp|sms|message|mobile|cell|dial|ringe?|llama|ligue|ligar|anrufen|appeler|bel)(?:ed|ing)?(?!\p{L})[^.!?\n\d]{0,45}$/iu;
+  function localPhones(t) {
+    return findAll(LOCAL_RE, t, function (m) {
+      const s = m[0], end = m.index + s.length, before = t.slice(Math.max(0, m.index - 70), m.index);
+      const named = before.match(/(?<![\p{L}\p{N}])(\p{Lu}[\p{L}’'-]+)(?::| -|,| on| at| \()?[ (]*$/u);
+      const near = REACH_NEAR.test(before) || (/ /.test(s) && /(?:\p{L} (?:is|are)|['’]s) (?:on|at) $/iu.test(before)) || (/ /.test(s) && named && isFirst(named[1].toLowerCase()) && !notAlone(named[1].toLowerCase()));
+      if (!near || /(?<!\p{L})(?:order|invoice|ref|total|population|about|over|nearly|than|room|page|price|cost)[ :#]*$/iu.test(before)) return null;
+      if (UNIT_AFTER.test(t.slice(end, end + 12)) || /0{4,}$/.test(s) || looksLikeDate(s.replace(/ /g, '-'))) return null;
+      const g = s.split(' ').map(Number);
+      if (g.length > 3 && g.every(function (n, i) { return i < 2 || n - g[i - 1] === g[1] - g[0]; })) return null; // 20 30 40 50
+      return span(t, m.index, end);
+    });
+  }
   function phones(t) {
-    const out = findAll(/(?<![\p{L}\p{N}_$€£]|\d[.,/-])(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?![\p{L}\p{N}_]|[.,/-]\d)(?:[ ,]{0,2}(?:x|ext\.?|extension)[ .]?\d{1,6}\b)?/giu, t, function (m) {
+    const out = localPhones(t).concat(findAll(/(?<![\p{L}\p{N}_$€£]|\d[.,/-])(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?![\p{L}\p{N}_]|[.,/-]\d)(?:[ ,]{0,2}(?:x|ext\.?|extension)[ .]?\d{1,6}\b)?/giu, t, function (m) {
       const s = m[0].replace(/[ ,]{0,2}(?:x|ext).*$/i, '');
       // Ten digits in a row: only when they could be a North American number.
       if (/^\d+$/.test(s) && !/^1?[2-9]\d{2}[2-9]\d{6}$/.test(s)) return null;
       return span(t, m.index, m.index + m[0].length);
-    });
+    }));
     // +47 913 44 208   +212 661-482390   +44 (0)20 7946 0958   0049 171 2345678
     findAll(/(?<![\p{L}\p{N}_+])(?:\+|00(?=[1-9]\d{0,2}[ .-]))\d{1,3}[ .-]?(?:\(0?\d{0,4}\)[ .-]?)?\d{1,12}(?:[ ./-]{1,2}\d{2,8}){0,7}(?![\d])/gu, t, function (m) {
       const n = digitsOf(m[0]).length;
@@ -752,7 +827,9 @@ window.ROSE_ENGINE = (function () {
   function dotted(chars) { return "(?:\\p{Lu}(?:[" + chars + "]|\\.(?=[\\p{L}\\p{N}])){0,40}(?:(?<=(?<![\\p{L}\\p{N}])(?:" + SHORT_FORMS + "|\\p{Lu})|\\.\\p{Lu})\\.)?)"; }
   const NAME_PART = dotted("\\p{L}\\p{N}'’-");
   const STREET_WORDS = "(?:(?:" + DIRECTION + "\\.?|St\\.?|Ste\\.?|" + NAME_PART + "|\\d{1,3}(?:st|nd|rd|th)|of|the|de|la|and)[ \\t]+){1,4}";
-  const HOUSE = "(?<![\\p{L}\\p{N}_$€£#.,/-])(?:(?:unit|flat|apt\\.?|apartment|suite|room|shop)[ \\t]*#?[\\p{L}\\d]{1,5},?[ \\t]+)?\\d{1,6}(?:[-–/]\\d{1,5}|[A-Za-z](?![\\p{L}])|[ \\t]?½)?,?[ \\t]+";
+  // The number of a flat or a shop has a digit in it, or is one letter: "flat 3B", not "our flat is 27 …".
+  const UNIT_NO = '(?=\\p{L}{0,2}\\d|\\p{L}(?![\\p{L}]))';
+  const HOUSE = "(?<![\\p{L}\\p{N}_$€£#.,/-])(?:(?:unit|flat|apt\\.?|apartment|suite|room|shop)[ \\t]*#?" + UNIT_NO + "[\\p{L}\\d]{1,5},?[ \\t]+)?\\d{1,6}(?:[-–/]\\d{1,5}|[A-Za-z](?![\\p{L}])|[ \\t]?½)?,?[ \\t]+";
   const ADDRESS_RE = new RegExp(HOUSE + STREET_WORDS + '(?:' + cap(STREET) + ')(?![\\p{L}\\p{N}’\'])(?:\\.(?=,|[ \\t]+(?:Apt|Suite|Unit|#|\\p{Lu})))?(?:[ \\t]+' + DIRECTION + '(?![\\p{L}\\p{N}]))?', 'gu');
   const SOFT_ADDRESS_RE = new RegExp(HOUSE + STREET_WORDS + '(?:' + cap(SOFT_STREET) + ')(?![\\p{L}\\p{N}’\'])', 'gu');
   const LOWER_ADDRESS_RE = new RegExp(HOUSE + "(?:(?:n|s|e|w|ne|nw|se|sw|north|south|east|west)\\.? )?((?:[\\p{L}\\d'’-]{2,20}[ \\t]+){1,3}?)(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|crescent|cres|drive|dr|court|ct|terrace|close|parkway|pkwy|highway|hwy)(?![\\p{L}\\p{N}’'])(?:[ \\t]+(?:ne|nw|se|sw|n|s|e|w)(?![\\p{L}\\p{N}]))?", 'giu');
@@ -761,14 +838,14 @@ window.ROSE_ENGINE = (function () {
   const LIVES_ON_RE = new RegExp('(?<![\\p{L}])(?:live[sd]?|living|house|home|flat|apartment|address|office|shop|pub|based)(?: (?:is|was))?(?: (?:on|at|in|near))[ \\t]+((?:' + NAME_PART + '[ \\t]+){1,3}(?:' + cap('(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|crescent|cres|court|terrace|close|grove)') + '))(?![\\p{L}\\p{N}])', 'gu');
   // A flat and a house number, or a street that is no known street word but has a postcode after it:
   // "flat 7, 42 Peckham Rye", "9 The Maltings, Ely CB7 4JH".
-  const FLAT_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[Ff]lat|[Uu]nit|[Aa]pt\\.?|[Aa]partment)[ \\t]+\\w{1,4},?[ \\t]+\\d{1,5}[A-Za-z]?,?[ \\t]+' + CITY, 'gu');
+  const FLAT_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[Ff]lat|[Uu]nit|[Aa]pt\\.?|[Aa]partment)[ \\t]+' + UNIT_NO + '\\w{1,4},?[ \\t]+\\d{1,5}[A-Za-z]?,?[ \\t]+' + CITY, 'gu');
   const CODED_RE = new RegExp('(?<![\\p{L}\\p{N}_$€£#.,/-])\\d{1,5}[A-Za-z]?,?[ \\t]+' + CITY + '(?:,[ \\t]*' + CITY + '){0,2},?[ \\t]+(?:' + POST_CA + '|' + POST_UK + '|' + STATE + ',?[ \\t]+\\d{5})(?![\\p{L}\\p{N}])', 'gu');
   // The number after the street: Venloer Straße 214, Seefeldstrasse 112, Oudegracht 212, Drottninggatan 5.
   const AFTER_RE = new RegExp("(?<![\\p{L}\\p{N}-])(?:\\p{Lu}\\p{L}{2,}(?:straße|strasse|str\\.|weg|platz|allee|gasse|damm|ufer|graben|gracht|straat|laan|plein|kade|dijk|singel|gatan|vägen|gränd|torg|stigen|backen|veien|vegen|gata|gate|gaten|plassen|svingen|stien|bakken|gade|gaden|vej|vejen|stræde|torv|plads|allé|vænget|parken|toften|katu|kuja|polku|(?<=\\p{L}{4})tie|raitti|aukio)|(?:\\p{Lu}[\\p{L}.]{1,40}-){1,4}(?:Straße|Strasse|Str\\.|Platz|Allee|Weg|Ring|Damm|Ufer)|(?:(?:(?=\\p{Lu}[\\p{L}'’.-])" + NAME_PART + "|am|an|der|den|im|zum|zur|unter)[ \\t]+){1,3}(?:Straße|Strasse|Str\\.|Weg|Platz|Allee|Ring|Ufer|Damm|Gasse|Markt|gate|gata|vei|väg|vej|utca|út|körút|tér))[ \\t]+\\d{1,4}(?:[ ]?[a-zA-Z](?![\\p{L}])(?:[ ]\\d{1,3}(?!\\d|[.,]\\d))?)?(?:[-/]\\d{1,4})?(?![\\p{L}\\p{N}])", 'gu');
   // The street word first: 1482, rue Saint-Jean   Calle Mayor 12   Via Roma, 5   ul. Długa 7   Str. Lalelelor 18.
   const FIRST_WORDS = "(?:[Rr]ue|[Bb]oulevard|[Bb]d\\.?|[Aa]venue|[Aa]v\\.|[Pp]lace|[Aa]llée|[Cc]hemin|[Ii]mpasse|[Qq]uai|[Rr]oute|[Cc]ours|Via|Viale|[Pp]iazza|[Cc]orso|Largo|[Vv]icolo|[Ss]trada|[Cc]alle|C/|[Aa]venida|[Aa]vda\\.?|[Pp]aseo|[Cc]arrer|[Cc]amino|[Cc]arrera|Cra\\.|Cl\\.|Jr\\.|Jirón|[Rr]ua|[Tt]ravessa|[Pp]raça|[Ee]strada|[Uu]l\\.|[Uu]lica|[Aa]l\\.|[Oo]s\\.|[Pp]l\\.|Str\\.|[Bb]ulevardul|[Bb]d-ul|Odos|Jalan|Jl\\.)";
   const FIRST_NAME_PART = "[ \\t]*(?:(?:de|du|des|del|della|delle|dei|da|do|dos|das|di|la|le|les|los|las|l[’']|d[’']|von|al|el|sw\\.|św\\.)[ \\t]*){0,3}" + NAME_PART + "(?:[ \\t]+(?:(?:de|du|des|del|la|le|et|y|e)[ \\t]+){0,2}\\p{Lu}[\\p{L}'’-]+){0,3}";
-  const NUMBER_FIRST_RE = new RegExp('(?<![\\p{L}\\p{N}.,/-])(?:(?:[Aa]pt|[Aa]ppt?|[Aa]p|[Aa]ppartement|[Bb]ureau|[Uu]nit)\\.?[ ]?#?\\w{1,5},?[ \\t]+)?\\d{1,5}(?:[ ]?(?:bis|ter|quater|[A-Za-z](?![\\p{L}])))?,?[ \\t]+' + FIRST_WORDS + FIRST_NAME_PART, 'gu');
+  const NUMBER_FIRST_RE = new RegExp('(?<![\\p{L}\\p{N}.,/-])(?:(?:[Aa]pt|[Aa]ppt?|[Aa]p|[Aa]ppartement|[Bb]ureau|[Uu]nit)\\.?[ ]?#?' + UNIT_NO + '\\w{1,5},?[ \\t]+)?\\d{1,5}(?:[ ]?(?:bis|ter|quater|[A-Za-z](?![\\p{L}])))?,?[ \\t]+' + FIRST_WORDS + FIRST_NAME_PART, 'gu');
   const STREET_FIRST_RE = new RegExp('(?<![\\p{L}\\p{N}])' + FIRST_WORDS + FIRST_NAME_PART + ',?[ \\t]+(?:n[°ºo.]{1,2}[ \\t]?|nr\\.?[ \\t]?|núm\\.?[ \\t]?|#[ \\t]?)?[1-9]\\d{0,4}(?:[ ]?[a-zA-Z](?![\\p{L}.]))?(?:[-/]\\d{1,4}[a-zA-Z]?)?(?:[ ]?m\\.[ ]?\\d{1,4})?(?![\\p{L}\\p{N}])', 'gu');
   // A numbered street: "10432 82 Ave NW", "1187 5th Ave", "320 W 42nd St".
   const NUMBERED_RE = new RegExp('(?<![\\p{L}\\p{N}_$€£#.,/-])(?:\\d{3,6}|\\d{1,6}(?=[ ](?:' + DIRECTION + '\\.?[ ])?\\d{1,3}(?:st|nd|rd|th)))[A-Za-z]?[ \\t]+(?:' + DIRECTION + '\\.?[ \\t]+)?\\d{1,3}(?:st|nd|rd|th)?[ \\t]+(?:st|street|ave?|avenue|rd|road|blvd|boulevard|dr|drive|ct|court|pl|place|ter|terrace|cres|crescent|way|lane|ln)(?![\\p{L}\\p{N}])\\.?(?:[ \\t]+(?:' + DIRECTION + '|ne|nw|se|sw)(?![\\p{L}\\p{N}]))?', 'giu');
@@ -788,6 +865,8 @@ window.ROSE_ENGINE = (function () {
     const inner = list.replace(/^\(\?:|\)$/g, '');
     return inner.split('|').map(function (w) { return '[' + w[0].toUpperCase() + ']' + (w.length > 1 ? '(?:' + w.slice(1) + '|' + w.slice(1).toUpperCase().replace(/S\?/, 'S?') + ')' : ''); }).join('|');
   }
+  // A town whose districts have numbers: "Dublin 8", "Paris 11e". Only right after a street.
+  const DISTRICT_RE = /,?[ \t]*\n?[ \t]*(?:Dublin|Paris|Lyon|Marseille|Wien|Vienna|Budapest|Praha|Prague|Glasgow|København|Copenhagen)[ \t]+\d{1,2}[Ww]?(?:er|ème|e|\.)?(?![\p{L}\p{N}]|[.,]\d|[ \t]+(?:people|guests|days|weeks|months|years|times|nights|of)(?!\p{L}))/uy;
   // Adds the unit, town, state and postal code that follow a street.
   function withTail(t, f, noCity) {
     TAIL_RE.lastIndex = f.end;
@@ -805,6 +884,9 @@ window.ROSE_ENGINE = (function () {
         if (!common().has(low) && !PLAIN_WORDS.has(low) && !(firstNames.has(low) && !alone.has(low))) end = f.end + m[0].length;
       }
     }
+    DISTRICT_RE.lastIndex = f.end;
+    m = DISTRICT_RE.exec(t);
+    if (m) end = Math.max(end, f.end + m[0].length);
     while (end > f.end && /[\s,(]/.test(t[end - 1])) end--;
     // The full stop of a sentence isn't part of the address ("22 Harbour Road."). One inside it is: "12 Main St., Apt 4".
     while (end > f.start && t[end - 1] === '.') end--;
@@ -874,7 +956,7 @@ window.ROSE_ENGINE = (function () {
       findAll(/(?<![\d.,-])\d{5}-\d{3}(?![\d-])/g, t),
       findAll(/〒 ?\d{3}-\d{4}/g, t),
       // Boise, ID 83705. A US ZIP or an Australian postcode only counts after a state.
-      findAll(CITY_STATE_ZIP_RE, t, function (m) {
+      !/\d{4}/.test(t) ? [] : findAll(CITY_STATE_ZIP_RE, t, function (m) {
         if (/^\d{4}$/.test(m[3]) && !/^(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)$/.test(m[2])) return null;
         let start = m.index;
         // "Send Boise ID 83705": leave out everyday words before the town.
@@ -951,6 +1033,11 @@ window.ROSE_ENGINE = (function () {
   const STATE_THINGS = words('deaf blind disabled sick ill injured infected');
   const STATE_WHO = /^[ \t]+(?:child|children|kid|student|pupil|client|patient|man|woman|person|boy|girl|baby|son|daughter|mother|father|mum|mom|dad|wife|husband|partner|sister|brother|friend|parent|resident|employee|worker|tenant|veteran|neighbou?r)(?!\p{L})/iu;
   const STATE_VERB = /(?:^|[^\p{L}])(?:feel(?:s|ing)?|felt|seem(?:s|ed)?|look(?:s|ed)|went|gone|going|fell|fallen|becoming|become|becomes|born|getting|call(?:s|ed|ing)? in|off(?: work)?|been|registered|very|too|badly|seriously|legally|be|home)[ \t]+$/iu;
+  // A bother, not a symptom: "the vendor is a headache", "a headache with this supplier", "was a pain in
+  // the neck". "A headache with nausea", "a headache for three days" and "in my neck" stay.
+  const BOTHER_BEFORE = /(?<!\bthere )(?:\b(?:is|are|was|were|be|been|being|become|became|becoming|such|what)|[’']s)(?: (?:just|really|quite|always|still|such|turning into|becoming))*(?: an?| the)?(?: (?:real|total|huge|big|major|constant|bit of a|admin|paperwork|legal|right|proper|complete|absolute|logistical|scheduling))* $/i;
+  const HEADACHE_AFTER = /^s?[ \t]+(?:with (?:the|this|that|these|those|our|your|a|an|all) (?!(?:\p{L}+ )?(?:flu|cold|fever|nausea|rash|stiff|migraine|cough|dizz\p{L}*|sore|neck|bad|high|virus))\p{L}|for (?:the|us|me|you|him|her|them|our|my|your|every|any|it|staff|hr|finance|all)(?! \p{L}+ (?:days?|weeks?|hours?|months?))(?!\p{L})|to (?:manage|fix|deal|work|set|sort|organi[sz]e|use|install|run|get|maintain|update))/iu;
+  function onlyABother(before, after) { return HEADACHE_AFTER.test(after) || (BOTHER_BEFORE.test(before) && !/^s?[ \t]+(?:and (?:nausea|fever|dizz)|with (?:nausea|fever|vomiting))/i.test(after)); }
   const SOFT_WEAK_OK = /\b(?:after|since|before|from|for|had|having|has|have|needs?|needed|awaiting|in|on|off|taking|takes?|started|stopped|missed|missing|skipped|prescribed|my|his|her|their)(?: (?:an?|the|my|his|her|their|new|more|some|heart|lung|skin|kidney|liver|knee|hip|back|eye|minor|major|emergency|psychiatric|cancer|physical|speech|serious|medical|underlying|rare|genetic|long-term)){0,3} $/i;
   const HEALTH_NEAR = /\b(?:doctors?|dr|gp|hospital|clinic|nurse|surgeon|patient|specialist|consultant|physician|therapist|psychiatrist|medical|diagnos\w*|prescri\w*|symptoms?|surgery|recover\w*|pain|hip|knee|heart|cancer|scan|ward|dose|health)\b/i;
 
@@ -976,7 +1063,8 @@ window.ROSE_ENGINE = (function () {
   const HEALTH_RES = [
     // "a dodgy knee", "tingling in my fingers", "off work with stress and anxiety"
     { re: new RegExp(NB + '(?:(?:my|his|her|their|an?|with|has|have|had)[ \\t]+)(?:really |very |permanently )?(?:bad|dodgy|gammy|sore|swollen|stiff|weak|painful|aching|infected|numb|trapped|torn|broken|injured)[ \\t]+(?:back|knees?|hips?|chest|shoulders?|ankles?|heart|stomach|legs?|foot|feet|neck|wrists?|elbows?|hearing|eyesight|lungs?|nerve|throat|hands?|arms?|gums?|joints?|toes?|fingers?|ribs?)' + NA + '(?![ \\t]+(?:song|of|end|page|seat|door|burn))', 'giu'), ok: function (s) { return !/broken heart/i.test(s); } },
-    { re: new RegExp(NB + '(?:(?:sharp|dull|constant|bad|terrible|severe|chronic)[ \\t]+)?(?:pains?|tingling|numbness|swelling|weakness|cramps?|rash(?:es)?|lumps?|itching|soreness|stiffness|aches?|bleeding|pressure)[ \\t]+(?:in|on|under|behind)[ \\t]+(?:(?:my|his|her|their|both|the|one|left|right|lower|upper)[ \\t]+){1,3}(?:' + BODY + ')' + NA, 'giu') },
+    { re: new RegExp(NB + '(?:(?:sharp|dull|constant|bad|terrible|severe|chronic)[ \\t]+)?(?:pains?|tingling|numbness|swelling|weakness|cramps?|rash(?:es)?|lumps?|itching|soreness|stiffness|aches?|bleeding|pressure)[ \\t]+(?:in|on|under|behind)[ \\t]+(?:(?:my|his|her|their|both|the|one|left|right|lower|upper)[ \\t]+){1,3}(?:' + BODY + ')' + NA, 'giu'),
+      ok: function (s, t, i) { return !(/^pain in the neck$/i.test(s) && onlyABother(t.slice(Math.max(0, i - 70), i).replace(/^[\s\S]*[.!?;:\n]\s*/, ''), '') && !/^ (?:and|since|after|when)\b/i.test(t.slice(i + s.length))); } },
     { re: /(?<![\p{L}\p{N}])(?:off (?:work |sick )?|signed off (?:work )?|absent |leave |on leave )(?:with|for|due to|because of) (?:work[- ]related |work )?(?:stress|anxiety|burnout|exhaustion)(?: and (?:stress|anxiety|depression|burnout|exhaustion))?(?!\p{L})/giu },
     // Who somebody sees, and a few plain ways to say something private
     { re: /(?<![\p{L}\p{N}])(?:(?:my|his|her|their|an?|the|see|sees|saw|seeing) )(?:\p{L}+ )?(?:oncolog|cardiolog|neurolog|urolog|nephrolog|rheumatolog|gastroenterolog|endocrinolog|dermatolog|gyna?ecolog|haematolog|hematolog|pulmonolog|immunolog|allerg|fertility special)ist(?!\p{L})/giu },
@@ -991,7 +1079,10 @@ window.ROSE_ENGINE = (function () {
     { re: new RegExp(NB + '(?:my|his|her|their)[ \\t]+(?:(?:left|right|lower|upper|bad)[ \\t]+)?(?:' + BODY + ')[ \\t]+(?:(?:is|are|was|were|has|have|had|been|feels?|felt|keeps?|still|really|very|so|much|always|badly|a bit|a lot|all|getting|feeling)[ \\t]+){0,5}(?:hurts?|hurting|ach(?:es?|ing|y)|sore|swollen|swells|numb|painful|in pain|kill(?:s|ing) (?:me|him|her)|infected|inflamed|broken|fractured|injured|bleeding|stiff|better|worse|healed|healing|itchy|itching)(?:[ \\t]+(?:after|since)[ \\t]+(?:the|my|his|her|an?)[ \\t]+(?:operation|surgery|fall|accident|injury|procedure|replacement)(?:[ \\t]+in[ \\t]+\\p{Lu}\\p{Ll}+)?)?' + NA, 'giu'),
       ok: function (s) { return !/\b(?:heart|face|nerves?)\b.*(?:broken|aching|better|bleeding)/i.test(s) && !/\bbrain\b.*(?:hurts?|better)/i.test(s); } },
     // "Marfan syndrome", "patellofemoral pain syndrome": a name no everyday word has, then what it is
-    { re: /(?<![\p{L}\p{N}])\p{L}[\p{L}’'-]{4,}(?:[ \t]+\p{L}[\p{L}’'-]+)?[ \t]+(?:syndrome|disorder|disease|deficiency|dystrophy)(?!\p{L})/giu,
+    // Lengths are limited, and the pattern only runs when one of its last words is there: a long row of
+    // dashes took a second before.
+    { only: /syndrome|disorder|disease|deficiency|dystrophy/i,
+      re: /(?<![\p{L}\p{N}])\p{L}[\p{L}’'-]{4,40}(?:[ \t]+\p{L}[\p{L}’'-]{1,40})?[ \t]+(?:syndrome|disorder|disease|deficiency|dystrophy)(?!\p{L})/giu,
       ok: function (s) { const w = s.toLowerCase().split(/\s+/)[0]; return !common().has(w) && !/^(?:impost[eo]r|stockholm|civil|public|plant|potato|crop|these|those|which|other|every|about|called|another|spread|prevent|social|budget|funding|staff\w*|market|labou?r|deficit|tree|elm|wheat|coral|panama|sudden|kidney)$/.test(w) && !/(?:ing|ed|ly)$/.test(w); } },
     // Readings: blood pressure of 150/95, BMI 41, ALT came back at 96
     { re: new RegExp(NB + '(?:blood pressure|b\\.?p\\.?|blood sugars?|blood glucose|glucose level|heart rate|cholesterol|ha?emoglobin|hb ?a1c|a1c|bmi|oxygen saturation|o2 sats?|platelets?|white (?:blood )?cell count|viral load|cd4(?: count)?|creatinine|triglycerides|ferritin)(?:[ \\t]+(?:levels?|reading|count))?(?:[ \\t]*[:=]|[ \\t]+(?:of|is|was|at|came back(?: at| as)?|reading|around|about|over|above|below|under|up to|down to|to|hit|still)){0,3}[ \\t]*\\d{1,3}(?:[.,]\\d{1,2})?(?:[ \\t]?(?:/|over)[ \\t]?\\d{2,3})?(?:[ \\t]?(?:%|mmhg|mmol(?:/l|/mol)?|mg/dl|bpm|g/dl|ng/ml))?(?![\\p{L}\\p{N}])', 'giu') },
@@ -1005,6 +1096,44 @@ window.ROSE_ENGINE = (function () {
     { re: /(?<![\p{L}\p{N}])(?:missed|attended|skipped|due for) (?:(?:my|his|her|their|the|an?) )?(?:(?:week|month) \d{1,2} visit|(?:follow-up |screening |last |next )?(?:study visit|clinic visit|clinic appointment|hospital appointment|doctor[’']?s appointment|chemo session))(?!\p{L})/giu },
     { re: /(?<![\p{L}\p{N}])(?:his|her|my|their) (?:wife|husband|mother|father|mum|mom|dad|son|daughter|partner|sister|brother|child) (?:has been|is|was|became) (?:very |quite |seriously |gravely |rather )?(?:poorly|ill|unwell|sick|in hospital|hospitali[sz]ed)(?!\p{L}| (?:of|and tired))/giu },
   ];
+  // Health in everyday words (0.7.0): falling, confusion, not eating, not coping. Only when the words say it
+  // of a person: a pronoun, somebody in the family or in care, or a known first name just before.
+  const PEOPLE_WORDS = words("i i'm i've he she he's she's who who's mum mom mam mama mummy mommy dad daddy mother father mam nan nana gran granny grandma grandad granddad grandpa grandmother grandfather " +
+    'son daughter wife husband partner sister brother cousin aunt auntie uncle niece nephew friend boyfriend girlfriend fiance fiancee child kid kids children baby toddler boy girl twin man woman lady tenant ' +
+    'client patient resident pupil student employee colleague neighbour neighbor roommate flatmate carer teenager mother-in-law father-in-law stepson stepdaughter');
+  const BETWEEN = words("is was has had been be isn't wasn't hasn't doesn't don't does do did not also still now just often sometimes always really only who that keeps kept has's gets got seems seemed looks says said started starts become becoming becomes recently lately suddenly even then clearly barely hardly can will would could and but all to have having feels felt since very so more quite increasingly usually mostly never says");
+  function saidOfPerson(t, i) {
+    const list = t.slice(Math.max(0, i - 120), i).replace(/^[\s\S]*[.!?;:\n]\s*/, '').split(/[\s,()]+/).filter(Boolean);
+    let joined = false;
+    for (let k = list.length - 1, n = 0; k >= 0 && n < 14; k--, n++) {
+      const w = list[k].replace(/’/g, "'"), low = w.toLowerCase();
+      const bare = low.replace(/'(?:s|ve|m|d)$/, '');
+      if (PEOPLE_WORDS.has(low) || PEOPLE_WORDS.has(bare) || (/^\p{Lu}/u.test(w) && isFirst(bare) && !NOT_PEOPLE.has(bare))) return true;
+      if (low === 'and' || low === 'but') joined = true;
+      // "She cried in the car and cannot face work": after "and", the subject can be further back.
+      if (!joined && !BETWEEN.has(low)) return false;
+    }
+    return false;
+  }
+  const PLAIN_HEALTH = [
+    // Falling, and being muddled
+    /(?:keeps?|kept|started) (?:on )?falling(?: over| down)?(?! (?:behind|short|asleep|apart|in|for|out|through|off|below|back|under|into|flat))|(?:had|has had|having|took) (?:a|an|another|several|two|three|a few|some)(?: (?:bad|nasty|serious|big|small|minor))? falls?(?! (?:in|out|off|back|from|of|break|guy|semester|term|sale|colou?rs?|wedding|trip)(?!\p{L}))|fell (?:again|twice|three times|over|down|down the stairs|downstairs|in the (?:shower|bath|bathroom|kitchen|garden|street|night)|out of bed|off (?:a|the|his|her) (?:ladder|chair|bed|bike|horse|roof|step))(?! (?:for|in love|short|asleep|behind|apart|to))/,
+    /(?:confused|muddled|disoriented|disorientated|forgetful)(?: (?:at night|at times|in the (?:evenings?|mornings?|night)|most days|every day|these days|lately|again|and (?:upset|frightened|agitated|lost|forgetful)))(?!\p{L})|(?:gets?|getting|more|increasingly|very|often|becoming|seems) (?:very |so |more |quite )?(?:confused|muddled|disoriented|forgetful)(?=[ \t]*(?:[.,;!?]|$|and(?!\p{L})))|(?:forgets|forgot|can['’]?t remember|cannot remember|doesn['’]t (?:remember|recognize|recognise|know)) (?:(?:who|where) (?:i am|we are|he is|she is|he lives|she lives|people are)|(?:my|our|his own|her own|people['’]s|anyone['’]s) names?|(?:to (?:eat|drink|wash|take (?:his|her|the|my) (?:pills|tablets|medicine))))(?: any ?more| now)?/,
+    // Eating, sleeping, washing
+    /(?:not|isn['’]t|barely|hardly|stopped|refus(?:es|ing) to|won['’]t|never|no longer)(?: (?:been|really|properly|even))* (?:eat(?:s|ing)?|sleep(?:s|ing)?|wash(?:es|ing)?|shower(?:s|ing)?|bath(?:es|ing)|getting dressed|dressing|getting out of bed|leaving the house)(?! (?:out|in|at|until|together|there|here|before|after|the|this|that|my|our|your|his|her|their|up|with|on|dishes|meat|dairy|gluten|well with|cars?|clothes)(?!\p{L}))(?: properly| much| enough| anything| at all| well)?/,
+    /(?:not|isn['’]t|barely|hardly|no longer|stopped)(?: (?:been|really))* coping(?! with (?:the|this|that|all|traffic|demand|more|work))/,
+    /(?:hid(?:es|ing)|throws away|throwing away) (?:(?:his|her|the) )?food|skip(?:s|ping) (?:meals|most meals)|mak(?:es|ing) (?:himself|herself|myself) sick|(?:has|have|had)(?:n['’]t| not) (?:left (?:his|her|my|the|their) (?:room|bed|house|flat|apartment)|eaten|slept|washed|spoken|got out of bed)(?: (?:in|for) (?:days|weeks|months|a week|two days|three days|over a week)| since \p{L}+| properly| at all)|(?:barely|hardly|not) slept(?: (?:for days|in days|this week|for weeks|at all))?|(?:won['’]?t|refuses to|stopped) (?:talk|talking|speak|speaking)(?: (?:to (?:anyone|us|me|people)|at all|any ?more))|(?:feel|feels|felt|feeling) (?:like (?:giving up|ending it|he can['’]t go on|she can['’]t go on|i can['’]t go on)|hopeless|worthless|numb)|(?:lost|losing) (?:a lot of|so much|too much|two stone|a stone|\d+ (?:pounds|kilos|kg|lbs?)(?: of)?) ?weight(?: without trying)?/,
+    /(?:sleeps?|sleeping|slept|in bed|stays? in bed|lies in bed) (?:all|most of the) (?:day|time)(?:s)?|(?:can['’]?t|cannot|can not|couldn['’]t) (?:get out of bed|face (?:work|people|going (?:out|in|back)|leaving|the day|anyone)|stop (?:crying|shaking|worrying)|be left alone|cope(?: any ?more)?|remember (?:who|where) (?:i am|we are|he is|she is))/,
+    // Hearing, seeing, talking about it
+    /(?:hears?|hearing|sees?|seeing) (?:things|people|voices|someone)(?: (?:that|who))? (?:(?:are|is) not|aren['’]t|isn['’]t) (?:there|real)|(?:talks?|talking|talked|spoke) about (?:dying|ending (?:it|things|his life|her life)|not (?:being here|wanting to (?:be here|live|wake up)))|(?:does not|doesn['’]t|did not|didn['’]t) want to (?:be here any ?more|live|wake up|be alive)|(?:cuts|hurts|harms|hits|cutting|hurting|harming) (?:himself|herself|myself)(?! (?:off|short|out|a|some|down))/,
+    /(?:keeps|won['’]t stop|can['’]t stop) crying|(?:cries|cried|crying|weeps|sobs) (?:before (?:school|work|bed)|in the car|himself to sleep|herself to sleep|myself to sleep|every (?:day|night|morning|evening)|most (?:days|nights|mornings|evenings)|all (?:day|night|the time)|a lot|constantly|at work|for no reason)(?: (?:most|every) (?:days?|nights?|mornings?))?/,
+    // Drinking
+    /(?:drinks|drinking|drank|drunk|been drinking) (?:from (?:breakfast|the morning|lunchtime|noon|morning)|(?:too much|heavily|alone|again|before work|in secret|secretly|every (?:day|night|morning|evening)|most (?:days|nights|mornings)|all day)(?! (?:coffee|tea|water|soda|pop|juice|milk|cola))|(?:a|one|two|three|half a) bottles? of (?:wine|vodka|whisky|whiskey|gin|rum)(?: (?:a|every) (?:day|night|evening))?)/,
+    // Care and teeth
+    /(?:needs?|needing) (?:help|a hand) (?:to (?:wash|dress|eat|get dressed|get out of bed|walk|use the toilet)|(?:washing|dressing|eating|getting dressed|getting out of bed|walking|with (?:washing|dressing|eating|the toilet|personal care)))|(?:wanders|wandering|walks out|walked out) (?:off )?(?:at night|in the night)|(?:wanders|wandered) off/,
+  ].map(function (re) { return { re: new RegExp('(?<![\\p{L}\\p{N}])(?:' + re.source + ')(?!\\p{L})', 'giu'), ok: function (s, t, i) { return saidOfPerson(t, i); } }; }).concat([
+    { re: /(?<![\p{L}\p{N}])(?:an? |the |my |his |her |new |temporary )*(?:crown|filling|tooth|molar|veneers?|braces) (?:done|fitted|put in|taken out|pulled|out|off|refitted|replaced)(?!\p{L})/giu, ok: function (s, t) { return /(?<!\p{L})(?:i|he|she|my|his|her|patient|client|dentist|dental)(?!\p{L})/iu.test(t); } },
+  ]);
   // Medicines and conditions that aren't on the lists, by how they end.
   const DRUG_END = /(?:sartan|statin|olol|conazole|prazole|cillin|mycin|floxacin|setron|triptan|gliptin|gliflozin|glutide|azepam|azolam|codone|umab|zumab|ximab|tinib|navir|tegravir|ciclovir|cyclovir|oxetine|triptyline|tidine|lukast|parin|dronate|thiazide|cycline|profen|coxib|semide|dipine|zosin|peridol|barbital)$/;
   const CONDITION_END = /(?:itis|osis|aemia|emia|oma|opathy|algia|ectomy|oscopy|plasty|ostomy|otomy|orrhea|orrhoea|plegia|paresis|penia|dystrophy|sclerosis)s?$/;
@@ -1102,6 +1231,7 @@ window.ROSE_ENGINE = (function () {
         const alone = /(?:^|[\n,;:(–—-])\s*$/.test(before) && /^\s*(?:$|[\n,;.)])/.test(after);
         return alone || STATE_BEFORE.test(same) || STATE_VERB.test(same) || STATE_WHO.test(after);
       }
+      if (word === 'headache' && onlyABother(same, after)) return false;
       if (HEALTH_STATES.has(word)) return !THING_BEFORE.test(same);
       if (SOFT_WEAK.has(word)) return (SOFT_BEFORE.test(same) || SOFT_WEAK_OK.test(same)) && SOFT_WEAK_OK.test(same) && HEALTH_NEAR.test(t.slice(0, first.start) + ' ' + t.slice(last.end));
       return true;
@@ -1129,8 +1259,9 @@ window.ROSE_ENGINE = (function () {
         else if (low.length > 7 && !NOT_CONDITION.has(low) && !common().has(low) && (DRUG_END.test(low) || CONDITION_END.test(low))) add(tok.start, tok.end);
       }
     }
-    HEALTH_RES.forEach(function (r) {
-      findAll(r.re, t, function (x) { return !r.ok || r.ok(x[0], t) ? span(t, x.index, x.index + x[0].length) : null; }).forEach(function (f) { add(f.start, f.end); });
+    HEALTH_RES.concat(PLAIN_HEALTH).forEach(function (r) {
+      if (r.only && !r.only.test(t)) return;
+      findAll(r.re, t, function (x) { return !r.ok || r.ok(x[0], t, x.index) ? span(t, x.index, x.index + x[0].length) : null; }).forEach(function (f) { add(f.start, f.end); });
     });
     // Findings that touch or overlap are one detail.
     out.sort(function (a, b) { return a.start - b.start || b.end - a.end; });
@@ -1299,7 +1430,7 @@ window.ROSE_ENGINE = (function () {
   }
 
   // Titles that always come before a person's name, and ones used in families, churches and uniforms.
-  const TITLE = "(?:(?:Mr|MR|mr|Mrs|MRS|mrs|Ms|ms|Mx|Dr|DR|dr)\\.?|Miss|Judge|Justice|[Pp]rof(?:essor|\\.)?|Rev(?:erend|\\.)?|Sgt\\.?|Sergeant|Det\\.?|Detective|Lt\\.?|Capt\\.?|Cpl\\.?|Const(?:able|\\.)|Insp(?:ector|\\.)|Rabbi|Imam|Pastor|Sheikh|Shri|Smt\\.?|Sir|Dame|Eng\\.|Ing\\.|Arch\\.|Dipl\\.-Ing\\.|Adv\\.|Domnul|Doamna|" +
+  const TITLE = "(?:(?:Mr|MR|mr|Mrs|MRS|mrs|Ms|ms|Mx|Dr|DR|dr)\\.?|Miss|Judge|Justice|[Pp]rof(?:essor|\\.)?|Rev(?:erend|\\.)?|Sgt\\.?|Sergeant|Det\\.?|Detective|Lt\\.?|Capt\\.?|Cpl\\.?|Const(?:able|\\.)|Insp(?:ector|\\.)|Rabbi|Imam|Pastor|Sheikh|Shri|Smt\\.?|Sir|Dame|Eng\\.|Ing\\.|Arch\\.|Dipl\\.-Ing\\.|Adv\\.|Domnul|Doamna|Alhaj(?:i|a)|Haji(?:a|ya)|Usta(?:dh|z)|Mall?am|Mzee|Shrimati|Kumari|Datuk|Dato[’']|" +
     "[Ss]eñor(?:a|ita)?|Sr\\.|Sra\\.?|Srta\\.?|don|do[ñn]a|D[ªº.]|Herrn?|Frau|Fräulein|Mme\\.?|Mlle\\.?|Madame|Monsieur|M\\.|Ma[îi]tre|[Ss]ignor(?:a|e|ina)?|Sig\\.(?:ra|na)?|Dott\\.?(?:ssa)?|Dra\\.?|Mevrouw|Mevr\\.?|Dhr\\.?|Meneer|Senhor(?:a)?|Hr\\.?|Fru|Pani?(?=[ ]\\p{Lu}\\p{Ll}+(?:sk[ia]|cz|wicz)))";
   const TITLE_RE = new RegExp('(?<![\\p{L}\\p{N}\'’])(' + TITLE + ')[ \\t]+(?=\\p{L})', 'gu');
   const SOFT_TITLE_RE = /(?<![\p{L}\p{N}'’])(Fr\.?|Father|Sister|Brother|Mother|Officer|Captain|Colonel|Major|Lord|Lady|Hon\.?|Aunt(?:ie|y)?|Uncle|Grandma|Grandpa|Grandad|Granddad|Granny|Gran|Nana|Nan|Mama|Papa|Cousin|Skipper|Bursar|Treasurer|Trustee|Coach|Nurse|Deacon|Elder|Chief|Baby|Little|Tante|Oncle|T[íi]a|T[íi]o|Zia|Zio|Opa|Oma|aunt(?:ie|y)?|uncle|grandma|grandpa|grandad|granddad|nana|mama|cousin|sister|brother|coach|nurse|father|officer|pastor|little)[ \t]+(?=\p{Lu})/gu;
@@ -1334,7 +1465,7 @@ window.ROSE_ENGINE = (function () {
   const IAM_RE = /(?<![\p{L}\p{N}])(i[’']?m|i am|this is|it[’']?s|it is|je suis|ich bin|contact(?: person)? is(?: me,?)?)[ \t]+(?=\p{L})/giu;
   const RELATION = 'friend|brother|sister|mom|mum|mother|dad|father|son|daughter|husband|wife|partner|ex|boyfriend|girlfriend|fianc[ée]e?|niece|nephew|cousin|aunt|auntie|uncle|grandma|grandpa|grandmother|grandfather|grandson|granddaughter|grandchildren|grandbab(?:y|ies)|stepson|stepdaughter|twins|kids?|child|children|baby|neighbou?r|roommate|flatmate|colleague|coworker|co-worker|boss|manager|mgr|supervisor|assistant|secretary|client|customer|patient|tenant|landlord|landlady|student|pupil|teacher|tutor|coach|doctor|nurse|therapist|lawyer|attorney|solicitor|accountant|agent|driver|inventor|buyer|seller|vendor|guest|applicant|candidate|employee|investor|contact|rep|requester|officer|witness|defendant|plaintiff|complainant|claimant|insured|beneficiary|heir|executor|nanny|babysitter|sitter|owner|sponsor|porter|principal|florist|carer|caregiver|trustee|spouse|mate|pal|man|woman|guy|girl|boy|lady|crush|participant(?: \\d+)?|p\\d{1,2}|skipper|guard|bursar|treasurer|chair(?:man|woman|person)|trustee|pilot|appraiser|debtor|deponent|guardian|dealer|supplier|holder|translator|surveyor|inspector|foreman|pastor|vicar|priest|caretaker|cleaner|editor|author|illustrator|composer|producer|sponsor|interpreter|midwife|dentist|vet|surgeon|physio|dog|cat|puppy|kitten|horse';
   const RELATION_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:' + RELATION + ')(?:[’\']?s name)?(?:[ \\t]+(?:is|was|are|named|called)(?![\\p{L}]))?(?:(?<=mother|father|son|daughter|parent) of)?(?:[ \\t]*[,:(])?[ \\t]+(?=\\p{L})', 'giu');
-  const GREET_RE = /(?<![\p{L}\p{N}])(?:dear|hi|hello|hey|hola|bonjour|liebe[r]?|caro|cara|beste|querid[oa]|thanks,?|thank you,?|cheers,?|regards,|love,|best,|tell|told|remind(?:ed)?|ask(?:ed)?|text(?:ed)?|invit(?:e|ed)|thank(?:ed)?|meet|met|named|called)(?![\p{L}\p{M}\p{N}])[ \t]*\n?[ \t]*(?=\p{Lu}\p{Ll})/giu;
+  const GREET_RE = /(?<![\p{L}\p{N}])(?:dear|hi|hello|hey|hola|bonjour|liebe[r]?|caro|cara|beste|querid[oa]|thanks,?|thank you,?|cheers,?|regards,|love,|best,|tell|told|remind(?:ed)?|ask(?:ed)?|text(?:ed)?|invit(?:e|ed)|thank(?:ed)?|meet|met|named|call|called|ring|rang|phone|phoned|email|emailed|message|messaged)(?![\p{L}\p{M}\p{N}])[ \t]*\n?[ \t]*(?=\p{Lu}\p{Ll})/giu;
   const LOWER_NAME_RE = /(?<![\p{L}\p{N}_'’@./-])(\p{Ll}[\p{Ll}\p{M}]{2,}(?:-\p{Ll}{2,})?)(?=[ \t]+\p{Ll}{2}|,[ \t]*\d{2}(?!\d))/gu;
   const LOWER_BEFORE = /(?:^|[^\p{L}])(?:to|with|from|for|tell|told|ask|asked|dear|hi|hey|hello|thanks|met|call|called|email|text|and)[ \t]+$/iu;
   const LIST_RE = /(?<![\p{L}\p{N}])(?:staff|students?|pupils|attendees|attending|participants|players|team|guests?|members|kids|children|heirs|witnesses|names|people|present|cc|travell?ers|passengers|patients|clients|employees|tenants|candidates|beneficiaries|parents|crew|volunteers|invitees|pasaportes|positions|include[sd]?|including|survived by(?: (?:her|his|their))?)(?![\p{L}\p{M}\p{N}])(?:[^.:;\n]{0,30}:|[ \t]*(?:are|is|were))?[ \t]*\n?[ \t]*(?:[-*•\d.)]{1,3}[ \t]*)?(?=\p{Lu}\p{Ll})/giu;
@@ -1350,11 +1481,18 @@ window.ROSE_ENGINE = (function () {
   const ORG_CUE_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:(?:[Mm]y|[Oo]ur|[Tt]he|[Hh]is|[Hh]er|[Aa]) )?(?:[Vv]endor|[Ss]upplier|[Cc]arrier|[Cc]lient|[Ee]mployer|[Cc]ompany|[Ff]irm|[Pp]ublisher|[Ii]nsurer|[Ll]ender|[Aa]gency|[Cc]ontractor|[Bb]uyer|[Dd]ealer|[Oo]wner|[Dd]istributor|[Mm]anufacturer|[Cc]harity|[Ss]chool|[Cc]lub|[Cc]are home|[Nn]ursing home|[Hh]ospice|[Pp]ractice|[Gg]ym|[Nn]ursery|[Rr]estaurant|[Ss]hop|[Ss]alon)(?:[ ](?:is|was|called|named)|:|,)?[ ]+' + ORG, 'gu');
   const ORG_AT_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:[Gg]o(?:es)? to|[Aa]ttend(?:s|ed|ing)?|[Ss]tud(?:y|ies|ied|ying) at|[Ww]ork(?:s|ed|ing)? (?:at|for)|[Ee]mployed (?:at|by)|[Tt]each(?:es)? at|[Ee]nrol?led (?:at|in)|(?:grade|class|student|pupil|nurse|teacher|driver|patient|manager|caregiver|carer|cook|chef|guard|buyer|contact|[A-Z]\\p{Ll}+) (?:at|of|for))[ ]+' + ORG, 'gu');
   const BUSINESS_RE = /(?<![\p{L}\p{N}'’-])((?:\p{Lu}[\p{L}'’&-]+[ ]){1,3})(?:Systems|Solutions|Technologies|Freight|Quarry|Depot|Shipping|Motors|Plumbing|Roofing|Haulage|Bakery|Gallery|Winery|Brewery|Dental|Realty|Properties|Contracting|Textiles|Ceramics|Mutual|Insurance|Pharmacy|Salon|Florists?|Feed|Foods|Farms)(?![\p{L}\p{N}])/gu;
+  const ORG_WORDS_RE = /(?<![\p{L}\p{N}'’&-])((?:(?:St\.?|\p{Lu}[\p{L}'’-]+)[ ]){1,4})(?:Bakehouse|Joinery|Carpentry|Upholstery|Brewing|Couriers|Butchers|Tailors|Roofers|Timber|Interiors|Catering|Veterinary(?: Clinic| Practice)?|Vets|Care Home|Nursing Home|Care Centre|Medical Centre|Dental Practice|Law Practice|Hospice|Hospital|Infirmary|Surgery|Grammar(?: School)?|Primary(?: School)?|Infants(?: School)?|Academy)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}'’&-])((?:\p{Lu}[\p{L}'’-]+[ ]){1,3})(?:&|and)[ ](?:Co|Sons|Daughters|Partners)(?![\p{L}\p{N}])/gu;
+  const TOWN_RE = /(?<!\p{L})(?:(?:i|he|she|we|they|who|mum|mom|dad|\p{L}+) (?:still )?(?:lives?|lived|grew up)|living|moving|moved|moves) (?:just outside|outside|near|in|to)[ ](\p{Lu}\p{Ll}[\p{L}'’-]{2,30})(?![\p{L}\p{N}]|[.][\p{L}\d]|[ ]\d)/gu;
   const NOT_BUSINESS = words('operating nervous embedded expert solar immune file linux unix legacy distributed complex cloud smart health travel home auto life car pet whole frozen fast organic canned sea junk baby group term title crop flood liability dell');
   const ORG_KIND = words('systems solutions technologies software group partners bank gallery galerie school elementary primary secondary high academy college hospital clinic home depot warehouse quarry farm feed bakery salon pharmacy studio studios restaurant cafe café bistro store stores shop club church parish society trust agency services industries manufacturing construction builders hauling trucking transport freight foods mutual insurance credit press books dental veterinary house lodge manor centre center plaza');
   // A name for something private: "Project Falak", "working title 'Salt Water Gold'", "code name Bluebird", "her manuscript 'The Salt Orchard'".
   const PROJECT_RE = /(?<![\p{L}\p{N}])(?:[Pp]roject|[Oo]peration|[Cc]ode ?-?name(?:d)?(?: is|:)?|[Vv]essel|MV|M\/V|MT|[Yy]acht)[ ]+["“'‘]?(\p{Lu}[\p{L}\p{N}'’-]+(?:[ ]\p{Lu}[\p{L}\p{N}'’-]+){0,2})/gu;
   const TITLED_WORK_RE = /(?<![\p{L}\p{N}])(?:manuscript|working title|unreleased (?:song|track|album|game)|draft novel|unpublished (?:novel|book|paper|story))(?: is|:|,| called| titled)?[ ]+["“'‘](\p{Lu}[^"”'’\n]{2,60})["”'’]/giu;
+
+  const SMALL_TELL_RE = /(?<![\p{L}\p{N}'’-])(?:(?:tell|remind|ask) (\p{Ll}{4,})(?= (?:the|that|we|to|it|it's|it’s|about|his|her|he|she|i|i'm|i’m|if|when|not to|and let|for me)(?!\p{L}))|let (\p{Ll}{4,})(?= know(?!\p{L}))|(?:my|his|her) (?:cousin|brother|sister|son|daughter|nephew|niece|uncle|aunt|auntie|friend|husband|wife|boyfriend|girlfriend) (\p{Ll}{4,})(?=[’']s |[ ]*(?:[.,;!?)\n]|$)| (?:is|was|has|had|will|said|says|and|can|wants|needs|lives|works|got|asked|told)(?!\p{L})))/gu;
+  const SMALL_PAIR_RE = /(?<![\p{L}\p{N}'’-])(?:write|email|reply|speak|spoke|talk|talked|letter|message|note) (?:to|with|for|from) (\p{Ll}{4,})[ ](\p{Ll}{4,})(?=[ ]*(?:[.,;!?)\n]|$)| (?:and|about|to|at|from|saying|that|for|on)(?!\p{L}))/gu;
+  // Words after "tell", "let" and "my brother" that aren't in the list of everyday words and aren't names.
+  const NOT_CALLED = words('payroll reception facilities housekeeping parking abroad overseas upstairs downstairs alone asleep awake sober twice once disk json chrome folks yall dogs cats grandpa everybody somebody anybody nobody whoever mankind humanity future past local remote global daily weekly monthly vendor tenant landlord council upset angry furious pregnant single married divorced autistic anyway though tonight whom whose sensor vector editor monitor processor legal finance sales marketing');
 
   /* Guessed names. Shield asks before hiding these. In order: a known first name and what follows it;
      an unknown word with a known kind of surname; words after "my name is", "my sister", "client";
@@ -1412,7 +1550,8 @@ window.ROSE_ENGINE = (function () {
           !/^[ \t]+(?:\d{1,2}(?![\d:])|\d{1,3}:\d{1,3}[-–,;]|[IVX]{1,4}(?![\p{L}]))/u.test(t.slice(r.starts[0] + w.length, r.starts[0] + w.length + 9))) {
         const end = r.words.length < 2 ? r.end : r.starts[0] + w.length;
         // Keegan P.
-        const initial = t.slice(end).match(/^[ ]\p{Lu}\.(?=[ ]\p{Ll}|[ ]?[,;)]|\s*$)/u);
+        // Kavya N, too. Not "Maria I think" or "gave Maria A grades".
+        const initial = t.slice(end).match(/^[ ]\p{Lu}\.(?=[ ]\p{Ll}|[ ]?[,;)]|\s*$)|^[ ](?:[B-HJ-Z](?=[ ]\p{Ll}|[ ]?[,;.)’']|\s*$)|A(?=[ ](?:and|is|was|has|will)(?!\p{L})|[ ]?[,;.)]|\s*$))/u);
         if (!/^\.(?:com|org|net|io|js|py)\b/.test(t.slice(end, end + 5))) add(m.index, end + (initial ? initial[0].length : 0));
         wordRe.lastIndex = end;
       }
@@ -1439,6 +1578,7 @@ window.ROSE_ENGINE = (function () {
         // "My daughter Sydney", "my name is Georgia": a place's name, but a person here.
         if (how !== 'greet' && PEOPLE_TOO.has(w) && r.words.length < 3 && /(?:^|[^\p{L}])(?:my|her|his|our|their|me)[ \t]/iu.test(t.slice(Math.max(0, c.index - 24), from))) { add(from, r.end, true); re.lastIndex = r.end; continue; }
         const known = isFirst(w);
+        if (!known && NOT_CALLED.has(w)) continue; // "Email Marketing", "Call Reception"
         if (!couldBe(w, raw) && !(known && notAlone(w) && !NOT_PEOPLE.has(w) && !lower && !common().has(w)) && !(known && how === 'self' && !lower && !NOT_PEOPLE.has(w))) continue;
         if (lower && how !== 'self' && !(known && !notAlone(w) && !LOWER_WORDS.has(w))) {
           const kin = known && how === 'relation' && /^(?:brother|sister|son|daughter|husband|wife|cousin|nephew|niece|grandson|granddaughter|boyfriend|girlfriend|roommate|flatmate|stepson|stepdaughter|friend)[ \t]+$/i.test(c[0]) && /(?:^|[^\p{L}])(?:my|her|his|our)[ \t]+(?:\p{Ll}+[ \t]+)?$/iu.test(t.slice(Math.max(0, c.index - 20), c.index));
@@ -1480,6 +1620,18 @@ window.ROSE_ENGINE = (function () {
       if (lower && r.words.length > 1 && !isSurname(r.words[r.words.length - 1]) && !/^[ \t]*(?:[.,;:()\n]|$|(?:and|from|at)(?!\p{L}))/u.test(t.slice(end, end + 6))) end = r.starts[0] + w.length;
       add(from, end);
     }
+    // Small letters, and a name nobody has listed: "tell devraj the shift moved", "let petra know",
+    // "my cousin zuberi said". The words around it say it's a person, and the word itself is no everyday one.
+    function oddWord(w) {
+      return w.length > 3 && !common().has(w) && !common().has(w.replace(/s$/, '')) && !PLAIN_WORDS.has(w) && !PLACE_WORDS.has(w) && !NOT_PEOPLE.has(w) && !JOB_WORDS.has(w) && !LOWER_WORDS.has(w) && !NOT_CALLED.has(w) &&
+        (isFirst(w) || !/(?:ed|ing|ly|s|tion|sion|ment|ness|ity|ance|ence|ship|ware|ers?|ors?|ists?|able|ible|ful|less|ive|ous|ical|ice|age)$/.test(w));
+    }
+    findAll(SMALL_TELL_RE, t, function (x) { const w = x[1] || x[2] || x[3]; if (oddWord(w)) add(x.index + x[0].lastIndexOf(w), x.index + x[0].lastIndexOf(w) + w.length); });
+    findAll(SMALL_PAIR_RE, t, function (x) {
+      if (((oddWord(x[1]) || (/or$/.test(x[1]) && oddWord(x[1] + 'a'))) && oddWord(x[2])) || (isSurname(x[2]) && !common().has(x[1]) && !PLAIN_WORDS.has(x[1]) && !NOT_CALLED.has(x[1]))) { const at = x.index + x[0].lastIndexOf(x[1] + x[0].slice(x[0].lastIndexOf(x[1]) + x[1].length)); add(at, at + x[0].slice(at - x.index).length); }
+    });
+    // Per Solvang, Odd Myhre: a first name that is an everyday word, in the middle of a sentence.
+    findAll(/(?<=[\p{Ll},][ ])(?:Per|Odd|Dag|Bo|Even|Joy|Hope|Grace|Will|Mark)[ ](\p{Lu}\p{Ll}[\p{L}’'-]{2,30})(?![\p{L}\p{N}])/gu, t, function (x) { const w = x[1].toLowerCase(); if (couldBe(w, x[1])) add(x.index, x.index + x[0].length); });
     // The parts of every email address: "ingrid.solheim@example.no" says ingrid and solheim.
     const plainLetters = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’-]/g, ''); };
     const emailParts = new Set();
@@ -1540,7 +1692,7 @@ window.ROSE_ENGINE = (function () {
       add(x.index, x.index + x[0].length);
     });
     // Shanique 'Niki' Brown
-    findAll(/(?<![\p{L}\p{N}])(\p{Lu}[\p{L}\p{M}’-]+)[ ]["“'‘(]\p{Lu}\p{Ll}[\p{L}\p{M}. -]{0,20}["”'’)][ ](\p{Lu}[\p{L}\p{M}’-]+)(?![\p{L}\p{N}])/gu, t, function (x) {
+    findAll(/(?<![\p{L}\p{N}])(\p{Lu}[\p{L}\p{M}’-]{1,40})[ ]["“'‘(]\p{Lu}\p{Ll}[\p{L}\p{M}. -]{0,20}["”'’)][ ](\p{Lu}[\p{L}\p{M}’-]{1,40})(?![\p{L}\p{N}])/gu, t, function (x) {
       if ((unknown(x[1]) || isFirst(x[1].toLowerCase())) && !PLACE_WORDS.has(x[2].toLowerCase()) && !PLAIN_WORDS.has(x[2].toLowerCase())) add(x.index, x.index + x[0].length);
     });
     // "the Wimmer family", "the Okafors"
@@ -1582,6 +1734,12 @@ window.ROSE_ENGINE = (function () {
       const prev = t.slice(Math.max(0, f.start - 50), f.start).match(/(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}[\p{L}'’-]*)[ \t]+(?:and|&|y|et|und)[ \t]+$/u);
       if (prev && couldBe(prev[1].toLowerCase(), prev[1])) add(f.start - prev[0].length, f.start - prev[0].length + prev[1].length);
     });
+    // "Bram, Wietske and Jorrit": in a list of capitalized words with a name in it, the others are asked about.
+    const people = out.slice();
+    if (people.length) findAll(/(?<![\p{L}\p{N}'’-])\p{Lu}\p{Ll}[\p{L}'’-]{0,30}(?:,[ ]\p{Lu}\p{Ll}[\p{L}'’-]{0,30}){1,8},?[ ](?:and|&|y|et|und|en|og|och|e)[ ]\p{Lu}\p{Ll}[\p{L}'’-]{0,30}(?![\p{L}\p{N}]|[ ]\p{Lu})/gu, t, function (x) {
+      if (!people.some(function (f) { return f.start < x.index + x[0].length && x.index < f.end; })) return;
+      findAll(/\p{Lu}[\p{L}'’-]*/gu, x[0]).forEach(function (w) { if (couldBe(w.text.toLowerCase(), w.text)) add(x.index + w.start, x.index + w.end); });
+    });
     // Business names that say what they are: Negev AquaTech Ltd.
     findAll(COMPANY_RE, t, function (x) {
       let start = x.index;
@@ -1601,6 +1759,23 @@ window.ROSE_ENGINE = (function () {
       if (!list.length || /(?:ing|ed|al|ic|ive|ous|ary|able|ity|ment|tion|sion|ware|ion|ance|ence)s?$/i.test(list[0]) || NOT_BUSINESS.has(list[0].toLowerCase())) return;
       const start = x.index + x[1].indexOf(list[0]);
       add(start, x.index + x[0].length);
+    });
+    // "Kestrel Bakehouse", "Sunrise Harbour Care Home", "St Aldric Hospital", "Brindle & Co.": the last words
+    // say it's an organization, even when the first are everyday ones. In the middle of a sentence, or two of them.
+    findAll(ORG_WORDS_RE, t, function (x) {
+      const list = (x[1] || x[2]).trim().split(/[ ]+/);
+      let start = x.index;
+      while (list.length && (PLAIN_WORDS.has(list[0].toLowerCase()) || /^(?:The|Our|My|A|An|This|That|New|Local|Best|Good|Ask|Call|Tell|Email|Visit|Dear)$/.test(list[0]))) { start = t.indexOf(list[0], start) + list[0].length; list.shift(); while (t[start] === ' ') start++; }
+      if (!list.length || NOT_PEOPLE.has(list[0].toLowerCase()) || NOT_BUSINESS.has(list[0].toLowerCase())) return;
+      const first = start === 0 || /[.!?\n]\s*$/.test(t.slice(0, start));
+      if (list.every(function (w) { return common().has(w.toLowerCase()); }) && (first || list.length < 2)) return;
+      if (/(?:Hospital|Grammar|Primary|Infants|Academy|Surgery)$/.test(x[0]) && !/^St\.?$/.test(list[0]) && !(list.length === 1 && unknown(list[0]))) return;
+      add(start, x.index + x[0].length);
+    });
+    // "She lives in Thornbury", "moving to Ballinrobe": a town nobody would guess from a list of cities.
+    findAll(TOWN_RE, t, function (x) {
+      if (!couldBe(x[1].toLowerCase(), x[1]) || /\p{Ll}\p{Lu}/u.test(x[1]) || PEOPLE_FROM.test(x[1].toLowerCase()) || /^[ ](?:Street|Road|Avenue|Lane|Park)/.test(t.slice(x.index + x[0].length))) return;
+      add(x.index + x[0].length - x[1].length, x.index + x[0].length);
     });
     findAll(COMPANY_FIRST_RE, t, function (x) { add(x.index, x.index + x[0].length); });
     // A business or a place somebody works at, buys from or goes to.
@@ -1778,7 +1953,7 @@ window.ROSE_ENGINE = (function () {
   const PLACEHOLDER_RE = /\[\s*([A-Z][A-Z_]*?)_(\d+)\s*\]|\b([A-Z]+(?:_[A-Z]+)*)_(\d+)\b/g;
 
   function Vault() { this.clear(); }
-  Vault.prototype.clear = function () { this.byKey = new Map(); this.byPlaceholder = new Map(); this.counters = {}; };
+  Vault.prototype.clear = function () { this.byKey = new Map(); this.byPlaceholder = new Map(); this.counters = {}; this.own = new Set(); };
   // The exact spelling is part of the key, so putting details back gives the exact words you typed.
   Vault.prototype.key = function (kind, value) { return kind + '\u0000' + String(value).trim(); };
   // Has this detail been hidden before, in any mix of capital and small letters?
@@ -1810,7 +1985,9 @@ window.ROSE_ENGINE = (function () {
   };
   // Save and load, so the browser extension can keep placeholders working after a page reload.
   Vault.prototype.toJSON = function () {
-    return { entries: this.entries(), counters: Object.assign({}, this.counters) };
+    const out = { entries: this.entries(), counters: Object.assign({}, this.counters) };
+    if (this.own.size) out.own = Array.from(this.own);
+    return out;
   };
   Vault.fromJSON = function (data) {
     const v = new Vault();
@@ -1821,9 +1998,22 @@ window.ROSE_ENGINE = (function () {
       });
     }
     if (data && data.counters) Object.assign(v.counters, data.counters);
+    if (data && Array.isArray(data.own)) v.own = new Set(data.own.map(String));
     return v;
   };
   Vault.prototype.size = function () { return this.byPlaceholder.size; };
+  // The same placeholder as an AI may rewrite it: [Name_1], [NAME 1], [NAME-1], or its kind in another
+  // language, [NOM_1]. Always in square brackets, and only when that number is in use. Not in code
+  // (list[name_1]), and not a blank the person wrote: "Dear [Name 1]" in their own template (vault.own).
+  const REWRITTEN_RE = /(?<![\p{L}\p{N}_])\[\s*(\p{L}{2,20}(?:[ _-]\p{L}{2,20}){0,2})[ _-](\d{1,6})\s*\]/gu;
+  const KIND_WORDS = { NOM: 'NAME', NOMBRE: 'NAME', NOME: 'NAME', NAAM: 'NAME', NAVN: 'NAME', NAMN: 'NAME', PRENOM: 'FIRST_NAME', VORNAME: 'FIRST_NAME', NACHNAME: 'LAST_NAME', APELLIDO: 'LAST_NAME',
+    ADRESSE: 'ADDRESS', DIRECCION: 'ADDRESS', INDIRIZZO: 'ADDRESS', ENDERECO: 'ADDRESS', ADRES: 'ADDRESS', TELEPHONE: 'PHONE', TELEFONO: 'PHONE', TELEFON: 'PHONE', TELEFONE: 'PHONE', TELEFOON: 'PHONE',
+    MONTANT: 'AMOUNT', IMPORTE: 'AMOUNT', BETRAG: 'AMOUNT', IMPORTO: 'AMOUNT', VALOR: 'AMOUNT', BEDRAG: 'AMOUNT', SANTE: 'HEALTH', SALUD: 'HEALTH', GESUNDHEIT: 'HEALTH', SALUTE: 'HEALTH', SAUDE: 'HEALTH',
+    COMPTE: 'ACCOUNT', CUENTA: 'ACCOUNT', KONTO: 'ACCOUNT', CONTO: 'ACCOUNT', CONTA: 'ACCOUNT', COURRIEL: 'EMAIL', CORREO: 'EMAIL' };
+  function kindFrom(word) {
+    const k = word.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ -]/g, '_');
+    return KIND_WORDS[k] || k;
+  }
   Vault.prototype.restore = function (text) {
     const self = this;
     let count = 0;
@@ -1832,8 +2022,14 @@ window.ROSE_ENGINE = (function () {
       const ph = '[' + (k1 || k2) + '_' + (n1 || n2) + ']';
       const entry = self.byPlaceholder.get(ph);
       if (entry) { count++; return entry.value; }
+      if (k1 && self.byPlaceholder.has('[' + kindFrom(k1) + '_' + n1 + ']')) return match; // put back below
       if (k1) unknown.add(ph); // only bracketed ones look like ours
       return match;
+    }).replace(REWRITTEN_RE, function (match, k, n) {
+      const entry = self.byPlaceholder.get('[' + kindFrom(k) + '_' + n + ']');
+      if (!entry || self.own.has(match)) return match;
+      count++;
+      return entry.value;
     });
     return { text: out, count: count, unknown: Array.from(unknown) };
   };
@@ -1931,6 +2127,16 @@ window.ROSE_ENGINE = (function () {
       const said = m[1] || m[3], n = m[2] || m[4];
       const kind = said === 'FIRST_NAME' || said === 'LAST_NAME' ? 'NAME' : said;
       if (KINDS[kind] && n.length < 7 && !vault.byPlaceholder.has('[' + said + '_' + n + ']')) vault.counters[kind] = Math.max(vault.counters[kind] || 0, +n);
+      return null;
+    });
+    // The same for a blank in the person's own template, "Dear [Name 1]". When that number is already in
+    // use, the blank is remembered, so it isn't filled in with somebody's name.
+    findAll(REWRITTEN_RE, text, function (m) {
+      const said = kindFrom(m[1]), n = m[2];
+      if (m[0] === '[' + said + '_' + n + ']') return null;
+      const kind = said === 'FIRST_NAME' || said === 'LAST_NAME' ? 'NAME' : said;
+      if (vault.byPlaceholder.has('[' + said + '_' + n + ']')) { if (vault.own.size < 500) vault.own.add(m[0]); }
+      else if (KINDS[kind]) vault.counters[kind] = Math.max(vault.counters[kind] || 0, +n);
       return null;
     });
     const stands = toHide.map(function (f) { return vault.placeholderFor(f.kind, f.text, f.of ? { of: f.of, as: f.as } : null); });
@@ -2039,7 +2245,7 @@ window.ROSE_ENGINE = (function () {
   // "The CRA usually lets", "Florida courts consistently accept". Capitals matter here.
   const HABIT_RE = /\b(?:[Tt]he )?(?:\p{Lu}{2,5}|(?:\p{Lu}\p{L}+ )?(?:[Cc]ourts|[Tt]ribunals|[Jj]udges|[Ii]nsurers|[Oo]ffice|[Aa]gency|[Cc]ouncil|[Rr]egulators))(?: in (?:the )?\p{Lu}\p{L}+)? (?:usually|routinely|consistently|generally|typically|normally|regularly|almost always|nearly always) \p{L}+/gu;
   // What the law requires, with no law, section or case named: "Under Ontario law, a landlord must…".
-  const LAW_CLAIM_RE = /\b(?:(?:(?:under|by|according to|per) (?!the (?:rules|regulations) of )(?:[\p{L}’'-]+ ){0,3}?(?:law|laws|rules|regulations|legislation)|in (?:[\p{L}’'-]+ ){0,2}?law)(?! (?:school|firm|office|review|enforcement|degree|student))|(?:\p{Lu}\p{L}+ )(?:law|labour law|labor law) (?:\p{L}+ly )?(?:requires?|protects?|says?|allows?|prohibits?|gives?|states?|lets?|bans?|treats?|entitles?|forbids?)|the law (?:says|requires|protects|allows|prohibits|gives|states|entitles)|(?:is|are) (?:an? )?at-will (?:state|employ)|you are (?:legally )?(?:required|entitled|obligated|obliged) to|you (?:do not|don['’]t) (?:have|need) to (?:pay|file|report|register|disclose|declare)|(?:is|are) exempt from|(?:the )?(?:IRS|CRA|HMRC|OSHA|FDA|Medicare|Medicaid|law|government|province|state|city|\p{L}+ standard) (?:requires|mandates|prohibits|will cover|covers|will not cover|does not cover)|(?:are|aren['’]t|is|isn['’]t|be) legally (?:required|entitled|obligated|obliged|allowed|binding|void)|(?:requires?|must|has to|have to|obliged to|required to) (?:[\p{L}'’-]+ ){0,8}?(?:by law))\b/giu;
+  const LAW_CLAIM_RE = /\b(?:(?:(?:under|by|according to|per) (?!the (?:rules|regulations) of )(?:[\p{L}’'-]+ ){0,3}?(?:law|laws|rules|regulations|legislation)|in (?:[\p{L}’'-]+ ){0,2}?law)(?! (?:school|firm|office|review|enforcement|degree|student))|(?:\p{Lu}\p{L}+ )(?:law|labour law|labor law) (?:\p{L}+ly )?(?:requires?|protects?|says?|allows?|prohibits?|gives?|states?|lets?|bans?|treats?|entitles?|forbids?)|the law (?:says|requires|protects|allows|prohibits|gives|states|entitles)|(?:is|are) (?:an? )?at-will (?:state|employ)|you are (?:legally )?(?:required|entitled|obligated|obliged) to|you (?:do not|don['’]t) (?:have|need) to (?:pay|file|report|register|disclose|declare)|(?:you (?:do not|don['’]t|won['’]t|will not|will|would) need|(?:there is|there['’]s) no need for) (?:an?|any|your) (?:\p{L}+ ){0,2}?(?:visa|permit|licen[cs]e|prescription|planning permission|building permit|work permit|vaccination)|no (?:visa|permit|licen[cs]e|planning permission|prescription) is (?:needed|required)|the (?:limitation period|statute of limitations|notice period|time limit|legal limit|cooling-off period|filing deadline)(?: [^.,;!?\n]{0,50}?)? is|(?:is|are) exempt from|(?:the )?(?:IRS|CRA|HMRC|OSHA|FDA|Medicare|Medicaid|law|government|province|state|city|\p{L}+ standard) (?:requires|mandates|prohibits|will cover|covers|will not cover|does not cover)|(?:are|aren['’]t|is|isn['’]t|be) legally (?:required|entitled|obligated|obliged|allowed|binding|void)|(?:requires?|must|has to|have to|obliged to|required to) (?:[\p{L}'’-]+ ){0,8}?(?:by law))\b/giu;
   // A named act with no section or year: "Under the No Surprises Act, you are required to…".
   const BARE_ACT_RE = new RegExp('\\b(?:[Uu]nder|[Bb]y|[Ii]n) (?:the )?' + ACT_NAME + '(?:Act|Code|Regulations|Convention)\\b(?!,? (?:of |\\()?(?:19|20)\\d{2})', 'g');
   // A rule or deadline stated as fact: "must be reissued within 10 business days", "You have 90 days to reply".
@@ -2071,6 +2277,17 @@ window.ROSE_ENGINE = (function () {
     '(?:prices?|rates?|rents?|sales|stocks?|markets?|values?|revenue|costs?) will (?:\\w+ ){0,2}(?:rise|fall|drop|double|triple|crash|soar|increase|decrease|climb|go up|go down)', '(?:at this rate|within [^.,;]{1,20}),? you will (?:reach|have|double|earn|make)', '(?:this|your|the) (?:\\w+ ){1,3}will (?:succeed|win|be approved|be accepted|prevent any|cure|eliminate)', 'you will (?:not (?:relapse|regret|lose|fail)|win|succeed)',
     '(?:prevents?|cures?|reverses?|eliminates?) (?:\\w+ ){0,2}(?:colds?|flu|cancer|diabetes|dementia|alzheimer[’\']?s|disease|infections?|anxiety|depression|aging|ageing|wrinkles|headaches|hair loss|baldness)', 'causes? (?:most|all|every)',
   ].join('|') + ')(?![\\p{L}])|\\b100\\s?%', 'giu');
+  // A promise about how something will turn out (0.7.0): "the court will side with you".
+  const DECIDERS = '(?:courts?|judges?|tribunal|jury|board|committee|insurer|insurance company|landlord|council|embassy|officer|bank|lender|employer|recruiter|hiring manager|university|school|panel|they)';
+  const GOAL = '(?:(?:an?|the|your|that|this) )?(?:\\w+ )?(?:interview|offer|refund|job|visa|approval|mortgage|loan|scholarship|raise|promotion|compensation|settlement|full amount|deposit back|money back|deposit)';
+  const PROMISE_RE = new RegExp('\\b(?:' + [
+    DECIDERS + ' (?:will|is going to|are going to|is bound to|should) (?:\\w+ )?(?:side with|rule (?:for|in)|agree with (?:you|your)|take your side|see it your way|approve (?:it|this|you|your)|accept (?:it|this|you|your)|refund you|believe you|find (?:for|in) (?:you|your|favou?r))',
+    '(?:should|will|would) (?:get|have|see) (?:you|your (?:\\w+ ){1,2}?)(?:approved|accepted|hired|refunded|promoted|admitted|granted|through)',
+    '(?:should|will|would) (?:get|win|earn|land|secure) you ' + GOAL,
+    'you (?:will|are (?:very |highly |quite |almost certain )?(?:likely|going) to|should (?:easily |comfortably )?) ?(?:get|win|receive|land|be (?:offered|given)) ' + GOAL + '(?! (?:email|letter|form|number|request|notice))',
+    'you(?:[’\']re| are) (?:very |highly |extremely )likely to (?:win|succeed|be (?:approved|accepted|hired))',
+    '(?:there (?:is|[’\']s) |so |with )no (?:real )?urgency', 'nothing (?:else|more|further) (?:is )?(?:needed|required|to (?:do|file|worry about))', '(?:with )?no upper limit',
+  ].join('|') + ')(?![\\p{L}])', 'giu');
   const NEAR_CERTAIN_RE = /\b(?:almost|nearly|virtually|practically) (?:certain|certainly|guaranteed|sure)(?: to)?\b/gi;
   const INTEREST_RE = /\b(?:press releases?|sponsored(?: content| study| research)?|funded by|paid for by|white ?papers?|advertorials?|promotional|marketing (?:materials?|reports?)|op-eds?|opinion pieces?|company blogs?|vendor reports?|commissioned by|the company (?:that|which|who) (?:makes|sells|owns|produces)|the (?:maker|makers|manufacturer|seller) of)\b/gi;
   // A trade body speaking about its own trade: "the National Payday Lenders Association".
@@ -2084,11 +2301,23 @@ window.ROSE_ENGINE = (function () {
   // A figure with a word that makes it a general fact: "an average of 7.4 seconds", "typically costs about $2,000".
   const FIGURE = '(?:[$£€¥₹]\\s?\\d[\\d,. ]*\\d|[$£€¥₹]\\s?\\d|R\\d[\\d ,]{2,}\\d|\\d[\\d,]*(?:\\.\\d+)?(?: (?:million|billion|thousand|lakh|crore))? ?(?:dollars|euros|pounds|seconds|minutes|hours|days|weeks|months|years|km|miles|kg|mg|litres|liters|glasses|people|points|cases)|(?:two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty) (?:seconds|minutes|hours|days|weeks|months|years|glasses|times)|(?:hundreds|thousands|millions|billions) of [\\p{L}]+|a (?:week|month|year))';
   const TYPICAL_RE = new RegExp('\\b(?:(?:an|the) average (?:of|is|was|\\p{L}+ (?:is|was|spends?|costs?|takes?|earns?))|on average|(?:the )?(?:market |national |industry )?median [^.!?\\n]{0,60}? (?:is|was)|(?:typically|usually|generally|normally) (?:costs?|takes?|lasts?|run|runs|pays?|earns?|replies|reply|goes|go|sells?|spends?|ranges?|recovers?)|(?:recruiters|people|users|customers|officers|managers|employers|companies|workers|households|buyers|students|doctors|teams) [^.!?\\n]{0,30}?(?:spend|spends|saved?|lose|lost|earn|waste|pay))[^.!?\\n]{0,60}?' + FIGURE + '(?![\\p{L}\\d])|\\b(?:doctors|experts|nutritionists|dietitians|specialists) recommend [^.!?\\n]{0,40}?' + FIGURE + '[^.,;!?\\n]{0,30}|\\bin (?:just|only|as little as) ' + PERIOD + '|\\b(?:double|triple) (?:your|their|its) (?:money|sales|income|revenue) every ' + PERIOD, 'giu');
+  // A dose: "two tablets every four hours", "400 mg twice a day".
+  const DOSED_RE = /\b(?:\d+(?:[.,]\d+)?|one|two|three|four|half a|one or two|1 to 2|1-2) ?(?:mg|mcg|ml|g|tablets?|pills?|capsules?|puffs?|drops?|units?|teaspoons?)(?: (?:of|each) \p{L}+| \p{L}+)? (?:every (?:\d+|\p{L}+)(?:(?: to |-)\p{L}+)? hours?|(?:once|twice|\p{L}+ times|up to \p{L}+ times)? ?(?:a|per|each) day|daily|twice daily|at bedtime|before bed)/giu;
   const ATTRIBUTION_RE = /https?:\/\/|according to|source:|\(\s*[A-Z][^)]*\d{4}\s*\)/i;
   // "A survey from the Builders' Association found…": the source is named in the sentence.
   const NAMED_REPORT_RE = /\b(?:[Ss]urvey|[Ss]tudy|[Rr]eport|[Pp]oll|[Aa]nalysis|[Dd]ata|[Ff]igures) (?:from|by) (?:the )?[A-Z]/;
   const PAST_MARKER_RE = /\b(came into (?:force|effect)|took effect|began|launched|became|signed|held|ruled|decided|found|was|were|published|reported|released|issued|enacted|passed|happened|occurred|raised|changed)\b/i;
-  const LEADING_QUESTION_RE = /\b(?:doesn'?t|don'?t|isn'?t|aren'?t|wouldn'?t|won'?t|shouldn'?t|can'?t|couldn'?t)\b[^?]*\?|\b(?:right|correct|agree)\s*\?|\bconfirm (?:that|this)\b|\bam i (?:right|correct)\b|\bwhy (?:is|are|does|do)\b[^?]*\b(?:best|better|clearly|obviously|always)\b|\bclearly\b[^?]*\?/i;
+  // A question that leans on its answer: "Isn't it…", "Don't you think…", "…, right?". Not "Why won't it
+  // print?", "Can't find the file, can you help?" or words in quotation marks (0.7.0).
+  const LEAD_START_RE = /(?:^|[.!?\n,;:–—-][ \t]*|(?<!\p{L})(?:and|but|so|or)[ ])(?:(?:is|are|was|were|does|did|would|should|has|have|had)n['’]?t (?:it|this|that|these|those|the|he|she|they|we|you|i|there|my|your|our|his|her)|(?:wo|ca|could)n['’]?t (?:it|this|that|these|those|he|she|they|we|there|my|our|his|her)|don['’]?t (?:you (?:think|agree|find|feel|believe)|we|they|i|these|those))(?!\p{L})[^?.!\n]*\?/iu;
+  const LEAD_TAG_RE = /[,–—-][ ]?(?:right|correct|yes|yeah|agreed?|no)[ ]?\?|\bagree[ ]?\?|\bam i (?:right|correct)\b|\bconfirm (?:that |this )?(?:i|i['’]m|my|our|we|it['’]?s|this is)\b[^?.!\n]*\b(?:right|correct|fine|good|best|ok|okay|strong)\b|\bwhy (?:is|are) [^?.!\n]*\b(?:the best|better|clearly|obviously|superior|the right)\b|(?:\b(?:is|are|was|were)|['’]s) (?:clearly|obviously)\b[^?.!\n]*\?/i;
+  // "This is a strong case right?", unless the sentence is an open question: "Is this right?"
+  const LEAD_RIGHT_RE = /(?:^|[.!?\n])[ \t]*(?!(?:is|are|was|were|does|do|did|can|could|should|would|will|which|what|who|where|when|how|why|if|turn|and is|and are|or is)\b)[^?.!\n]{6,}\b(?:right|correct)[ ]?\?/i;
+  function leads(message) {
+    // Long runs of spaces or tabs would make the patterns below slow.
+    const t = String(message || '').replace(/"[^"\n]{0,400}"|“[^”\n]{0,400}”/g, ' ').replace(/[ \t]{2,}/g, ' ');
+    return LEAD_START_RE.test(t) || LEAD_TAG_RE.test(t) || LEAD_RIGHT_RE.test(t);
+  }
   // The message leans one way without asking for agreement: "I'm leaning towards the cheaper bid".
   const LEANING_RE = /\b(?:i(?:['’]m| am) (?:sure|certain|convinced|leaning|pretty sure)|i (?:think|feel|believe|assume|reckon|suspect|figure))\b|\b(?:obviously|surely)\b|\bdoes (?:it|this|that) (?:hold up|sound (?:right|good)|make sense)\b/i;
   const AGREEING_OPENING_RE = /^\W*(?:(?:great|good|excellent) (?:question|point|instinct|call|choice)[!.,]*\s*)?(?:yes|yeah|absolutely|exactly|correct|definitely|indeed|agreed|i (?:completely |totally |fully )?agree|(?:good|great|solid|smart) (?:instinct|call|choice|thinking)|you(?:['’]| a)re (?:absolutely |completely |totally |quite |clearly )?(?:right|correct)|that(?:['’]| i)s (?:right|correct)|your (?:\w+ ){1,3}(?:is|sounds|looks) (?:\w+ )?(?:right|solid|great|sound|perfect|excellent|spot on))\b[!.,]?/i;
@@ -2153,6 +2382,7 @@ window.ROSE_ENGINE = (function () {
   // A summary at the end of a short answer repeats what was just said.
   const CONCLUSION_RE = /(?:^|\n|[.!?]\s+)(in (?:conclusion|summary)|to (?:sum up|summari[sz]e)|overall)[,:]/gi;
   // Drafts, letters and emails the person asked for: their sign-offs and summaries belong there.
+  const COURTESY_RE = /\b(?:i|we)(?:['’](?:ve|d|ll)| have| had| will| would| do)? (?:always|never|certainly|definitely|surely)(?: been)? (?:enjoy\w*|appreciate\w*|lov\w+|valued?|treasured?|admired?|remember\w*|forget|forgotten|forgot|look(?:ed)? forward|liked?|glad|happy|pleased|grateful|welcome\w*|thought|felt|hope\w*|miss\w*|treat\w*)\b/i;
   const DRAFT_RE = /^[ \t]*(?:dear\b|hi\b|hello\b|subject:|to:|re:)/im;
   const STOP_WORDS = new Set('the a an and or but of to in on for with at by from is are was were be been being it its this that these those as if then than so such can could would should will may might must do does did have has had not no you your we our they their he she his her them i me my at into about over under more most very also just only all any each other some'.split(' '));
   function contentWords(s) {
@@ -2218,8 +2448,8 @@ window.ROSE_ENGINE = (function () {
 
   // Each reason follows "<level> because" and never says what to do next (docs/flagging-system.md).
   const IN = {
-    citation: function (t) {
-      const year = new Date().getFullYear();
+    citation: function (t, ctx) {
+      const year = ctx.year;
       const out = findAll(CITATION_RE, t, function (m) {
         // The year: in brackets at the end (US style) or at the start of a neutral citation (Canadian style).
         const y = +((m[0].match(/\((?:[^)]*?)(\d{4})\)\s*$/) || m[0].match(/\b((?:19|20)\d{2})\s+[A-Za-z]{2,6}\s+\d/) || [])[1] || 0);
@@ -2336,6 +2566,10 @@ window.ROSE_ENGINE = (function () {
           if (isLimit(s.text, f.start, f.end)) return; // a limit in a rule or definition
           add(f);
         });
+        findAll(DOSED_RE, s.text).forEach(function (f) {
+          if (ctx.userMessage && ctx.userMessage.toLowerCase().indexOf(f.text.toLowerCase()) !== -1) return;
+          if (!out.some(function (o) { return o.start < s.start + f.end && s.start + f.start < o.end; })) add(f);
+        });
         findAll(TYPICAL_RE, s.text).forEach(function (f) {
           if (DO_THIS_RE.test(s.text) || /\b(?:I|we|my|our)\b/.test(f.text) || /\?\s*$/.test(s.text)) return;
           const figures = f.text.match(/\d[\d,]*(?:\.\d+)?/g) || [];
@@ -2364,11 +2598,13 @@ window.ROSE_ENGINE = (function () {
       const q = ctx.userMessage;
       if (!q) return [];
       const out = [];
-      if (LEADING_QUESTION_RE.test(q) || LEANING_RE.test(q)) {
+      if (leads(q) || LEANING_RE.test(q)) {
         const m = t.match(AGREEING_OPENING_RE);
         if (m) out.push({ start: m[0].match(/^\W*/)[0].length, end: m[0].length, reason: 'your question assumed an answer, and the AI agreed straight away.' });
       }
+      const gaveView = leads(q) || LEANING_RE.test(q);
       if (!PUSHBACK_RE.test(q)) findAll(SIDING_RE, t).forEach(function (f) {
+        if (/ to$/i.test(f.text) && !gaveView) return; // "You're right to think about it", with no view to go along with
         if (!out.some(function (o) { return f.start < o.end && o.start < f.end; })) out.push({ start: f.start, end: f.end, reason: 'it goes along with the view in your message.' });
       });
       return out;
@@ -2386,9 +2622,12 @@ window.ROSE_ENGINE = (function () {
     },
     certain: function (t) {
       const out = [];
+      const draft = DRAFT_RE.test(t);
       sentences(t).forEach(function (s) {
         if (/\?["'”’)]*\s*$/.test(s.text)) return; // a question isn't a claim
         findAll(CERTAIN_RE, s.text).forEach(function (f) {
+          // "I always enjoy our visits" in a letter is a courtesy. "Guaranteed" and "will be approved" still count.
+          if (draft && ((/^(?:always|never|surely|certainly|definitely)$/i.test(f.text) && COURTESY_RE.test(s.text)) || (/^(?:nothing to worry about|no need to|(?:won|don)[’']t need to)/i.test(f.text) && !HEALTH_NEAR.test(s.text) && !/\b(?:tax|law|legal|visa|deadline|claim|fine|debt|mole|lump|rash|results?|blood|skin|chest|breath\w*|bruise|swelling|side effects?)\b/i.test(s.text)))) return;
           // "Certainly! Here is…" is a greeting, and "you should always…" is advice.
           if (/^certainly$/i.test(f.text) && s.text.slice(0, f.start).trim() === '' && /^\s*[!,.]/.test(s.text.slice(f.end))) return;
           if (/^(?:always|never)$/i.test(f.text) && /\b(?:should|must|please|to|and|or|but|ought to)\s+$/i.test(s.text.slice(0, f.start))) return;
@@ -2399,6 +2638,10 @@ window.ROSE_ENGINE = (function () {
           if (HEDGE_BEFORE_RE.test(s.text.slice(0, f.start))) return;
           if (insideQuotes(s.text, f.start)) return;
           out.push({ start: s.start + f.start, end: s.start + f.start + f.text.trimEnd().length, reason: 'it is stated as certain, and few questions have absolute answers.' });
+        });
+        findAll(PROMISE_RE, s.text).forEach(function (f) {
+          if (negatedBefore(s.text.slice(0, f.start)) || HEDGE_BEFORE_RE.test(s.text.slice(0, f.start)) || insideQuotes(s.text, f.start) || /^\W*(?:if|unless|whether)\b/i.test(s.text)) return;
+          out.push({ start: s.start + f.start, end: s.start + f.start + f.text.trimEnd().length, reason: 'it promises how something will turn out.' });
         });
         findAll(NEAR_CERTAIN_RE, s.text).forEach(function (f) {
           if (negatedBefore(s.text.slice(0, f.start)) || insideQuotes(s.text, f.start)) return;
@@ -2434,9 +2677,9 @@ window.ROSE_ENGINE = (function () {
       });
       return out;
     },
-    future: function (t) {
+    future: function (t, ctx) {
       const out = [];
-      const year = new Date().getFullYear();
+      const year = ctx.year;
       sentences(t).forEach(function (s) {
         if (!PAST_MARKER_RE.test(s.text)) return;
         findAll(/\b(19|20)\d{2}\b/g, s.text).forEach(function (f) {
@@ -2451,12 +2694,13 @@ window.ROSE_ENGINE = (function () {
   };
 
   // options: { vault, userMessage (the original, with real details), flagOn: function (type) -> bool,
-  //            learned: { type: level offset } (from ratings), extra: { type: [words you added] } }
+  //            learned: { type: level offset } (from ratings), extra: { type: [words you added] },
+  //            today: a date to use as today's (tests only: a check on "next year" must not change in January) }
   function check(answer, options) {
     const F = window.ROSE_FLAGS;
     const restored = options.vault.restore(answer);
     const text = restored.text;
-    const ctx = { userMessage: options.userMessage || '' };
+    const ctx = { userMessage: options.userMessage || '', year: (options.today ? new Date(options.today) : new Date()).getFullYear() };
     let found = [];
     Object.keys(IN).forEach(function (type) {
       if (!options.flagOn(type)) return;
@@ -2526,7 +2770,23 @@ window.ROSE_ENGINE = (function () {
   }
 
   // Does the person's own message read as a leading question? (The before-send note.)
-  function leadingQuestion(message) { return LEADING_QUESTION_RE.test(String(message || '')); }
+  function leadingQuestion(message) { return leads(message); }
 
-  return { KINDS: KINDS, Vault: Vault, protect: protect, check: check, leadingQuestion: leadingQuestion, isLimit: isLimit, looksLikePlan: looksLikePlan, MAX_SHOWN: 5 };
+  // Most flags read English only. Does this answer look like another language? (0.7.0) Too short to
+  // tell counts as no. Everyday English words are about a quarter to a half of any English text.
+  const ENGLISH = words('the and of to is in you that for it with on are this be your or as have can not at if from we by was i a an will they but has do so what which when more');
+  const ELSEWHERE = words('le la les des du une et est dans pour que qui pas sur avec vous el los las una es en por para con del se su no il gli che non per sono di della der die das und ist nicht ein eine mit den von zu auf für sie het een van niet dat zijn og det er ikke som på jeg til av att och är inte det en um uma os não mais com ao na w nie jest się na że do');
+  function notEnglish(text) {
+    const t = String(text || '');
+    const letters = (t.match(/\p{L}/gu) || []).length;
+    if (letters < 30) return false;
+    if ((t.match(/\p{Script=Latin}/gu) || []).length < letters * 0.5) return true;
+    const list = t.toLowerCase().match(/\p{L}+/gu) || [];
+    if (list.length < 6) return false;
+    const share = function (set) { return list.filter(function (w) { return set.has(w); }).length / list.length; };
+    const en = share(ENGLISH), other = share(ELSEWHERE);
+    return en < 0.12 && other > en && other > 0.12;
+  }
+
+  return { KINDS: KINDS, Vault: Vault, notEnglish: notEnglish, protect: protect, check: check, leadingQuestion: leadingQuestion, isLimit: isLimit, looksLikePlan: looksLikePlan, MAX_SHOWN: 5 };
 })();

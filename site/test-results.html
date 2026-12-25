@@ -43,7 +43,7 @@
     <!-- P19.1b Hiding -->
     <section aria-labelledby="hiding-h">
       <h2 id="hiding-h">How often hiding works</h2>
-      <p>An AI wrote 50 made-up messages, as 50 different people from many countries. We didn't tune version 0.6.0 on them, with two exceptions. One showed us a bug, a name found inside a longer word, which we fixed. Some showed us that Shield stayed quiet about health words in messages about a person, so we changed when it asks. <strong>Caught</strong> means the whole detail was hidden, or R.O.S.E. Shield asked about it, on the first day with no names listed.</p>
+      <p>An AI wrote 50 made-up messages, as 50 different people from many countries. These figures are for version 0.6.0. We haven't scored 0.7.0, the version you download today, on new messages yet. We didn't tune 0.6.0 on them, with two exceptions. One showed us a bug, a name found inside a longer word, which we fixed. Some showed us that Shield stayed quiet about health words in messages about a person, so we changed when it asks. <strong>Caught</strong> means the whole detail was hidden, or R.O.S.E. Shield asked about it, on the first day with no names listed.</p>
       <table class="ref-table">
         <caption>Version 0.6.0, December 2026: 233 of 260 details caught (90%). Version 0.2.1 caught 96 (37%).</caption>
         <thead><tr><th scope="col">Kind of detail</th><th scope="col">Caught</th><th scope="col">Good to know</th></tr></thead>
@@ -80,12 +80,12 @@
       <p><strong>Found</strong> here means: of the marked parts the instant checks missed, how many the second opinion caught.</p>
       <p class="early-note">These figures are from version 0.2.0, not the version you download today. Its rules have changed since, to cut flags on things that are fine, and we haven't run this test again.</p>
       <table class="ref-table">
-        <caption>Version 0.2.0, December 2026, on a laptop with 16 GB of memory</caption>
-        <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
+        <caption>On a laptop with 16 GB of memory, December 2026</caption>
+        <thead><tr><th scope="col">Test and version</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
         <tbody>
-          <tr><th scope="row">20 answers, lowest of three runs</th><td><span class="found"><i style="--v:43%" aria-hidden="true"></i>43%</span>13 of 30 parts</td><td rowspan="2">8% to 14% of its flags, over the three runs</td></tr>
-          <tr><th scope="row">20 answers, highest of three runs</th><td><span class="found"><i style="--v:67%" aria-hidden="true"></i>67%</span>20 of 30 parts</td></tr>
-          <tr><th scope="row">8 answers kept back until the end</th><td><span class="found"><i style="--v:50%" aria-hidden="true"></i>50%</span>4 of 8 parts</td><td>1 of its 9 flags</td></tr>
+          <tr><th scope="row">Version 0.2.0: 20 answers, lowest of three runs</th><td><span class="found"><i style="--v:43%" aria-hidden="true"></i>43%</span>13 of 30 parts</td><td rowspan="2">8% to 14% of its flags, over the three runs</td></tr>
+          <tr><th scope="row">Version 0.2.0: 20 answers, highest of three runs</th><td><span class="found"><i style="--v:67%" aria-hidden="true"></i>67%</span>20 of 30 parts</td></tr>
+          <tr><th scope="row">Version 0.2.0: 8 answers kept back until the end</th><td><span class="found"><i style="--v:50%" aria-hidden="true"></i>50%</span>4 of 8 parts</td><td>1 of its 9 flags</td></tr>
         </tbody>
       </table>
       <p>It took about 30 seconds for each answer, and several minutes when the computer was short of memory. We improved it using the 20 answers, which is why we kept 8 back.</p>
@@ -98,7 +98,7 @@
       <p>These are simple pattern checks. They're fast and work on any computer. They look nothing up, so they can't tell whether a claim is right.</p>
       <!-- PATTERN-RESULTS -->
       <table class="ref-table">
-        <caption>Version 0.6.0, December 2026</caption>
+        <caption>Version 0.7.0, December 2026</caption>
         <thead><tr><th scope="col">Test</th><th scope="col">Found</th><th scope="col">Off the key</th></tr></thead>
         <tbody>
           <tr><th scope="row">8 answers kept back</th><td><span class="found"><i style="--v:69%" aria-hidden="true"></i>69%</span>9 of 13 parts</td><td>2 of 12 flags</td></tr>

@@ -72,7 +72,7 @@
 
   // The group that fits the quiz answers. Without answers, "Everyday".
   const FOR_BUSINESS = { law: 'law', accounting: 'accounting', consulting: 'consulting', financial: 'financial', therapy: 'therapy',
-    health: 'health', education: 'student', trades: 'shop', media: 'writing' };
+    health: 'health', education: 'student', trades: 'shop', hr: 'hr', property: 'design', engineering: 'design', media: 'writing' };
   function startGroup() {
     const a = saved && saved.answers;
     if (!a || a.for === 'personal') return 'everyday';

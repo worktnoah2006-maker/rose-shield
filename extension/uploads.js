@@ -8,6 +8,12 @@
  *     saved to your Downloads folder, for you to attach instead (Word and Excel stay as they
  *     are; a PDF becomes text);
  *   - "Upload the original anyway"; or "Cancel".
+ * A detail in the file's name is hidden in the copy's name. A name on your list, or another detail Shield is
+ * sure of, holds the upload even when the file itself has nothing to hide. A guess never does.
+ *
+ * A long text paste is checked before the page gets it (0.7.0): a site may turn it into an attachment, and
+ * then it's too late. With nothing to hide, the paste goes on untouched.
+ *
  * Safe copies use the same saved details as your messages, so placeholders in answers are put back.
  * Nothing is sent anywhere by Shield. Documents it can't read (scanned PDFs, older .doc and .xls files)
  * wait for a yes or no first. Pictures, sound and video go through, with a note that names them.
@@ -64,6 +70,12 @@
       if (left) p.sentAsWritten.forEach(function (a) { left.push(a); });
       return p.safeText;
     };
+    // For Word files: what hiding this text would swap (files.js).
+    hide.all = function (text) {
+      const p = E.protect(text, options);
+      if (found) p.hidden.forEach(function (h) { found.push(h); });
+      return p.hidden;
+    };
     // Cells under a heading such as "Client" are names, whatever they look like.
     if (settings.rules.indexOf('names') !== -1) hide.as = function (kind, value) {
       const v = value.replace(/\s+/g, ' ').trim();
@@ -83,6 +95,17 @@
   }
   function bytesOf(file) { return file.arrayBuffer().then(function (ab) { return new Uint8Array(ab); }); }
 
+  // Details in a file's name that Shield is sure of, or that are on the person's list. "March Report" is no reason to stop.
+  function inName(name) {
+    const found = [];
+    FILES.hideName(name, function (text) {
+      const p = E.protect(text, { rules: settings.rules, terms: settings.terms, notNames: settings.notNames, vault: new E.Vault(), nameChoice: 'send', healthChoice: 'send', amountChoice: 'send' });
+      p.hidden.forEach(function (h) { found.push(h); });
+      return p.safeText;
+    });
+    return found;
+  }
+
   // found: what a safe copy would hide. left: health words and payment amounts it would leave as written.
   // -> Promise<[{ file, bytes, kind, found: [{ kind, value }], left: [{ kind, value }], unchecked: [..], scanned, error, why }]>
   function inspect(files) {
@@ -90,13 +113,14 @@
       const kind = FILES.kindOf(file.name);
       if (!kind) return { file: file, kind: null, found: [], left: [], unchecked: [], why: FILES.whyNot(file.name) };
       if (file.size > 20 * 1024 * 1024) return { file: file, kind: kind, found: [], left: [], unchecked: [], error: 'It’s too big to check (over 20 MB).' };
+      const named = inName(file.name);
       return bytesOf(file).then(function (bytes) {
         return FILES.read(bytes, file.name, getPdfjs).then(function (r) {
-          const out = { file: file, kind: kind, bytes: bytes, found: [], left: [], unchecked: r.unchecked || [], scanned: r.scanned };
+          const out = { file: file, kind: kind, bytes: bytes, found: [], left: [], named: named, unchecked: r.unchecked || [], scanned: r.scanned };
           if (r.scanned) return out;
           const hide = hider(new E.Vault(), startTicks(), out.found, out.left);
-          // Spreadsheets are checked by making the safe copy, so what's listed is what it would hide.
-          if (FILES.isTable(file.name)) return FILES.safeCopy(bytes, file.name, hide, getPdfjs).then(function () { return out; });
+          // Spreadsheets and Word files are checked by making the safe copy, so what's listed is what it would hide.
+          if (FILES.isTable(file.name) || kind === 'docx') return FILES.safeCopy(bytes, file.name, hide, getPdfjs).then(function () { return out; });
           hide(r.text);
           return out;
         });
@@ -172,13 +196,114 @@
   }, true);
   window.addEventListener('paste', function (e) {
     const dt = e.clipboardData;
-    if (dt && dt.files && dt.files.length && e.target instanceof Element) intercept(e, 'paste', e.target, Array.from(dt.files));
+    if (dt && dt.files && dt.files.length && e.target instanceof Element) { intercept(e, 'paste', e.target, Array.from(dt.files)); return; }
+    if (dt && e.target instanceof Element) longPaste(e, dt);
   }, true);
+
+  /* ---------- Long text pastes ---------- */
+
+  // Shorter than any length at which these sites are known to make an attachment of a paste.
+  const LONG = 2000;
+  function pasteBox(target) {
+    if (target.closest('rose-shield-bar, rose-shield-panel, rose-shield-upload')) return null;
+    let box = target.closest('textarea, [contenteditable]:not([contenteditable="false"])');
+    while (box && box.parentElement && box.parentElement.isContentEditable) box = box.parentElement;
+    // A box in a pop-up window that only saves text isn't checked (content.js says so there).
+    return box && !(window.__roseOnlySaves && window.__roseOnlySaves(box)) ? box : null;
+  }
+  // Says that Shield is working when something takes longer than half a second. -> a function that ends it.
+  function working(title) {
+    let shown = false;
+    const timer = setTimeout(function () { shown = true; card({ title: title, busy: true }); }, 500);
+    return function () { clearTimeout(timer); if (shown) hideCard(); };
+  }
+  function longPaste(e, dt) {
+    const text = dt.getData('text/plain');
+    const box = !passing && !settings.paused && text.length >= LONG ? pasteBox(e.target) : null;
+    if (!box) return;
+    const found = [], left = [];
+    hider(new E.Vault(), startTicks(), found, left)(text);
+    const health = kindIn(found.concat(left), 'HEALTH'), amounts = kindIn(found.concat(left), 'AMOUNT');
+    // Amounts the person always sends as written are no reason to ask.
+    if (!found.length && !(amounts.length && settings.ask.amounts === 'ask') && !(health.length && settings.ask.health === 'ask')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const html = dt.getData('text/html');
+    const where = spotIn(box);
+    const list = rowsOf([{ found: found }], false);
+    card({
+      title: 'This long text has private details.',
+      text: 'It hasn’t been pasted yet. ' + SITE.name + ' may turn a long paste into an attachment, which Shield can’t check later. ' + (found.length ? 'These would be swapped for stand-ins:' : '') + (list.more ? ' (' + list.more + ' more not shown here.)' : ''),
+      rows: list.rows, ticks: ticksFor(health, amounts),
+      buttons: [['Paste with details hidden', 'safe'], ['Paste as written', 'go'], ['Cancel', 'cancel']],
+      onChoice: function (c, ticked) {
+        hideCard();
+        if (c === 'cancel') { box.focus(); return; }
+        if (c === 'go') { pasteInto(box, where, text, html); return; }
+        const done = working('Hiding details in your text…');
+        STORE.get(['vault']).then(function (d) {
+          const vault = E.Vault.fromJSON(d.vault);
+          const safe = hider(vault, Object.assign(startTicks(), ticked))(text);
+          return STORE.set({ vault: vault.toJSON() }).then(function () { done(); pasteInto(box, where, window.__roseNote && safe !== text ? window.__roseNote(safe) : safe, ''); });
+        }).catch(function () { done(); card({ title: 'The text couldn’t be pasted.', text: 'Nothing was added. Remove the private details yourself, then paste it again.', buttons: [['Close', 'close']], onChoice: hideCard }); });
+      },
+    });
+  }
+  // Where the text goes: the keyboard moves to the card, so the place in the box is kept.
+  function spotIn(box) {
+    if (box.tagName === 'TEXTAREA') return { start: box.selectionStart, end: box.selectionEnd };
+    const s = window.getSelection();
+    return s && s.rangeCount && box.contains(s.anchorNode) ? { range: s.getRangeAt(0).cloneRange() } : {};
+  }
+  function pasteInto(box, where, text, html) {
+    if (!box.isConnected) return;
+    box.focus();
+    if (where.start !== undefined) box.setSelectionRange(where.start, where.end);
+    else if (where.range && where.range.startContainer.isConnected) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(where.range); }
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    if (html) dt.setData('text/html', html);
+    passing++;
+    try {
+      // The site handles the paste itself. A plain box doesn't, so the text goes in as if typed.
+      if (box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))) document.execCommand('insertText', false, text);
+    } finally { passing--; }
+  }
 
   /* ---------- What to do with a held upload ---------- */
 
+  function kindIn(list, kind) {
+    return list.filter(function (x) { return x.kind === kind; }).slice(0, 1000).map(function (x) { return x.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
+  function ticksFor(health, amounts) {
+    const start = startTicks();
+    return [
+      health.length ? { id: 'health', on: start.health, label: 'Hide health words, such as ' + health.slice(0, 2).join(' and ') } : null,
+      amounts.length ? { id: 'amounts', on: start.amounts, label: 'Also hide payment amounts, such as ' + amounts.slice(0, 2).join(' and ') } : null,
+    ].filter(Boolean);
+  }
+  // The first 8 details, each once: { rows: [[what it is, the words]], more }.
+  function rowsOf(results, withFile) {
+    const rows = [];
+    let more = 0;
+    results.forEach(function (r) {
+      const seen = Object.create(null);
+      const add = function (h, where) {
+        const k = h.kind + '|' + h.value + '|' + where;
+        if (seen[k]) return;
+        seen[k] = true;
+        if (rows.length >= 8) { more++; return; }
+        const label = (E.KINDS[h.kind] ? E.KINDS[h.kind].label : h.kind) + where;
+        rows.push([withFile ? r.file.name + ', ' + label : label, h.value]);
+      };
+      (r.named || []).forEach(function (h) { add(h, ' in the file’s name'); });
+      r.found.forEach(function (h) { add(h, ''); });
+    });
+    return { rows: rows, more: more };
+  }
+
   function decide(hold, results) {
-    const withDetails = results.filter(function (r) { return r.found.length; });
+    const withDetails = results.filter(function (r) { return r.found.length || (r.named && r.named.length); });
     const unread = results.filter(function (r) { return r.scanned || r.error || !r.kind; });
     function release() { heldInput = null; hideCard(); replay(hold); }
     function drop() { heldInput = null; hideCard(); cancel(hold); }
@@ -196,43 +321,28 @@
       });
       return;
     }
-    const rows = [];
-    let more = 0;
-    // What there is of one kind, hidden or not, for the ticks: "such as asthma and insulin".
-    const start = startTicks();
-    const some = function (kind) {
-      return [].concat.apply([], withDetails.map(function (r) { return r.found.concat(r.left).filter(function (x) { return x.kind === kind; }).slice(0, 1000); }))
-        .map(function (x) { return x.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
-    };
+    const some = function (kind) { return kindIn([].concat.apply([], withDetails.map(function (r) { return r.found.concat(r.left); })), kind); };
     const health = some('HEALTH'), amounts = some('AMOUNT');
     const missed = unread.map(function (r) { return r.file.name; })
       .concat(withDetails.filter(function (r) { return r.unchecked.length; }).map(function (r) { return r.unchecked.join(', ') + ' in ' + r.file.name; }));
-    withDetails.forEach(function (r) {
-      const seen = Object.create(null);
-      r.found.forEach(function (h) {
-        const k = h.kind + '|' + h.value;
-        if (seen[k]) return;
-        seen[k] = true;
-        if (rows.length >= 8) { more++; return; }
-        const label = E.KINDS[h.kind] ? E.KINDS[h.kind].label : h.kind;
-        rows.push([withDetails.length > 1 ? r.file.name + ', ' + label : label, h.value]);
-      });
-    });
+    const list = rowsOf(withDetails, withDetails.length > 1), more = list.more;
+    // Only the name of the file gives something away.
+    const onlyName = withDetails.every(function (r) { return !r.found.length; });
     card({
-      title: withDetails.length === 1 ? withDetails[0].file.name + ' has private details.' : withDetails.length + ' files have private details.',
-      text: 'It hasn’t been uploaded. Save a copy with these details swapped for placeholders (stand-ins such as [NAME_1]), and attach that instead.' +
+      title: withDetails.length > 1 ? withDetails.length + ' files have private details.' : onlyName ? 'The name of this file has a private detail.' : withDetails[0].file.name + ' has private details.',
+      text: 'It hasn’t been uploaded. ' + (onlyName ? 'Shield found nothing to hide in the file itself. Save a copy with another name' : 'Save a copy with these details swapped for placeholders (stand-ins such as [NAME_1])') + ', and attach that instead.' +
         (more > 0 ? ' ' + more + ' more not shown here.' : '') +
         (missed.length ? ' Not checked: ' + missed.join('; ') + '.' : ''),
-      rows: rows,
-      ticks: [
-        health.length ? { id: 'health', on: start.health, label: 'Hide health words, such as ' + health.slice(0, 2).join(' and ') } : null,
-        amounts.length ? { id: 'amounts', on: start.amounts, label: 'Also hide payment amounts, such as ' + amounts.slice(0, 2).join(' and ') } : null,
-      ].filter(Boolean),
+      rows: list.rows,
+      ticks: ticksFor(health, amounts),
       buttons: [['Save a safe copy', 'safe'], ['Upload the original anyway', 'go'], ['Cancel', 'cancel']],
       onChoice: function (c, ticked) {
         if (c === 'go') return release();
         if (c === 'cancel') return drop();
+        hideCard();
+        const done = working('Making the safe ' + (withDetails.length === 1 ? 'copy' : 'copies') + '…');
         saveSafeCopies(withDetails, ticked).then(function (saved) {
+          done();
           heldInput = null;
           cancel(hold);
           card({
@@ -244,6 +354,7 @@
             onChoice: hideCard,
           });
         }).catch(function () {
+          done();
           card({ title: 'The safe copy couldn’t be made.', text: 'Nothing was uploaded. Remove the private details yourself, or upload a different file.', buttons: [['Close', 'close']], onChoice: function () { drop(); } });
         });
       },
@@ -355,5 +466,5 @@
     if (first && !o.quiet) first.focus();
   }
 
-  window.__roseUploadsDebug = { inspect: inspect, saveSafeCopies: saveSafeCopies, getPdfjs: getPdfjs, get card() { return host && cardRoot; } };
+  window.__roseUploadsDebug = { inspect: inspect, inName: inName, saveSafeCopies: saveSafeCopies, getPdfjs: getPdfjs, get card() { return host && cardRoot; } };
 })();
